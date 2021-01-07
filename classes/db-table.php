@@ -32,7 +32,8 @@ class DbTable{
 			`message` text NOT NULL,
 			`headers` text NOT NULL,
 			`attachments` text NOT NULL,
-			`sent_date` timestamp(6) NOT NULL
+			`sent_date` varchar(50) NOT NULL,
+			`captured_gmt` varchar(50) NOT NULL
 		  )collate {$wpdb_collate};";
             //echo $sql;
             require_once(ABSPATH . 'wp-admin/includes/upgrade.php');

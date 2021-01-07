@@ -25,8 +25,7 @@ class WP_MAIL_LOG {
 		// for frontend scripts & styles
 		add_action( 'wp_enqueue_scripts', [ $this, '_enqueue_scripts' ] );
 
-		// for admin scripts & styles
-		add_action( 'admin_enqueue_scripts', [ $this, '_admin_enqueue_scripts' ] );
+
 		//Add Adimn Menu Setting Page
         add_action('admin_menu', [$this, 'admin_menu'], 9);
         //Create Table
@@ -34,6 +33,8 @@ class WP_MAIL_LOG {
         // Caputure Mail Register Filter
         add_filter('wp_mail', ['WML\Classes\Capture_Mail', 'log_email']);
 		$shortcode = new Shortcode();
+        // for admin scripts & styles
+        add_action( 'admin_enqueue_scripts', [ $this, '_admin_enqueue_scripts' ] );
 	}
 
 	public function admin_menu(){
@@ -48,14 +49,16 @@ class WP_MAIL_LOG {
         );
     }
 
-    public function create_wp_mail_page(){
-        echo '<div class="wrap">';
-        echo '<h1>WP Mail LOG <span style="font-size:50%;">'.WML_VERSION.'</span></h1>';
-        echo '</div>';
+    public function create_wp_mail_page(){?>
+        <div class="wrap">
+			<h1>WP Mail LOG <span style="font-size:50%;"><?php echo WML_VERSION; ?></span></h1>
+			<div id="wp-log"></div>
+		</div>
+        <?php
     }
 
 	function _admin_enqueue_scripts() {
-
+		wp_enqueue_script('log-js', WML_URL . 'assets/js/log.js', [],WML_VERSION,   true);
 	}
 
 

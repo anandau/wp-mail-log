@@ -10,21 +10,19 @@ class Capture_Mail{
      * @return array Information about email
      */
     function log_email($mail_info) {
-        echo '<pre>'; print_r($mail_info); echo '</pre>';
-        echo current_time('timestamp');
-        die('dfdsa');
         global $wpdb;
         $table_name = $wpdb->prefix . 'wml_entries';
         $attachment_present = (count ($mail_info['attachments']) > 0) ? "true" : "false";
-
+        $mail_to = implode("," , $mail_info['to']);
         // Log into the database
         $wpdb->insert($table_name, array(
-            'to_email' => $mail_info['to'],
+            'to_email' => $mail_to,
             'subject' => $mail_info['subject'],
             'message' => $mail_info['message'],
             'headers' => $mail_info['headers'],
             'attachments' => $attachment_present,
-            'sent_date' =>  current_time('timestamp'),
+            'sent_date' =>  current_time('mysql', $gmt = 0),
+            'captured_gmt' =>  current_time('mysql', $gmt = 1),
         ));
 
         // return unmodifiyed array
