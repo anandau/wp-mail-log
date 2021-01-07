@@ -1,0 +1,23 @@
+<?php
+/**
+ * Plugin Name: WP Mail Log
+ * Description: Put the description of Plugin Here.
+ * Plugin URI: https://webtechstreet.com/
+ * Author: WebTechStreet
+ * Version: 0.1
+ * Author URI: https://webtechstreet.com/
+ * License:      GNU General Public License v2 or later
+ * License URI:  http://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: wml-wts
+ *
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
+
+
+define( 'WML_URL', plugins_url( '/', __FILE__ ) );
+define( 'WML_PATH', plugin_dir_path( __FILE__ ) );
+define( 'WML_BASE', plugin_basename( __FILE__ ));
+define( 'WML_FILE', __FILE__ );
+define( 'WML_VERSION', '0.1');
+require( WML_PATH . 'includes/bootstrap.php' );

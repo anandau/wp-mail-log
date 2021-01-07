@@ -1,0 +1,49 @@
+<?php
+namespace WML\Classes;
+
+class DbTable{
+
+
+    public static function wml_plugin_activated() {
+//        $fv_db_version = "0.1";
+//        if ( get_option( 'wml_version' ) !== $fv_db_version) {
+//            self::create_db_table();
+//        }
+        self::create_db_table();
+    }
+
+    /**
+     * Create database table when the Plugin is installed for the first time
+     * @global object $wpdb
+     * @global string $table_name
+     */
+
+    public static function create_db_table(){
+        global $wpdb;
+        $table_name = $wpdb->prefix . 'wml_entries';
+
+        $wpdb_collate = $wpdb->collate;
+        $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) );
+        if($wpdb->get_var($query) != $table_name) {
+            $sql = "CREATE TABLE  {$table_name}  (
+			`id` int(11) PRIMARY KEY AUTO_INCREMENT NOT NULL,
+			`to_email` varchar(100) NOT NULL,
+			`subject` varchar(250) NOT NULL,
+			`message` text NOT NULL,
+			`headers` text NOT NULL,
+			`attachments` text NOT NULL,
+			`sent_date` timestamp(6) NOT NULL
+		  )collate {$wpdb_collate};";
+            //echo $sql;
+            require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+            dbDelta($sql, true);
+            add_option("wp-email-log-db", WML_VERSION);
+        }
+
+//        $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) );
+//        if ( $wpdb->get_var( $query ) == $table_name ) {
+//            echo "Table Created";
+//        }
+
+    }
+}
