@@ -30113,66 +30113,6 @@ if (false) {} else {
 
 /***/ }),
 
-/***/ "./src/apps/log/fetch.js":
-/*!*******************************!*\
-  !*** ./src/apps/log/fetch.js ***!
-  \*******************************/
-/*! exports provided: default */
-/***/ (function(module, __webpack_exports__, __webpack_require__) {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
-
-function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
-
-var fetchLogs = /*#__PURE__*/function () {
-  var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
-    var _WmlGlobalVar, rest_url, wml_logs;
-
-    return regeneratorRuntime.wrap(function _callee$(_context) {
-      while (1) {
-        switch (_context.prev = _context.next) {
-          case 0:
-            _WmlGlobalVar = WmlGlobalVar, rest_url = _WmlGlobalVar.rest_url;
-            wml_logs = fetch("".concat(rest_url, "wml/v1/wml_logs"), {
-              method: 'POST',
-              headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-WP-Nonce': WmlGlobalVar.nonce
-              },
-              body: JSON.stringify()
-            }).then(function (response) {
-              if (!response.ok) {
-                throw new Error("HTTP error! status: ".concat(response.status));
-              } else {
-                return response.json();
-              }
-            }).then(function (data) {
-              console.log(data);
-            });
-
-          case 2:
-          case "end":
-            return _context.stop();
-        }
-      }
-    }, _callee);
-  }));
-
-  return function fetchLogs() {
-    return _ref.apply(this, arguments);
-  };
-}(); // const fetchLogs = async () => {
-//   return "Hello";
-// }
-
-
-/* harmony default export */ __webpack_exports__["default"] = (fetchLogs);
-
-/***/ }),
-
 /***/ "./src/apps/log/fetchdata.jsx":
 /*!************************************!*\
   !*** ./src/apps/log/fetchdata.jsx ***!
@@ -30184,8 +30124,11 @@ var fetchLogs = /*#__PURE__*/function () {
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _fetch__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./fetch */ "./src/apps/log/fetch.js");
 function _typeof(obj) { "@babel/helpers - typeof"; if (typeof Symbol === "function" && typeof Symbol.iterator === "symbol") { _typeof = function _typeof(obj) { return typeof obj; }; } else { _typeof = function _typeof(obj) { return obj && typeof Symbol === "function" && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }; } return _typeof(obj); }
+
+function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
+
+function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
 
 function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
 
@@ -30207,8 +30150,7 @@ function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Re
 
 function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
 
-
-
+ // import fetch from "./fetch";
 
 var FetchData = /*#__PURE__*/function (_Component) {
   _inherits(FetchData, _Component);
@@ -30216,33 +30158,78 @@ var FetchData = /*#__PURE__*/function (_Component) {
   var _super = _createSuper(FetchData);
 
   function FetchData() {
+    var _this;
+
     _classCallCheck(this, FetchData);
 
-    return _super.apply(this, arguments);
+    _this = _super.call(this);
+    _this.getEntries = _this.getEntries.bind(_assertThisInitialized(_this));
+    _this.state = {
+      data: []
+    };
+    return _this;
   }
 
   _createClass(FetchData, [{
+    key: "getEntries",
+    value: function () {
+      var _getEntries = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
+        var _WmlGlobalVar, rest_url, logs, data;
+
+        return regeneratorRuntime.wrap(function _callee$(_context) {
+          while (1) {
+            switch (_context.prev = _context.next) {
+              case 0:
+                _WmlGlobalVar = WmlGlobalVar, rest_url = _WmlGlobalVar.rest_url;
+                _context.next = 3;
+                return fetch("".concat(rest_url, "wml/v1/wml_logs"), {
+                  method: "POST",
+                  headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    "X-WP-Nonce": WmlGlobalVar.nonce
+                  },
+                  body: JSON.stringify()
+                });
+
+              case 3:
+                logs = _context.sent;
+                _context.next = 6;
+                return logs.json();
+
+              case 6:
+                data = _context.sent;
+                this.setState({
+                  data: data
+                });
+
+              case 8:
+              case "end":
+                return _context.stop();
+            }
+          }
+        }, _callee, this);
+      }));
+
+      function getEntries() {
+        return _getEntries.apply(this, arguments);
+      }
+
+      return getEntries;
+    }()
+  }, {
     key: "componentDidMount",
-    // fetchData ()  {
-    //     const {rest_url} = WmlGlobalVar;
-    //     const logs = await fetch(`${rest_url}wml/v1/wml_logs`, {
-    //         method: 'POST',
-    //         headers: {
-    //           Accept: 'application/json',
-    //           'Content-Type': 'application/json',
-    //           'X-WP-Nonce': WmlGlobalVar.nonce,
-    //         },
-    //         body: JSON.stringify({hi : 'hi'}),
-    //       }).then (res => res.json()).then(data => {
-    //         console.log({data});
-    //     });
-    // }
     value: function componentDidMount() {
-      Object(_fetch__WEBPACK_IMPORTED_MODULE_1__["default"])();
+      this.getEntries(); //const json = await entries.json();
+      //console.log('data',json);
     }
   }, {
     key: "render",
     value: function render() {
+      var data = this.state.data;
+      console.log({
+        data: data
+      });
       return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", null, "Hello!");
     }
   }]);

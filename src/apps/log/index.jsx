@@ -1,11 +1,49 @@
+import { data } from "autoprefixer";
 import React from "react";
 import ReactDOM from "react-dom";
-import FetchData from "./fetchdata";
+import FetchData from "./Fetchdata";
+import DisplayData from "./DisplayData";
 
+class Main extends React.Component {
+  constructor() {
+    super();
+    this.state = {
+      loader: true,
+      data: [],
+    };
+    this.loadData = this.loadData.bind(this);
+    this.extractColumns = this.extractColumns.bind(this);
+  }
+  loadData(entries) {
+    console.log({ entries });
+    const data = { ...this.state.data };
+    this.setState({ data: entries });
+    // console.log("Adding Data", entries);
+  }
+  componentDidMount() {
+    //this.loadData();
+  }
 
-document.addEventListener("DOMContentLoaded", function () {
-    if (document.getElementById("wp-log") !== null) {
-        console.log("LMain");
-        ReactDOM.render(<FetchData/>, document.getElementById("wp-log"));
-    }
-});
+  extractColumns() {
+    //console.log(this.state.data);
+    // const logEntry = { ...this.state.data[0] };
+    // const cols = [];
+    // Object.keys(logEntry).map((key) => (cols[key] = key.toUpperCase()));
+    // console.table(cols);
+    // return cols;
+  }
+  render() {
+    //console.log(this.state.data);
+    return (
+      <>
+        <FetchData loadData={this.loadData}></FetchData>
+        {/* {typeof this.state.data != "undefined" && typeof this.state.data != null
+          ? this.extractColumns()
+          : console.log("Empty") */}
+
+        <DisplayData data={this.state.data}></DisplayData>
+      </>
+    );
+  }
+}
+export default Main;

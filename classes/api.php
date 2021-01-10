@@ -42,9 +42,18 @@ class API extends WP_REST_Controller
 
         global $wpdb;
         $table_name = $wpdb->prefix . 'wml_entries';
-        $sql = $wpdb->get_results("SELECT * FROM " . $table_name);
+        $query = "SELECT * FROM " . $table_name;
+        $sql = $wpdb->get_results($query);
+        $cols = [];
+        foreach ($wpdb->get_col("DESC " . $table_name, 0) as $column_name) {
+            $cols[] = $column_name;
+        }
 
-        return rest_ensure_response($sql);
+        $res = [
+            'columns'   => $cols,
+            'data' => $sql,
+        ];
+        return rest_ensure_response($res);
     }
 
     // global $wpdb;

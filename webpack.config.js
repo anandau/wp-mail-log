@@ -23,7 +23,7 @@ module.exports = (env, options) => {
         },
         devtool: mode === 'production' ? 'cheap-source-map' : 'source-map',
         entry: {
-            'js/log': path.resolve(__dirname, 'src/apps/log'),
+            'js/app': path.resolve(__dirname, 'src/apps/app'),
         },
         output: {
             filename: '[name].js',
