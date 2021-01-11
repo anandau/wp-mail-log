@@ -15,7 +15,6 @@ class Main extends React.Component {
     this.extractColumns = this.extractColumns.bind(this);
   }
   loadData(entries) {
-    console.log({ entries });
     const data = { ...this.state.data };
     this.setState({ data: entries });
     // console.log("Adding Data", entries);

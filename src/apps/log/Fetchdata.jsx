@@ -28,7 +28,6 @@ class FetchData extends Component {
     });
     const data = await logs.json();
     this.setState({ logEntries: data }, () => {
-      console.log({ data });
       if (data && data !== "undefined") {
         this.props.loadData(data);
       }

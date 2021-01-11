@@ -63,6 +63,7 @@ class WP_MAIL_LOG
 
 	function _admin_enqueue_scripts()
 	{
+		wp_enqueue_style('log-style', WML_URL . 'assets/js/app.css', [], WML_VERSION);
 		wp_enqueue_script('log-js', WML_URL . 'assets/js/app.js', [], WML_VERSION,   true);
 		wp_localize_script('log-js', 'WmlGlobalVar', [
 			'site_url'        => site_url(),
