@@ -33,15 +33,19 @@ class Main extends React.Component {
     // return cols;
   }
   render() {
-    //console.log(this.state.data);
     return (
       <>
         <FetchData loadData={this.loadData}></FetchData>
         {/* {typeof this.state.data != "undefined" && typeof this.state.data != null
           ? this.extractColumns()
-          : console.log("Empty") */}
+          : console.log("Empty")} */}
 
-        <DisplayData data={this.state.data}></DisplayData>
+        {Object.keys(this.state.data).length > 0 && (
+          <DisplayData
+            columns={this.state.data.columns}
+            data={this.state.data.data}
+          />
+        )}
       </>
     );
   }

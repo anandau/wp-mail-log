@@ -1,30 +1,42 @@
 import React from "react";
-import ReactDOM from "react-dom";
+import Table from "./Table";
 
 class DisplayData extends React.Component {
   constructor() {
     super();
     this.state = {
-      columns: [],
+      tableCols: [],
       data: [],
     };
   }
 
   componentDidMount() {
-    let cols = this.props.data.columns;
-    let tableColums = [];
-    if (cols.length > 0) {
-      cols.map((col) => tableColums.push({ Header: key, accessor: key }));
-      this.setState({ state: tableColums });
-    }
+    let cols = this.props.columns;
+    console.log(cols);
+    const tableCols = [];
+    cols.map((col) =>
+      tableCols.push({
+        Header: col
+          .replace(/^./, (str) => str.toUpperCase())
+          .replace(/_{1,}/g, " "),
+        accessor: col,
+      })
+    );
+    console.log({ tableCols });
+    tableCols.length > 0 &&
+      this.setState({ tableCols }, () => {
+        console.log(this.state);
+      });
   }
+
   render() {
     const tableColumns = [];
-
+    const { data } = this.props;
+    const columns = this.state.tableCols;
     return (
       <>
-        {console.log(this.state)}
         <p>Display Table</p>
+        <Table columns={columns} data={this.props.data} />
       </>
     );
   }
