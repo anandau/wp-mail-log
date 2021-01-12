@@ -1,5 +1,5 @@
 
-const fetchLogs = async () => {
+const fetchData = async (params) => {
   const {rest_url} = WmlGlobalVar;
   const wml_logs =  fetch(`${rest_url}wml/v1/wml_logs`, {
     method: 'POST',
@@ -8,19 +8,21 @@ const fetchLogs = async () => {
       'Content-Type': 'application/json',
       'X-WP-Nonce': WmlGlobalVar.nonce,
     },
-    body: JSON.stringify(),
+    body: JSON.stringify(params),
   }).then(response => {
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     } else {
       return response.json();
     }
-  }).then(data => {console.log(data)});
+  });
+  return wml_logs;
 }
 
-// const fetchLogs = async () => {
-//   return "Hello";
-// }
+export const fetchLogs = (params) => {
+  console.log('Called');
+  return fetchData(params);
+};
 
 
 export default fetchLogs;

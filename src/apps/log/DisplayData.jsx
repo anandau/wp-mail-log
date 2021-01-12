@@ -36,7 +36,7 @@ class DisplayData extends React.Component {
 
   componentDidMount() {
     let cols = this.props.columns;
-
+    console.log(cols);
     const tableCols = [];
     cols.map((col) =>
       tableCols.push({
@@ -63,7 +63,12 @@ class DisplayData extends React.Component {
     //console.log("render");
     return (
       columns.length > 0 && (
-        <Table columns={columns} data={data} totalRows={totalRows} />
+        <Table
+          columns={columns}
+          data={data}
+          totalRows={totalRows}
+          getData={this.props.getData}
+        />
       )
     );
     // return (

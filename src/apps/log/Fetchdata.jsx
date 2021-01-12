@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-// import fetch from "./fetch";
+import { fetchLogs } from "./fetch";
 class FetchData extends Component {
   constructor() {
     super();
@@ -15,29 +15,31 @@ class FetchData extends Component {
   }
 
   async getEntries() {
-    const props = {};
-    props["pageIndex"] = this.props.pageIndex;
-    props["pageSize"] = this.props.pageSize;
-    console.log(JSON.stringify(props));
-    this.setState({ loading: true });
-    const { rest_url } = WmlGlobalVar;
-    const logs = await fetch(`${rest_url}wml/v1/wml_logs`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "X-WP-Nonce": WmlGlobalVar.nonce,
-      },
-      body: JSON.stringify(props),
-    });
-    const data = await logs.json();
-    this.setState({ logEntries: data }, () => {
-      if (data && data !== "undefined") {
-        //console.log(data);
-        this.props.loadData(data);
-      }
-    });
-    this.setState({ loading: false });
+    // const data = await fetchLogs();
+    // console.log(data);
+    // const props = {};
+    // props["pageIndex"] = this.props.pageIndex;
+    // props["pageSize"] = this.props.pageSize;
+    // console.log(JSON.stringify(props));
+    // this.setState({ loading: true });
+    // const { rest_url } = WmlGlobalVar;
+    // const logs = await fetch(`${rest_url}wml/v1/wml_logs`, {
+    //   method: "POST",
+    //   headers: {
+    //     Accept: "application/json",
+    //     "Content-Type": "application/json",
+    //     "X-WP-Nonce": WmlGlobalVar.nonce,
+    //   },
+    //   body: JSON.stringify(props),
+    // });
+    // const data = await logs.json();
+    // this.setState({ logEntries: data }, () => {
+    //   if (data && data !== "undefined") {
+    //     //console.log(data);
+    //     this.props.loadData(data);
+    //   }
+    // });
+    // this.setState({ loading: false });
   }
 
   componentDidMount() {
@@ -46,7 +48,6 @@ class FetchData extends Component {
 
   render() {
     const { logEntries, loading } = this.state;
-    //console.log(logEntries);
     return <div>{loading ? <div>loading...</div> : <div>data</div>}</div>;
   }
 }

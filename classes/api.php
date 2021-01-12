@@ -50,8 +50,8 @@ class API extends WP_REST_Controller
 
         global $wpdb;
         $params = $this->get_params($request);
-        if ($params['pageIndex'] > 1) {
-            $limit = ' limit ' . $params['pageSize'] * ($params['pageIndex'] - 1) . ',' . $params['pageSize'];
+        if ($params['pageIndex'] >= 1) {
+            $limit = ' limit ' . $params['pageSize'] * $params['pageIndex'] . ',' . $params['pageSize'];
         } else {
             $limit = ' limit ' . $params['pageSize'];
         }

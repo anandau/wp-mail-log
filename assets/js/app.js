@@ -106988,6 +106988,7 @@ var DisplayData = /*#__PURE__*/function (_React$Component) {
       var _this2 = this;
 
       var cols = this.props.columns;
+      console.log(cols);
       var tableCols = [];
       cols.map(function (col) {
         return tableCols.push({
@@ -107018,7 +107019,8 @@ var DisplayData = /*#__PURE__*/function (_React$Component) {
       return columns.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_table_Table__WEBPACK_IMPORTED_MODULE_1__["default"], {
         columns: columns,
         data: data,
-        totalRows: totalRows
+        totalRows: totalRows,
+        getData: this.props.getData
       }); // return (
       //   <>
       //     <Table columns={columns} data={this.props.data} />
@@ -107045,6 +107047,7 @@ var DisplayData = /*#__PURE__*/function (_React$Component) {
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _fetch__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./fetch */ "./src/apps/log/fetch.js");
 function _typeof(obj) { "@babel/helpers - typeof"; if (typeof Symbol === "function" && typeof Symbol.iterator === "symbol") { _typeof = function _typeof(obj) { return typeof obj; }; } else { _typeof = function _typeof(obj) { return obj && typeof Symbol === "function" && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }; } return _typeof(obj); }
 
 function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
@@ -107071,7 +107074,8 @@ function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Re
 
 function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
 
- // import fetch from "./fetch";
+
+
 
 var FetchData = /*#__PURE__*/function (_Component) {
   _inherits(FetchData, _Component);
@@ -107101,58 +107105,15 @@ var FetchData = /*#__PURE__*/function (_Component) {
     key: "getEntries",
     value: function () {
       var _getEntries = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
-        var _this2 = this;
-
-        var props, _WmlGlobalVar, rest_url, logs, data;
-
         return regeneratorRuntime.wrap(function _callee$(_context) {
           while (1) {
             switch (_context.prev = _context.next) {
               case 0:
-                props = {};
-                props["pageIndex"] = this.props.pageIndex;
-                props["pageSize"] = this.props.pageSize;
-                console.log(JSON.stringify(props));
-                this.setState({
-                  loading: true
-                });
-                _WmlGlobalVar = WmlGlobalVar, rest_url = _WmlGlobalVar.rest_url;
-                _context.next = 8;
-                return fetch("".concat(rest_url, "wml/v1/wml_logs"), {
-                  method: "POST",
-                  headers: {
-                    Accept: "application/json",
-                    "Content-Type": "application/json",
-                    "X-WP-Nonce": WmlGlobalVar.nonce
-                  },
-                  body: JSON.stringify(props)
-                });
-
-              case 8:
-                logs = _context.sent;
-                _context.next = 11;
-                return logs.json();
-
-              case 11:
-                data = _context.sent;
-                this.setState({
-                  logEntries: data
-                }, function () {
-                  if (data && data !== "undefined") {
-                    //console.log(data);
-                    _this2.props.loadData(data);
-                  }
-                });
-                this.setState({
-                  loading: false
-                });
-
-              case 14:
               case "end":
                 return _context.stop();
             }
           }
-        }, _callee, this);
+        }, _callee);
       }));
 
       function getEntries() {
@@ -107171,8 +107132,7 @@ var FetchData = /*#__PURE__*/function (_Component) {
     value: function render() {
       var _this$state = this.state,
           logEntries = _this$state.logEntries,
-          loading = _this$state.loading; //console.log(logEntries);
-
+          loading = _this$state.loading;
       return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", null, loading ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", null, "loading...") : /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", null, "data"));
     }
   }]);
@@ -107181,6 +107141,67 @@ var FetchData = /*#__PURE__*/function (_Component) {
 }(react__WEBPACK_IMPORTED_MODULE_0__["Component"]);
 
 /* harmony default export */ __webpack_exports__["default"] = (FetchData);
+
+/***/ }),
+
+/***/ "./src/apps/log/fetch.js":
+/*!*******************************!*\
+  !*** ./src/apps/log/fetch.js ***!
+  \*******************************/
+/*! exports provided: fetchLogs, default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "fetchLogs", function() { return fetchLogs; });
+function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
+
+function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
+
+var fetchData = /*#__PURE__*/function () {
+  var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee(params) {
+    var _WmlGlobalVar, rest_url, wml_logs;
+
+    return regeneratorRuntime.wrap(function _callee$(_context) {
+      while (1) {
+        switch (_context.prev = _context.next) {
+          case 0:
+            _WmlGlobalVar = WmlGlobalVar, rest_url = _WmlGlobalVar.rest_url;
+            wml_logs = fetch("".concat(rest_url, "wml/v1/wml_logs"), {
+              method: 'POST',
+              headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': WmlGlobalVar.nonce
+              },
+              body: JSON.stringify(params)
+            }).then(function (response) {
+              if (!response.ok) {
+                throw new Error("HTTP error! status: ".concat(response.status));
+              } else {
+                return response.json();
+              }
+            });
+            return _context.abrupt("return", wml_logs);
+
+          case 3:
+          case "end":
+            return _context.stop();
+        }
+      }
+    }, _callee);
+  }));
+
+  return function fetchData(_x) {
+    return _ref.apply(this, arguments);
+  };
+}();
+
+var fetchLogs = function fetchLogs(params) {
+  console.log('Called');
+  return fetchData(params);
+};
+/* harmony default export */ __webpack_exports__["default"] = (fetchLogs);
 
 /***/ }),
 
@@ -107201,33 +107222,23 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_2__);
 /* harmony import */ var _Fetchdata__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./Fetchdata */ "./src/apps/log/Fetchdata.jsx");
 /* harmony import */ var _DisplayData__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./DisplayData */ "./src/apps/log/DisplayData.jsx");
-function _typeof(obj) { "@babel/helpers - typeof"; if (typeof Symbol === "function" && typeof Symbol.iterator === "symbol") { _typeof = function _typeof(obj) { return typeof obj; }; } else { _typeof = function _typeof(obj) { return obj && typeof Symbol === "function" && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }; } return _typeof(obj); }
+/* harmony import */ var _fetch__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./fetch */ "./src/apps/log/fetch.js");
+/* harmony import */ var _table_Table__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./table/Table */ "./src/apps/log/table/Table.jsx");
+function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
 
-function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); if (enumerableOnly) symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; }); keys.push.apply(keys, symbols); } return keys; }
+function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
 
-function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { ownKeys(Object(source), true).forEach(function (key) { _defineProperty(target, key, source[key]); }); } else if (Object.getOwnPropertyDescriptors) { Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)); } else { ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } } return target; }
+function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
 
-function _defineProperty(obj, key, value) { if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
 
-function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
+function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o === "string") return _arrayLikeToArray(o, minLen); var n = Object.prototype.toString.call(o).slice(8, -1); if (n === "Object" && o.constructor) n = o.constructor.name; if (n === "Map" || n === "Set") return Array.from(o); if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen); }
 
-function _defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } }
+function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) { arr2[i] = arr[i]; } return arr2; }
 
-function _createClass(Constructor, protoProps, staticProps) { if (protoProps) _defineProperties(Constructor.prototype, protoProps); if (staticProps) _defineProperties(Constructor, staticProps); return Constructor; }
+function _iterableToArrayLimit(arr, i) { if (typeof Symbol === "undefined" || !(Symbol.iterator in Object(arr))) return; var _arr = []; var _n = true; var _d = false; var _e = undefined; try { for (var _i = arr[Symbol.iterator](), _s; !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
 
-function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function"); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, writable: true, configurable: true } }); if (superClass) _setPrototypeOf(subClass, superClass); }
-
-function _setPrototypeOf(o, p) { _setPrototypeOf = Object.setPrototypeOf || function _setPrototypeOf(o, p) { o.__proto__ = p; return o; }; return _setPrototypeOf(o, p); }
-
-function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = _getPrototypeOf(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = _getPrototypeOf(this).constructor; result = Reflect.construct(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return _possibleConstructorReturn(this, result); }; }
-
-function _possibleConstructorReturn(self, call) { if (call && (_typeof(call) === "object" || typeof call === "function")) { return call; } return _assertThisInitialized(self); }
-
-function _assertThisInitialized(self) { if (self === void 0) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return self; }
-
-function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Reflect.construct) return false; if (Reflect.construct.sham) return false; if (typeof Proxy === "function") return true; try { Date.prototype.toString.call(Reflect.construct(Date, [], function () {})); return true; } catch (e) { return false; } }
-
-function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
+function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 
 
@@ -107235,69 +107246,174 @@ function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.g
 
 
 
-var Main = /*#__PURE__*/function (_React$Component) {
-  _inherits(Main, _React$Component);
 
-  var _super = _createSuper(Main);
 
-  function Main() {
-    var _this;
+function Main() {
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])([]),
+      _useState2 = _slicedToArray(_useState, 2),
+      columns = _useState2[0],
+      setColumns = _useState2[1];
 
-    _classCallCheck(this, Main);
+  var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])([]),
+      _useState4 = _slicedToArray(_useState3, 2),
+      data = _useState4[0],
+      setData = _useState4[1];
 
-    _this = _super.call(this);
-    _this.state = {
-      loader: true,
-      data: [],
-      pageSize: 5,
-      pageIndex: 0
+  var getData = /*#__PURE__*/function () {
+    var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee(pageIndex, pageSize) {
+      var params, entries, cols, data, tableCols;
+      return regeneratorRuntime.wrap(function _callee$(_context) {
+        while (1) {
+          switch (_context.prev = _context.next) {
+            case 0:
+              console.log("Pagesize", pageSize, "pageIndex", pageIndex);
+              params = {
+                pageSize: pageSize,
+                pageIndex: pageIndex
+              };
+              _context.next = 4;
+              return Object(_fetch__WEBPACK_IMPORTED_MODULE_5__["fetchLogs"])(params);
+
+            case 4:
+              entries = _context.sent;
+              console.log(entries);
+              cols = entries.columns, data = entries.data;
+              setData(data); //setTableCols(entries.columns);
+
+              tableCols = [];
+              cols.map(function (col) {
+                return tableCols.push({
+                  label: col.replace(/^./, function (str) {
+                    return str.toUpperCase();
+                  }).replace(/_{1,}/g, " "),
+                  key: col
+                });
+              });
+              setColumns(tableCols);
+              console.log({
+                entries: entries
+              });
+
+            case 12:
+            case "end":
+              return _context.stop();
+          }
+        }
+      }, _callee);
+    }));
+
+    return function getData(_x, _x2) {
+      return _ref.apply(this, arguments);
     };
-    _this.loadData = _this.loadData.bind(_assertThisInitialized(_this));
-    _this.extractColumns = _this.extractColumns.bind(_assertThisInitialized(_this));
-    return _this;
-  }
+  }();
 
-  _createClass(Main, [{
-    key: "loadData",
-    value: function loadData(entries) {
-      var data = _objectSpread({}, this.state.data);
+  var setTableCols = function setTableCols(cols) {
+    var tableCols = [];
+    cols.map(function (col) {
+      return tableCols.push({
+        label: col.replace(/^./, function (str) {
+          return str.toUpperCase();
+        }).replace(/_{1,}/g, " "),
+        key: col
+      });
+    });
+    setColumns(tableCols);
+  };
 
-      this.setState({
-        data: entries
-      }); //console.log("Adding Data", entries);
-    }
-  }, {
-    key: "componentDidMount",
-    value: function componentDidMount() {//this.loadData();
-    }
-  }, {
-    key: "extractColumns",
-    value: function extractColumns() {//console.log(this.state.data);
-      // const logEntry = { ...this.state.data[0] };
-      // const cols = [];
-      // Object.keys(logEntry).map((key) => (cols[key] = key.toUpperCase()));
-      // console.table(cols);
-      // return cols;
-    }
-  }, {
-    key: "render",
-    value: function render() {
-      return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(_Fetchdata__WEBPACK_IMPORTED_MODULE_3__["default"], {
-        loadData: this.loadData,
-        pageSize: this.state.pageSize,
-        pageIndex: this.state.pageIndex
-      }), Object.keys(this.state.data).length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(_DisplayData__WEBPACK_IMPORTED_MODULE_4__["default"], {
-        columns: this.state.data.columns,
-        data: this.state.data.data,
-        totalRows: this.state.data.totalRows
-      }));
-    }
-  }]);
+  return columns.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(_table_Table__WEBPACK_IMPORTED_MODULE_6__["default"], {
+    columns: columns,
+    data: data,
+    totalRows: 10,
+    getData: getData
+  });
+}
 
-  return Main;
-}(react__WEBPACK_IMPORTED_MODULE_1___default.a.Component);
-
-/* harmony default export */ __webpack_exports__["default"] = (Main);
+/* harmony default export */ __webpack_exports__["default"] = (Main); // class Main extends React.Component {
+//   constructor() {
+//     super();
+//     this.state = {
+//       entries: [],
+//       columns: [],
+//       pageSize: 5,
+//       pageIndex: 0,
+//     };
+//     this.loadData = this.loadData.bind(this);
+//     this.setTableCols = this.setTableCols.bind(this);
+//     //this.getData = this.getData.bind(this);
+//     this.extractColumns = this.extractColumns.bind(this);
+//   }
+//   async getData(pageSize, pageIndex) {
+//     console.log("Pagesize", pageSize, "pageIndex", pageIndex);
+//     const params = {
+//       pageSize: pageSize,
+//       pageIndex: pageIndex,
+//     };
+//     const entries = await fetchLogs(params);
+//     //this.setTableCols(entries.columns);
+//     if (data && data !== undefined) {
+//       this.setState({ entries });
+//     }
+//     //console.log(this.state);
+//   }
+//   setTableCols(cols) {
+//     const tableCols = [];
+//     cols.map((col) =>
+//       tableCols.push({
+//         label: col
+//           .replace(/^./, (str) => str.toUpperCase())
+//           .replace(/_{1,}/g, " "),
+//         key: col,
+//       })
+//     );
+//     this.setState({ columns: tableCols });
+//   }
+//   loadData(entries) {
+//     const data = { ...this.state.data };
+//     this.setState({ data: entries });
+//     //console.log("Adding Data", entries);
+//   }
+//   componentDidMount() {
+//     //this.getData();
+//   }
+//   extractColumns() {
+//     //console.log(this.state.data);
+//     // const logEntry = { ...this.state.data[0] };
+//     // const cols = [];
+//     // Object.keys(logEntry).map((key) => (cols[key] = key.toUpperCase()));
+//     // console.table(cols);
+//     // return cols;
+//   }
+//   render() {
+//     //console.log(this.state);
+//     return (
+//       <>
+//         <Table
+//           columns={this.state.columns}
+//           data={this.state.entries.data}
+//           totalRows={this.state.entries.totalRows}
+//           getData={this.getData}
+//         />
+//         {/* <FetchData
+//           loadData={this.loadData}
+//           pageSize={this.state.pageSize}
+//           pageIndex={this.state.pageIndex}
+//         ></FetchData> */}
+//         {/* {typeof this.state.data != "undefined" && typeof this.state.data != null
+//           ? this.extractColumns()
+//           : console.log("Empty")} */}
+//         {/* <DisplayData
+//           columns={this.state.entries.columns}
+//           data={this.state.entries.data}
+//           totalRows={this.state.entries.totalRows}
+//           getData={this.getData}
+//         /> */}
+//         {/* {Object.keys(this.state.entries).length > 0 && (
+//         )} */}
+//       </>
+//     );
+//   }
+// }
+// export default Main;
 
 /***/ }),
 
@@ -107317,6 +107433,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _table_scss__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./table.scss */ "./src/apps/log/table/table.scss");
 /* harmony import */ var _table_scss__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_table_scss__WEBPACK_IMPORTED_MODULE_2__);
 /* harmony import */ var wpvibes_components__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! wpvibes-components */ "./node_modules/wpvibes-components/dist/index.js");
+/* harmony import */ var _fetch__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../fetch */ "./src/apps/log/fetch.js");
+function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
+
+function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
+
 function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
 
 function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
@@ -107334,22 +107455,27 @@ function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 
 
+
 function Table(props) {
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+      loading = _useState.loading,
+      setLoading = _useState.setLoading;
+
   var columns = props.columns,
       data = props.data,
       totalRows = props.totalRows;
 
-  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(5),
-      _useState2 = _slicedToArray(_useState, 2),
-      pageSize = _useState2[0],
-      setPageSize = _useState2[1];
+  var _useState2 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(5),
+      _useState3 = _slicedToArray(_useState2, 2),
+      pageSize = _useState3[0],
+      setPageSize = _useState3[1];
 
   var initalControlledPageCount = Math.ceil(totalRows / pageSize);
 
-  var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(initalControlledPageCount),
-      _useState4 = _slicedToArray(_useState3, 2),
-      controlledPageCount = _useState4[0],
-      setControlledPageCount = _useState4[1]; // const {
+  var _useState4 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(initalControlledPageCount),
+      _useState5 = _slicedToArray(_useState4, 2),
+      controlledPageCount = _useState5[0],
+      setControlledPageCount = _useState5[1]; // const {
   //   getTableProps,
   //   getTableBodyProps,
   //   rows,
@@ -107363,29 +107489,54 @@ function Table(props) {
   // console.log({ data });
 
 
-  function _fetchData(_ref) {
-    var pageIndex = _ref.pageIndex,
-        pageSize = _ref.pageSize;
-    console.log("PageIndex", pageIndex);
-    setPageSize(pageSize);
-    setControlledPageCount(Math.ceil(totalRows / pageSize));
-    var prevRecored = pageIndex * pageSize;
-    var prevRe = pageSize;
-    console.log(pageSize);
+  function fetchData(_x) {
+    return _fetchData.apply(this, arguments);
   }
 
+  function _fetchData() {
+    _fetchData = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee(_ref) {
+      var pageIndex, pageSize;
+      return regeneratorRuntime.wrap(function _callee$(_context) {
+        while (1) {
+          switch (_context.prev = _context.next) {
+            case 0:
+              pageIndex = _ref.pageIndex, pageSize = _ref.pageSize;
+              console.log("PageIndex", pageIndex);
+              setPageSize(pageSize);
+              setControlledPageCount(Math.ceil(totalRows / pageSize)); // const params = {
+              //   pageSize: pageSize,
+              //   pageIndex: pageIndex,
+              // };
+              //const data = props.getData(params);
+              // const data = await fetchLogs();
+              // console.log("fetch file", data);
+
+            case 4:
+            case "end":
+              return _context.stop();
+          }
+        }
+      }, _callee);
+    }));
+    return _fetchData.apply(this, arguments);
+  }
+
+  console.log({
+    columns: columns
+  });
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     style: {
       background: "white"
     }
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["ReactTable"], {
-    key: data.id,
     columns: columns,
     data: data,
     isManualPagination: true,
     controlledPageCount: controlledPageCount,
-    fetchData: function fetchData(pageIndex, pageSize) {
-      return _fetchData(pageIndex, pageSize);
+    fetchData: function fetchData(_ref2) {
+      var pageIndex = _ref2.pageIndex,
+          pageSize = _ref2.pageSize;
+      return props.getData(pageIndex, pageSize);
     },
     onRowSelected: function noRefCheck() {}
   }));

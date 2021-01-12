@@ -2,8 +2,10 @@ import React, { useState } from "react";
 import { useTable } from "react-table";
 import "./table.scss";
 import { ReactTable } from "wpvibes-components";
+import { fetchLogs } from "../fetch";
 
 function Table(props) {
+  const { loading, setLoading } = useState(false);
   const { columns, data, totalRows } = props;
   const [pageSize, setPageSize] = useState(5);
   const initalControlledPageCount = Math.ceil(totalRows / pageSize);
@@ -23,23 +25,31 @@ function Table(props) {
 
   // console.log({ columns });
   // console.log({ data });
-  function fetchData({ pageIndex, pageSize }) {
+  async function fetchData({ pageIndex, pageSize }) {
     console.log("PageIndex", pageIndex);
     setPageSize(pageSize);
     setControlledPageCount(Math.ceil(totalRows / pageSize));
-    const prevRecored = pageIndex * pageSize;
-    const prevRe = pageSize;
-    console.log(pageSize);
+    // const params = {
+    //   pageSize: pageSize,
+    //   pageIndex: pageIndex,
+    // };
+
+    //const data = props.getData(params);
+    // const data = await fetchLogs();
+    // console.log("fetch file", data);
   }
+
+  console.log({ columns });
   return (
     <div style={{ background: "white" }}>
       <ReactTable
-        key={data.id}
         columns={columns}
         data={data}
         isManualPagination={true}
         controlledPageCount={controlledPageCount}
-        fetchData={(pageIndex, pageSize) => fetchData(pageIndex, pageSize)}
+        fetchData={({ pageIndex, pageSize }) =>
+          props.getData(pageIndex, pageSize)
+        }
         onRowSelected={function noRefCheck() {}}
       />
 
