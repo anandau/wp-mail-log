@@ -37,21 +37,40 @@ class API extends WP_REST_Controller
         );
     }
 
+    private function get_params($request)
+    {
+        return $request->get_json_params();
+    }
+    private function make_params()
+    {
+    }
+
     public function view_log(WP_REST_Request $request)
     {
 
         global $wpdb;
+        $params = $this->get_params($request);
+        if ($params['pageIndex'] > 1) {
+            $limit = ' limit ' . $params['pageSize'] * ($params['pageIndex'] - 1) . ',' . $params['pageSize'];
+        } else {
+            $limit = ' limit ' . $params['pageSize'];
+        }
+
         $table_name = $wpdb->prefix . 'wml_entries';
-        $query = "SELECT * FROM " . $table_name;
+        $query = "SELECT * FROM " . $table_name . $limit;
         $sql = $wpdb->get_results($query);
+
         $cols = [];
         foreach ($wpdb->get_col("DESC " . $table_name, 0) as $column_name) {
             $cols[] = $column_name;
         }
-
+        $entry_count_query = "SELECT count(id) from " . $table_name;
+        //return $entry_count_query;
+        $entry_result = $wpdb->get_var($entry_count_query);
         $res = [
             'columns'   => $cols,
             'data' => $sql,
+            'totalRows' => $entry_result
         ];
         return rest_ensure_response($res);
     }

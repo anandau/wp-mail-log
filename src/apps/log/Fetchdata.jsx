@@ -15,6 +15,10 @@ class FetchData extends Component {
   }
 
   async getEntries() {
+    const props = {};
+    props["pageIndex"] = this.props.pageIndex;
+    props["pageSize"] = this.props.pageSize;
+    console.log(JSON.stringify(props));
     this.setState({ loading: true });
     const { rest_url } = WmlGlobalVar;
     const logs = await fetch(`${rest_url}wml/v1/wml_logs`, {
@@ -24,11 +28,12 @@ class FetchData extends Component {
         "Content-Type": "application/json",
         "X-WP-Nonce": WmlGlobalVar.nonce,
       },
-      body: JSON.stringify(),
+      body: JSON.stringify(props),
     });
     const data = await logs.json();
     this.setState({ logEntries: data }, () => {
       if (data && data !== "undefined") {
+        //console.log(data);
         this.props.loadData(data);
       }
     });

@@ -1,11 +1,15 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTable } from "react-table";
 import "./table.scss";
 import { ReactTable } from "wpvibes-components";
 
 function Table(props) {
-  const { columns, data } = props;
-
+  const { columns, data, totalRows } = props;
+  const [pageSize, setPageSize] = useState(5);
+  const initalControlledPageCount = Math.ceil(totalRows / pageSize);
+  const [controlledPageCount, setControlledPageCount] = useState(
+    initalControlledPageCount
+  );
   // const {
   //   getTableProps,
   //   getTableBodyProps,
@@ -19,13 +23,23 @@ function Table(props) {
 
   // console.log({ columns });
   // console.log({ data });
-
+  function fetchData({ pageIndex, pageSize }) {
+    console.log("PageIndex", pageIndex);
+    setPageSize(pageSize);
+    setControlledPageCount(Math.ceil(totalRows / pageSize));
+    const prevRecored = pageIndex * pageSize;
+    const prevRe = pageSize;
+    console.log(pageSize);
+  }
   return (
     <div style={{ background: "white" }}>
       <ReactTable
+        key={data.id}
         columns={columns}
         data={data}
-        fetchData={function noRefCheck() {}}
+        isManualPagination={true}
+        controlledPageCount={controlledPageCount}
+        fetchData={(pageIndex, pageSize) => fetchData(pageIndex, pageSize)}
         onRowSelected={function noRefCheck() {}}
       />
 

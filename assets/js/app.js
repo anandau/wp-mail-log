@@ -106922,90 +106922,115 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _table_Table__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./table/Table */ "./src/apps/log/table/Table.jsx");
-function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
+function _typeof(obj) { "@babel/helpers - typeof"; if (typeof Symbol === "function" && typeof Symbol.iterator === "symbol") { _typeof = function _typeof(obj) { return typeof obj; }; } else { _typeof = function _typeof(obj) { return obj && typeof Symbol === "function" && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }; } return _typeof(obj); }
 
-function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
 
-function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o === "string") return _arrayLikeToArray(o, minLen); var n = Object.prototype.toString.call(o).slice(8, -1); if (n === "Object" && o.constructor) n = o.constructor.name; if (n === "Map" || n === "Set") return Array.from(o); if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen); }
+function _defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } }
 
-function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) { arr2[i] = arr[i]; } return arr2; }
+function _createClass(Constructor, protoProps, staticProps) { if (protoProps) _defineProperties(Constructor.prototype, protoProps); if (staticProps) _defineProperties(Constructor, staticProps); return Constructor; }
 
-function _iterableToArrayLimit(arr, i) { if (typeof Symbol === "undefined" || !(Symbol.iterator in Object(arr))) return; var _arr = []; var _n = true; var _d = false; var _e = undefined; try { for (var _i = arr[Symbol.iterator](), _s; !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
+function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function"); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, writable: true, configurable: true } }); if (superClass) _setPrototypeOf(subClass, superClass); }
 
-function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+function _setPrototypeOf(o, p) { _setPrototypeOf = Object.setPrototypeOf || function _setPrototypeOf(o, p) { o.__proto__ = p; return o; }; return _setPrototypeOf(o, p); }
+
+function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = _getPrototypeOf(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = _getPrototypeOf(this).constructor; result = Reflect.construct(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return _possibleConstructorReturn(this, result); }; }
+
+function _possibleConstructorReturn(self, call) { if (call && (_typeof(call) === "object" || typeof call === "function")) { return call; } return _assertThisInitialized(self); }
+
+function _assertThisInitialized(self) { if (self === void 0) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return self; }
+
+function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Reflect.construct) return false; if (Reflect.construct.sham) return false; if (typeof Proxy === "function") return true; try { Date.prototype.toString.call(Reflect.construct(Date, [], function () {})); return true; } catch (e) { return false; } }
+
+function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
 
 
-
-
-function DisplayData(props) {
-  console.log({
-    props: props
-  });
-
-  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(props.columns),
-      _useState2 = _slicedToArray(_useState, 2),
-      columns = _useState2[0],
-      setColumns = _useState2[1];
-
-  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
-    console.log("effect", props.columns);
-    setColumns(function (prevColumns) {
-      return props.columns.map(function (column) {
-        return {
-          key: column,
-          label: column
-        };
-      });
-    });
-  }, [props.columns]);
-  console.log({
-    columns: columns
-  });
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_table_Table__WEBPACK_IMPORTED_MODULE_1__["default"], {
-    columns: columns,
-    data: props.data
-  });
-}
-
-/* harmony default export */ __webpack_exports__["default"] = (DisplayData); // class DisplayData extends React.Component {
-//   constructor() {
-//     super();
-//     this.state = {
-//       tableCols: [],
-//       data: [],
-//     };
-//   }
-//   componentDidMount() {
-//     let cols = this.props.columns;
-//     const tableCols = [];
-//     cols.map((col) =>
-//       tableCols.push({
-//         label: col
-//           .replace(/^./, (str) => str.toUpperCase())
-//           .replace(/_{1,}/g, " "),
-//         key: col,
-//       })
-//     );
-//     console.log({ tableCols });
-//     this.setState({ tableCols }, () => {
-//       console.log(this.state.tableCols);
-//       this.forceUpdate();
+ // function DisplayData(props) {
+//   console.log({ props });
+//   const [columns, setColumns] = useState([]);
+//   useEffect(() => {
+//     console.log("effect", props.columns);
+//     setColumns((prevColumns) => {
+//       return props.columns.map((column) => {
+//         return {
+//           key: column,
+//           label: column,
+//         };
+//       });
 //     });
-//   }
-//   render() {
-//     const tableColumns = [];
-//     const { data } = this.props;
-//     const columns = this.state.tableCols;
-//     console.log("render");
-//     return (
-//       <>
-//         {/* <p>Display Table</p> */}
-//         <Table columns={columns} data={this.props.data} />
-//       </>
-//     );
-//   }
+//   }, [props.columns]);
+//   console.log({ columns });
+//   return columns.length > 0 && <Table columns={columns} data={props.data} />;
 // }
-// export default DisplayData;
+//export default DisplayData;
+
+var DisplayData = /*#__PURE__*/function (_React$Component) {
+  _inherits(DisplayData, _React$Component);
+
+  var _super = _createSuper(DisplayData);
+
+  function DisplayData() {
+    var _this;
+
+    _classCallCheck(this, DisplayData);
+
+    _this = _super.call(this);
+    _this.state = {
+      tableCols: [],
+      data: []
+    };
+    return _this;
+  }
+
+  _createClass(DisplayData, [{
+    key: "componentDidMount",
+    value: function componentDidMount() {
+      var _this2 = this;
+
+      var cols = this.props.columns;
+      var tableCols = [];
+      cols.map(function (col) {
+        return tableCols.push({
+          label: col.replace(/^./, function (str) {
+            return str.toUpperCase();
+          }).replace(/_{1,}/g, " "),
+          key: col
+        });
+      }); //console.log({ tableCols });
+
+      this.setState({
+        tableCols: tableCols
+      }, function () {
+        //console.log(this.state.tableCols);
+        _this2.forceUpdate();
+      });
+    }
+  }, {
+    key: "render",
+    value: function render() {
+      var tableColumns = []; //console.log(this.props);
+
+      var _this$props = this.props,
+          data = _this$props.data,
+          totalRows = _this$props.totalRows;
+      var columns = this.state.tableCols; //console.log("render");
+
+      return columns.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_table_Table__WEBPACK_IMPORTED_MODULE_1__["default"], {
+        columns: columns,
+        data: data,
+        totalRows: totalRows
+      }); // return (
+      //   <>
+      //     <Table columns={columns} data={this.props.data} />
+      //   </>
+      // );
+    }
+  }]);
+
+  return DisplayData;
+}(react__WEBPACK_IMPORTED_MODULE_0___default.a.Component);
+
+/* harmony default export */ __webpack_exports__["default"] = (DisplayData);
 
 /***/ }),
 
@@ -107078,17 +107103,21 @@ var FetchData = /*#__PURE__*/function (_Component) {
       var _getEntries = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
         var _this2 = this;
 
-        var _WmlGlobalVar, rest_url, logs, data;
+        var props, _WmlGlobalVar, rest_url, logs, data;
 
         return regeneratorRuntime.wrap(function _callee$(_context) {
           while (1) {
             switch (_context.prev = _context.next) {
               case 0:
+                props = {};
+                props["pageIndex"] = this.props.pageIndex;
+                props["pageSize"] = this.props.pageSize;
+                console.log(JSON.stringify(props));
                 this.setState({
                   loading: true
                 });
                 _WmlGlobalVar = WmlGlobalVar, rest_url = _WmlGlobalVar.rest_url;
-                _context.next = 4;
+                _context.next = 8;
                 return fetch("".concat(rest_url, "wml/v1/wml_logs"), {
                   method: "POST",
                   headers: {
@@ -107096,20 +107125,21 @@ var FetchData = /*#__PURE__*/function (_Component) {
                     "Content-Type": "application/json",
                     "X-WP-Nonce": WmlGlobalVar.nonce
                   },
-                  body: JSON.stringify()
+                  body: JSON.stringify(props)
                 });
 
-              case 4:
+              case 8:
                 logs = _context.sent;
-                _context.next = 7;
+                _context.next = 11;
                 return logs.json();
 
-              case 7:
+              case 11:
                 data = _context.sent;
                 this.setState({
                   logEntries: data
                 }, function () {
                   if (data && data !== "undefined") {
+                    //console.log(data);
                     _this2.props.loadData(data);
                   }
                 });
@@ -107117,7 +107147,7 @@ var FetchData = /*#__PURE__*/function (_Component) {
                   loading: false
                 });
 
-              case 10:
+              case 14:
               case "end":
                 return _context.stop();
             }
@@ -107218,7 +107248,9 @@ var Main = /*#__PURE__*/function (_React$Component) {
     _this = _super.call(this);
     _this.state = {
       loader: true,
-      data: []
+      data: [],
+      pageSize: 5,
+      pageIndex: 0
     };
     _this.loadData = _this.loadData.bind(_assertThisInitialized(_this));
     _this.extractColumns = _this.extractColumns.bind(_assertThisInitialized(_this));
@@ -107232,7 +107264,7 @@ var Main = /*#__PURE__*/function (_React$Component) {
 
       this.setState({
         data: entries
-      }); // console.log("Adding Data", entries);
+      }); //console.log("Adding Data", entries);
     }
   }, {
     key: "componentDidMount",
@@ -107251,10 +107283,13 @@ var Main = /*#__PURE__*/function (_React$Component) {
     key: "render",
     value: function render() {
       return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(_Fetchdata__WEBPACK_IMPORTED_MODULE_3__["default"], {
-        loadData: this.loadData
+        loadData: this.loadData,
+        pageSize: this.state.pageSize,
+        pageIndex: this.state.pageIndex
       }), Object.keys(this.state.data).length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(_DisplayData__WEBPACK_IMPORTED_MODULE_4__["default"], {
         columns: this.state.data.columns,
-        data: this.state.data.data
+        data: this.state.data.data,
+        totalRows: this.state.data.totalRows
       }));
     }
   }]);
@@ -107282,6 +107317,18 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _table_scss__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./table.scss */ "./src/apps/log/table/table.scss");
 /* harmony import */ var _table_scss__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_table_scss__WEBPACK_IMPORTED_MODULE_2__);
 /* harmony import */ var wpvibes_components__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! wpvibes-components */ "./node_modules/wpvibes-components/dist/index.js");
+function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
+
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+
+function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o === "string") return _arrayLikeToArray(o, minLen); var n = Object.prototype.toString.call(o).slice(8, -1); if (n === "Object" && o.constructor) n = o.constructor.name; if (n === "Map" || n === "Set") return Array.from(o); if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen); }
+
+function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) { arr2[i] = arr[i]; } return arr2; }
+
+function _iterableToArrayLimit(arr, i) { if (typeof Symbol === "undefined" || !(Symbol.iterator in Object(arr))) return; var _arr = []; var _n = true; var _d = false; var _e = undefined; try { for (var _i = arr[Symbol.iterator](), _s; !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
+
+function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+
 
 
 
@@ -107289,7 +107336,20 @@ __webpack_require__.r(__webpack_exports__);
 
 function Table(props) {
   var columns = props.columns,
-      data = props.data; // const {
+      data = props.data,
+      totalRows = props.totalRows;
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(5),
+      _useState2 = _slicedToArray(_useState, 2),
+      pageSize = _useState2[0],
+      setPageSize = _useState2[1];
+
+  var initalControlledPageCount = Math.ceil(totalRows / pageSize);
+
+  var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(initalControlledPageCount),
+      _useState4 = _slicedToArray(_useState3, 2),
+      controlledPageCount = _useState4[0],
+      setControlledPageCount = _useState4[1]; // const {
   //   getTableProps,
   //   getTableBodyProps,
   //   rows,
@@ -107302,14 +107362,31 @@ function Table(props) {
   // console.log({ columns });
   // console.log({ data });
 
+
+  function _fetchData(_ref) {
+    var pageIndex = _ref.pageIndex,
+        pageSize = _ref.pageSize;
+    console.log("PageIndex", pageIndex);
+    setPageSize(pageSize);
+    setControlledPageCount(Math.ceil(totalRows / pageSize));
+    var prevRecored = pageIndex * pageSize;
+    var prevRe = pageSize;
+    console.log(pageSize);
+  }
+
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     style: {
       background: "white"
     }
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["ReactTable"], {
+    key: data.id,
     columns: columns,
     data: data,
-    fetchData: function noRefCheck() {},
+    isManualPagination: true,
+    controlledPageCount: controlledPageCount,
+    fetchData: function fetchData(pageIndex, pageSize) {
+      return _fetchData(pageIndex, pageSize);
+    },
     onRowSelected: function noRefCheck() {}
   }));
 }

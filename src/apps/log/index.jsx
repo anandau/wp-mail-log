@@ -10,6 +10,8 @@ class Main extends React.Component {
     this.state = {
       loader: true,
       data: [],
+      pageSize: 5,
+      pageIndex: 0,
     };
     this.loadData = this.loadData.bind(this);
     this.extractColumns = this.extractColumns.bind(this);
@@ -17,7 +19,7 @@ class Main extends React.Component {
   loadData(entries) {
     const data = { ...this.state.data };
     this.setState({ data: entries });
-    // console.log("Adding Data", entries);
+    //console.log("Adding Data", entries);
   }
   componentDidMount() {
     //this.loadData();
@@ -34,7 +36,11 @@ class Main extends React.Component {
   render() {
     return (
       <>
-        <FetchData loadData={this.loadData}></FetchData>
+        <FetchData
+          loadData={this.loadData}
+          pageSize={this.state.pageSize}
+          pageIndex={this.state.pageIndex}
+        ></FetchData>
         {/* {typeof this.state.data != "undefined" && typeof this.state.data != null
           ? this.extractColumns()
           : console.log("Empty")} */}
@@ -43,6 +49,7 @@ class Main extends React.Component {
           <DisplayData
             columns={this.state.data.columns}
             data={this.state.data.data}
+            totalRows={this.state.data.totalRows}
           />
         )}
       </>
