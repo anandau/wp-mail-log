@@ -21,6 +21,9 @@
   margin: 0px;
   list-style: none;
 }
+.wml-content-section {
+  padding: 15px 20px 15px 0;
+}
 
 .wml-topbar .wml-nav {
   align-self: flex-end;
@@ -38,4 +41,14 @@
   color: #555;
   text-decoration: none;
   font-size: 14px;
+}
+.wml-control-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 10px 0;
+  padding: 10px;
+  background-color: #fff;
+  border: 1px solid #ccd0d4;
+  border-radius: 3px;
 }

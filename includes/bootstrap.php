@@ -129,7 +129,7 @@ class WP_MAIL_LOG
 	public function create_wp_mail_page()
 	{ ?>
 		<div class="wml-content-section">
-			<div id="wp-log"></div>
+			<div id="wml-content"></div>
 		</div>
 	<?php
 	}

@@ -1,55 +1,132 @@
 import { data } from "autoprefixer";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
 import FetchData from "./Fetchdata";
 import DisplayData from "./DisplayData";
 import { fetchLogs } from "./fetch";
 import Table from "./table/Table";
+import { ReactTable, DatePicker, Popover, Button } from "wpvibes-components";
 
 function Main() {
   const [columns, setColumns] = useState([]);
   const [data, setData] = useState([]);
-  const getData = async (pageIndex, pageSize) => {
-    console.log("Pagesize", pageSize, "pageIndex", pageIndex);
+  const [pages, setPage] = useState([]);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [isOpen, setOpen] = useState(false);
+
+  const getData = async (pageIndex = 0, pageSize = 5) => {
+    //console.log("Pagesize", pageSize, "pageIndex", pageIndex);
     const params = {
       pageSize: pageSize,
       pageIndex: pageIndex,
+      startDate: startDate,
+      endDate: endDate,
     };
     const entries = await fetchLogs(params);
-    console.log(entries);
-    const { columns: cols, data } = entries;
+    const { columns: cols, data, totalRows } = entries;
+
+    setColumns(
+      cols.map((col) => {
+        return {
+          key: col,
+          label: col
+            .replace(/^./, (str) => str.toUpperCase())
+            .replace(/_{1,}/g, " "),
+        };
+      })
+    );
+
     setData(data);
+
+    setPage(Math.ceil(totalRows / pageSize));
     //setTableCols(entries.columns);
-    const tableCols = [];
-    cols.map((col) =>
-      tableCols.push({
-        label: col
-          .replace(/^./, (str) => str.toUpperCase())
-          .replace(/_{1,}/g, " "),
-        key: col,
-      })
-    );
-    setColumns(tableCols);
-    console.log({ entries });
+    // const tableCols = [];
+    // cols.map((col) =>
+    //   tableCols.push({
+    //     label: col
+    //       .replace(/^./, (str) => str.toUpperCase())
+    //       .replace(/_{1,}/g, " "),
+    //     key: col,
+    //   })
+    // );
+
+    //console.log({ entries });
   };
 
-  const setTableCols = (cols) => {
-    const tableCols = [];
-    cols.map((col) =>
-      tableCols.push({
-        label: col
-          .replace(/^./, (str) => str.toUpperCase())
-          .replace(/_{1,}/g, " "),
-        key: col,
-      })
-    );
-    setColumns(tableCols);
+  const setDates = (range) => {
+    const startDateString = range.selection.startDate;
+    const endDateString = range.selection.endDate;
+    let startDate = new Date(startDateString);
+    startDate = startDate.toLocaleDateString();
+    let endDate = new Date(endDateString);
+    endDate = endDate.toLocaleDateString();
+    setStartDate(startDate);
+    setEndDate(endDate);
+    // const dadfa = new Date(startDateMili);
+    // console.log("Start Date", dadfa.toLocaleDateString());
+    // console.log("End Date", Date.parse(endDate));
   };
 
+  const handleClick = () => {
+    console.log("Clicked");
+    setOpen(!isOpen);
+    console.log(isOpen);
+  };
+
+  const handleApplyClick = () => {
+    console.log("Clicked");
+    setOpen(!isOpen);
+    console.log(isOpen);
+    getData();
+  };
+
+  useEffect(() => {}, [columns]);
+  console.log(isOpen);
+  console.log(startDate);
+  console.log(endDate);
   return (
-    columns.length > 0 && (
-      <Table columns={columns} data={data} totalRows={10} getData={getData} />
-    )
+    <>
+      <div className="wml-control-wrapper">
+        <div className="fv-datePicker-wrapper">
+          <Popover
+            onVisibilityChange={() => handleClick()}
+            isOpen={isOpen}
+            trigger={["click"]}
+            text={"Date Filter"}
+            content={
+              <>
+                <DatePicker onChange={(range) => setDates(range)} />
+                <div
+                  className="buttons-wrap"
+                  style={{ display: "flex", justifyContent: "center" }}
+                >
+                  <Button
+                    onClick={() => handleApplyClick()}
+                    size="medium"
+                    variant="primary"
+                  >
+                    Apply
+                  </Button>
+                  <Button onClick={() => handleClick()} size="medium">
+                    Cancel
+                  </Button>
+                </div>
+              </>
+            }
+          />
+        </div>
+      </div>
+      <ReactTable
+        columns={columns}
+        data={data}
+        isLoading={data.length <= 0}
+        isManualPagination={true}
+        controlledPageCount={pages}
+        fetchData={({ pageIndex, pageSize }) => getData(pageIndex, pageSize)}
+        initialPageIndex={0}
+      />
+    </>
   );
 }
 

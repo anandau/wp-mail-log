@@ -56,8 +56,13 @@ class API extends WP_REST_Controller
             $limit = ' limit ' . $params['pageSize'];
         }
 
+
         $table_name = $wpdb->prefix . 'wml_entries';
-        $query = "SELECT * FROM " . $table_name . $limit;
+        if (!empty($params['endDate']) && !empty($params['startDate'])) {
+            $query = "SELECT * FROM " . $table_name . " WHERE sent_date BETWEEN " . $params['startDate'] . " AND " . $params['startDate'];
+        } else {
+            $query = "SELECT * FROM " . $table_name . $limit;
+        }
         $sql = $wpdb->get_results($query);
 
         $cols = [];

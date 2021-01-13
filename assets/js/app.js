@@ -105656,7 +105656,9 @@ __webpack_require__.r(__webpack_exports__);
 function Loading(_ref) {
   var loadingColumns = _ref.loadingColumns,
       loadingRows = _ref.loadingRows;
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("table", {
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wpvibes-react-table"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("table", {
     className: "wpvibes-react-table"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("thead", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("tr", null, Array(loadingColumns).fill().map(function () {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("th", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_loading_skeleton__WEBPACK_IMPORTED_MODULE_1___default.a, null));
@@ -105664,7 +105666,7 @@ function Loading(_ref) {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("tr", null, Array(loadingColumns).fill().map(function () {
       return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_loading_skeleton__WEBPACK_IMPORTED_MODULE_1___default.a, null));
     }));
-  })));
+  }))));
 }
 
 /* harmony default export */ __webpack_exports__["default"] = (Loading);
@@ -105737,7 +105739,16 @@ function Pagination(props) {
     value: pageIndex + 1,
     onChange: function onChange(e) {
       var page = e.target.value ? Number(e.target.value) - 1 : 0;
-      gotoPage(page);
+      console.log({
+        page: page
+      });
+      console.log({
+        pageSize: pageSize
+      });
+
+      if (page + 1 < pageSize) {
+        gotoPage(page);
+      }
     }
   }), "of ".concat(pageOptions.length)), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
     className: "wpvibes-react-table-pagination-btn ".concat(!canNextPage ? 'wpvibes-btn-disabled' : ''),
@@ -105843,6 +105854,15 @@ function ReactTable(props) {
       columns = _useState4[0],
       setColumns = _useState4[1];
 
+  Object(react__WEBPACK_IMPORTED_MODULE_3__["useEffect"])(function () {
+    setColumns(tableColumns.map(function (col) {
+      return {
+        Header: col.label,
+        accessor: col.key
+      };
+    }));
+  }, [tableColumns]);
+
   var _useTable = Object(react_table__WEBPACK_IMPORTED_MODULE_4__["useTable"])({
     columns: columns,
     data: data,
@@ -105935,51 +105955,43 @@ function ReactTable(props) {
     });
   }, [positionClass, subComponentWidth]);
   Object(react__WEBPACK_IMPORTED_MODULE_3__["useEffect"])(function () {
-    console.log({
-      selectedFlatRows: selectedFlatRows
-    });
-    console.log({
-      selectedRowIds: selectedRowIds
-    });
     onRowSelected({
       selectedRows: selectedFlatRows,
       selectedRowIds: selectedRowIds
     });
   }, [selectedRowIds]);
   Object(react__WEBPACK_IMPORTED_MODULE_3__["useEffect"])(function () {
-    console.log({
-      pageSize: pageSize,
-      pageIndex: pageIndex
-    });
-    console.log('fetching..');
     fetchData({
       pageIndex: pageIndex,
       pageSize: pageSize
     });
   }, [pageIndex, pageSize]);
-  /* useEffect(() => {
+  Object(react__WEBPACK_IMPORTED_MODULE_3__["useEffect"])(function () {
     if (isExpanded) {
-      setColumns((prevColumns) => {
-        return [
-          {
-            // Make an expander cell
-            Header: () => null, // No header
-            id: 'expander', // It needs an ID
-            width: 37,
-            // eslint-disable-next-line react/prop-types
-            Cell: ({ row }) => <span>{row.isExpanded ? '▼' : '►'}</span>,
+      setColumns(function (prevColumns) {
+        return [{
+          // Make an expander cell
+          Header: function Header() {
+            return null;
           },
-          ...prevColumns,
-        ];
+          // No header
+          id: 'expander',
+          // It needs an ID
+          width: 37,
+          // eslint-disable-next-line react/prop-types
+          Cell: function Cell(_ref5) {
+            var row = _ref5.row;
+            return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("span", null, row.isExpanded ? '▼' : '►');
+          }
+        }].concat(Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_1__["default"])(prevColumns));
       });
     } else {
-      setColumns((prevColumns) => {
+      setColumns(function (prevColumns) {
         prevColumns.shift();
-        return [...prevColumns];
+        return Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_1__["default"])(prevColumns);
       });
     }
-  }, [tableColumns, isExpanded]); */
-
+  }, [isExpanded]);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("div", {
     className: "wpvibes-react-table-wrapper ".concat(className)
   }, isLoading ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_Loading__WEBPACK_IMPORTED_MODULE_7__["default"], {
@@ -106177,26 +106189,17 @@ function SubComponent(_ref) {
       setWrapperWidth = _useState6[1];
 
   Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {
-    var _document$querySelect = document.querySelector('.wpvibes-react-table-sub-component.align-center'),
-        _subComponentScrollWidth = _document$querySelect.scrollWidth;
+    var subComponentCenterDiv = document.querySelector('.wpvibes-react-table-sub-component.align-center');
+    if (!subComponentCenterDiv) return;
+    var _subComponentScrollWidth = subComponentCenterDiv.scrollWidth;
 
-    var _document$querySelect2 = document.querySelector('.wpvibes-react-table-wrapper '),
-        wrapperScrollWidth = _document$querySelect2.scrollWidth;
+    var _document$querySelect = document.querySelector('.wpvibes-react-table-wrapper '),
+        wrapperScrollWidth = _document$querySelect.scrollWidth;
 
-    console.log({
-      _subComponentScrollWidth: _subComponentScrollWidth
-    });
     setComponentWidth(_subComponentScrollWidth);
     setTableWidth(wrapperScrollWidth / 100 * 70);
     setWrapperWidth(wrapperScrollWidth);
   }, []);
-  console.log({
-    scrolledPixel: scrolledPixel
-  });
-  console.log({
-    wrapperWidth: wrapperWidth
-  });
-  console.log();
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
     style: {
       justifyContent: subComponentWidth > wrapperWidth && 'normal',
@@ -106601,7 +106604,7 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
-// import Notification from './components/Notification/Notification';
+//import Notification from './components/Notification/Notification';
 
 
 
@@ -106903,8 +106906,8 @@ __webpack_require__.r(__webpack_exports__);
 
 
 document.addEventListener("DOMContentLoaded", function () {
-  if (document.getElementById("wp-log") !== null) {
-    react_dom__WEBPACK_IMPORTED_MODULE_1___default.a.render( /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_log_index__WEBPACK_IMPORTED_MODULE_3__["default"], null), document.getElementById("wp-log"));
+  if (document.getElementById("wml-content") !== null) {
+    react_dom__WEBPACK_IMPORTED_MODULE_1___default.a.render( /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_log_index__WEBPACK_IMPORTED_MODULE_3__["default"], null), document.getElementById("wml-content"));
   }
 });
 
@@ -107224,6 +107227,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _DisplayData__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./DisplayData */ "./src/apps/log/DisplayData.jsx");
 /* harmony import */ var _fetch__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./fetch */ "./src/apps/log/fetch.js");
 /* harmony import */ var _table_Table__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./table/Table */ "./src/apps/log/table/Table.jsx");
+/* harmony import */ var wpvibes_components__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! wpvibes-components */ "./node_modules/wpvibes-components/dist/index.js");
 function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
 
 function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
@@ -107248,6 +107252,7 @@ function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 
 
+
 function Main() {
   var _useState = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])([]),
       _useState2 = _slicedToArray(_useState, 2),
@@ -107259,42 +107264,77 @@ function Main() {
       data = _useState4[0],
       setData = _useState4[1];
 
+  var _useState5 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])([]),
+      _useState6 = _slicedToArray(_useState5, 2),
+      pages = _useState6[0],
+      setPage = _useState6[1];
+
+  var _useState7 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
+      _useState8 = _slicedToArray(_useState7, 2),
+      startDate = _useState8[0],
+      setStartDate = _useState8[1];
+
+  var _useState9 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
+      _useState10 = _slicedToArray(_useState9, 2),
+      endDate = _useState10[0],
+      setEndDate = _useState10[1];
+
+  var _useState11 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(false),
+      _useState12 = _slicedToArray(_useState11, 2),
+      isOpen = _useState12[0],
+      setOpen = _useState12[1];
+
   var getData = /*#__PURE__*/function () {
-    var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee(pageIndex, pageSize) {
-      var params, entries, cols, data, tableCols;
+    var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
+      var pageIndex,
+          pageSize,
+          params,
+          entries,
+          cols,
+          data,
+          totalRows,
+          _args = arguments;
       return regeneratorRuntime.wrap(function _callee$(_context) {
         while (1) {
           switch (_context.prev = _context.next) {
             case 0:
-              console.log("Pagesize", pageSize, "pageIndex", pageIndex);
+              pageIndex = _args.length > 0 && _args[0] !== undefined ? _args[0] : 0;
+              pageSize = _args.length > 1 && _args[1] !== undefined ? _args[1] : 5;
+              //console.log("Pagesize", pageSize, "pageIndex", pageIndex);
               params = {
                 pageSize: pageSize,
-                pageIndex: pageIndex
+                pageIndex: pageIndex,
+                startDate: startDate,
+                endDate: endDate
               };
-              _context.next = 4;
+              _context.next = 5;
               return Object(_fetch__WEBPACK_IMPORTED_MODULE_5__["fetchLogs"])(params);
 
-            case 4:
+            case 5:
               entries = _context.sent;
-              console.log(entries);
-              cols = entries.columns, data = entries.data;
-              setData(data); //setTableCols(entries.columns);
-
-              tableCols = [];
-              cols.map(function (col) {
-                return tableCols.push({
+              cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
+              setColumns(cols.map(function (col) {
+                return {
+                  key: col,
                   label: col.replace(/^./, function (str) {
                     return str.toUpperCase();
-                  }).replace(/_{1,}/g, " "),
-                  key: col
-                });
-              });
-              setColumns(tableCols);
-              console.log({
-                entries: entries
-              });
+                  }).replace(/_{1,}/g, " ")
+                };
+              }));
+              setData(data);
+              setPage(Math.ceil(totalRows / pageSize)); //setTableCols(entries.columns);
+              // const tableCols = [];
+              // cols.map((col) =>
+              //   tableCols.push({
+              //     label: col
+              //       .replace(/^./, (str) => str.toUpperCase())
+              //       .replace(/_{1,}/g, " "),
+              //     key: col,
+              //   })
+              // );
+              //console.log({ entries });
 
-            case 12:
+            case 10:
             case "end":
               return _context.stop();
           }
@@ -107302,30 +107342,87 @@ function Main() {
       }, _callee);
     }));
 
-    return function getData(_x, _x2) {
+    return function getData() {
       return _ref.apply(this, arguments);
     };
   }();
 
-  var setTableCols = function setTableCols(cols) {
-    var tableCols = [];
-    cols.map(function (col) {
-      return tableCols.push({
-        label: col.replace(/^./, function (str) {
-          return str.toUpperCase();
-        }).replace(/_{1,}/g, " "),
-        key: col
-      });
-    });
-    setColumns(tableCols);
+  var setDates = function setDates(range) {
+    var startDateString = range.selection.startDate;
+    var endDateString = range.selection.endDate;
+    var startDate = new Date(startDateString);
+    startDate = startDate.toLocaleDateString();
+    var endDate = new Date(endDateString);
+    endDate = endDate.toLocaleDateString();
+    setStartDate(startDate);
+    setEndDate(endDate); // const dadfa = new Date(startDateMili);
+    // console.log("Start Date", dadfa.toLocaleDateString());
+    // console.log("End Date", Date.parse(endDate));
   };
 
-  return columns.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(_table_Table__WEBPACK_IMPORTED_MODULE_6__["default"], {
+  var handleClick = function handleClick() {
+    console.log("Clicked");
+    setOpen(!isOpen);
+    console.log(isOpen);
+  };
+
+  var handleApplyClick = function handleApplyClick() {
+    console.log("Clicked");
+    setOpen(!isOpen);
+    console.log(isOpen);
+    getData();
+  };
+
+  Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {}, [columns]);
+  console.log(isOpen);
+  console.log(startDate);
+  console.log(endDate);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+    className: "wml-control-wrapper"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+    className: "fv-datePicker-wrapper"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["Popover"], {
+    onVisibilityChange: function onVisibilityChange() {
+      return handleClick();
+    },
+    isOpen: isOpen,
+    trigger: ["click"],
+    text: "Date Filter",
+    content: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["DatePicker"], {
+      onChange: function onChange(range) {
+        return setDates(range);
+      }
+    }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+      className: "buttons-wrap",
+      style: {
+        display: "flex",
+        justifyContent: "center"
+      }
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["Button"], {
+      onClick: function onClick() {
+        return handleApplyClick();
+      },
+      size: "medium",
+      variant: "primary"
+    }, "Apply"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["Button"], {
+      onClick: function onClick() {
+        return handleClick();
+      },
+      size: "medium"
+    }, "Cancel")))
+  }))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["ReactTable"], {
     columns: columns,
     data: data,
-    totalRows: 10,
-    getData: getData
-  });
+    isLoading: data.length <= 0,
+    isManualPagination: true,
+    controlledPageCount: pages,
+    fetchData: function fetchData(_ref2) {
+      var pageIndex = _ref2.pageIndex,
+          pageSize = _ref2.pageSize;
+      return getData(pageIndex, pageSize);
+    },
+    initialPageIndex: 0
+  }));
 }
 
 /* harmony default export */ __webpack_exports__["default"] = (Main); // class Main extends React.Component {
