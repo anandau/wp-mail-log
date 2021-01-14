@@ -107228,6 +107228,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _fetch__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./fetch */ "./src/apps/log/fetch.js");
 /* harmony import */ var _table_Table__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./table/Table */ "./src/apps/log/table/Table.jsx");
 /* harmony import */ var wpvibes_components__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! wpvibes-components */ "./node_modules/wpvibes-components/dist/index.js");
+/* harmony import */ var react_icons_ai__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! react-icons/ai */ "./node_modules/react-icons/ai/index.esm.js");
 function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
 
 function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
@@ -107253,46 +107254,52 @@ function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 
 
+
 function Main() {
-  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])([]),
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(false),
       _useState2 = _slicedToArray(_useState, 2),
-      columns = _useState2[0],
-      setColumns = _useState2[1];
+      noData = _useState2[0],
+      setNoData = _useState2[1];
 
   var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])([]),
       _useState4 = _slicedToArray(_useState3, 2),
-      data = _useState4[0],
-      setData = _useState4[1];
+      columns = _useState4[0],
+      setColumns = _useState4[1];
 
   var _useState5 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])([]),
       _useState6 = _slicedToArray(_useState5, 2),
-      pages = _useState6[0],
-      setPage = _useState6[1];
+      data = _useState6[0],
+      setData = _useState6[1];
 
-  var _useState7 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
+  var _useState7 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])([]),
       _useState8 = _slicedToArray(_useState7, 2),
-      startDate = _useState8[0],
-      setStartDate = _useState8[1];
+      pages = _useState8[0],
+      setPage = _useState8[1];
 
   var _useState9 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
       _useState10 = _slicedToArray(_useState9, 2),
-      endDate = _useState10[0],
-      setEndDate = _useState10[1];
+      startDate = _useState10[0],
+      setStartDate = _useState10[1];
 
-  var _useState11 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(false),
+  var _useState11 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
       _useState12 = _slicedToArray(_useState11, 2),
-      isOpen = _useState12[0],
-      setOpen = _useState12[1];
+      endDate = _useState12[0],
+      setEndDate = _useState12[1];
 
-  var _useState13 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(5),
+  var _useState13 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(false),
       _useState14 = _slicedToArray(_useState13, 2),
-      pageSize = _useState14[0],
-      setPageSize = _useState14[1];
+      isOpen = _useState14[0],
+      setOpen = _useState14[1];
 
-  var _useState15 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(0),
+  var _useState15 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(5),
       _useState16 = _slicedToArray(_useState15, 2),
-      pageIndex = _useState16[0],
-      setPageIndex = _useState16[1];
+      pageSize = _useState16[0],
+      setPageSize = _useState16[1];
+
+  var _useState17 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(0),
+      _useState18 = _slicedToArray(_useState17, 2),
+      pageIndex = _useState18[0],
+      setPageIndex = _useState18[1];
 
   var getData = /*#__PURE__*/function () {
     var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
@@ -107324,6 +107331,7 @@ function Main() {
             case 7:
               entries = _context.sent;
               cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
+              data.length <= 0 ? setNoData(true) : setNoData(false);
               setColumns(cols.map(function (col) {
                 return {
                   key: col,
@@ -107333,19 +107341,9 @@ function Main() {
                 };
               }));
               setData(data);
-              setPage(Math.ceil(totalRows / pageSize)); //setTableCols(entries.columns);
-              // const tableCols = [];
-              // cols.map((col) =>
-              //   tableCols.push({
-              //     label: col
-              //       .replace(/^./, (str) => str.toUpperCase())
-              //       .replace(/_{1,}/g, " "),
-              //     key: col,
-              //   })
-              // );
-              //console.log({ entries });
+              setPage(Math.ceil(totalRows / pageSize));
 
-            case 12:
+            case 13:
             case "end":
               return _context.stop();
           }
@@ -107416,7 +107414,11 @@ function Main() {
       },
       size: "medium"
     }, "Cancel")))
-  }))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["ReactTable"], {
+  }))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+    className: "wml-result-section"
+  }, !noData ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+    className: "wml-table-wrapper"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["ReactTable"], {
     columns: columns,
     data: data,
     isLoading: data.length <= 0,
@@ -107428,95 +107430,46 @@ function Main() {
       return getData(pageIndex, pageSize);
     },
     initialPageIndex: 0
-  }));
+  })) : /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+    className: "wml-no-data-waring-section",
+    style: {
+      height: "100%",
+      width: "100%",
+      minHeight: "500px",
+      background: "#fff",
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
+      border: "1px solid #ccd0d4",
+      borderRadius: "3px"
+    }
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+    className: "wml-warning-icon",
+    style: {
+      textAlign: "center",
+      color: "#FAAD22",
+      fontSize: "50px",
+      padding: "10px 0px"
+    }
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_8__["AiFillWarning"], null)), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+    className: "wml-warning-title",
+    style: {
+      textAlign: "center",
+      fontSize: "24px",
+      padding: "10px 0px"
+    }
+  }, "No Data Found"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
+    className: "wml-warning-extra",
+    style: {
+      textAlign: "center",
+      padding: "10px 0px"
+    }
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("a", {
+    href: "#"
+  }, "Read More")))));
 }
 
-/* harmony default export */ __webpack_exports__["default"] = (Main); // class Main extends React.Component {
-//   constructor() {
-//     super();
-//     this.state = {
-//       entries: [],
-//       columns: [],
-//       pageSize: 5,
-//       pageIndex: 0,
-//     };
-//     this.loadData = this.loadData.bind(this);
-//     this.setTableCols = this.setTableCols.bind(this);
-//     //this.getData = this.getData.bind(this);
-//     this.extractColumns = this.extractColumns.bind(this);
-//   }
-//   async getData(pageSize, pageIndex) {
-//     console.log("Pagesize", pageSize, "pageIndex", pageIndex);
-//     const params = {
-//       pageSize: pageSize,
-//       pageIndex: pageIndex,
-//     };
-//     const entries = await fetchLogs(params);
-//     //this.setTableCols(entries.columns);
-//     if (data && data !== undefined) {
-//       this.setState({ entries });
-//     }
-//     //console.log(this.state);
-//   }
-//   setTableCols(cols) {
-//     const tableCols = [];
-//     cols.map((col) =>
-//       tableCols.push({
-//         label: col
-//           .replace(/^./, (str) => str.toUpperCase())
-//           .replace(/_{1,}/g, " "),
-//         key: col,
-//       })
-//     );
-//     this.setState({ columns: tableCols });
-//   }
-//   loadData(entries) {
-//     const data = { ...this.state.data };
-//     this.setState({ data: entries });
-//     //console.log("Adding Data", entries);
-//   }
-//   componentDidMount() {
-//     //this.getData();
-//   }
-//   extractColumns() {
-//     //console.log(this.state.data);
-//     // const logEntry = { ...this.state.data[0] };
-//     // const cols = [];
-//     // Object.keys(logEntry).map((key) => (cols[key] = key.toUpperCase()));
-//     // console.table(cols);
-//     // return cols;
-//   }
-//   render() {
-//     //console.log(this.state);
-//     return (
-//       <>
-//         <Table
-//           columns={this.state.columns}
-//           data={this.state.entries.data}
-//           totalRows={this.state.entries.totalRows}
-//           getData={this.getData}
-//         />
-//         {/* <FetchData
-//           loadData={this.loadData}
-//           pageSize={this.state.pageSize}
-//           pageIndex={this.state.pageIndex}
-//         ></FetchData> */}
-//         {/* {typeof this.state.data != "undefined" && typeof this.state.data != null
-//           ? this.extractColumns()
-//           : console.log("Empty")} */}
-//         {/* <DisplayData
-//           columns={this.state.entries.columns}
-//           data={this.state.entries.data}
-//           totalRows={this.state.entries.totalRows}
-//           getData={this.getData}
-//         /> */}
-//         {/* {Object.keys(this.state.entries).length > 0 && (
-//         )} */}
-//       </>
-//     );
-//   }
-// }
-// export default Main;
+/* harmony default export */ __webpack_exports__["default"] = (Main);
 
 /***/ }),
 

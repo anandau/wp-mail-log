@@ -6,8 +6,10 @@ import DisplayData from "./DisplayData";
 import { fetchLogs } from "./fetch";
 import Table from "./table/Table";
 import { ReactTable, DatePicker, Popover, Button } from "wpvibes-components";
+import { AiFillInfoCircle, AiFillWarning } from "react-icons/ai";
 
 function Main() {
+  const [noData, setNoData] = useState(false);
   const [columns, setColumns] = useState([]);
   const [data, setData] = useState([]);
   const [pages, setPage] = useState([]);
@@ -28,6 +30,7 @@ function Main() {
     };
     const entries = await fetchLogs(params);
     const { columns: cols, data, totalRows } = entries;
+    data.length <= 0 ? setNoData(true) : setNoData(false);
 
     setColumns(
       cols.map((col) => {
@@ -43,18 +46,6 @@ function Main() {
     setData(data);
 
     setPage(Math.ceil(totalRows / pageSize));
-    //setTableCols(entries.columns);
-    // const tableCols = [];
-    // cols.map((col) =>
-    //   tableCols.push({
-    //     label: col
-    //       .replace(/^./, (str) => str.toUpperCase())
-    //       .replace(/_{1,}/g, " "),
-    //     key: col,
-    //   })
-    // );
-
-    //console.log({ entries });
   };
 
   const setDates = (range) => {
@@ -85,6 +76,7 @@ function Main() {
   useEffect(() => {}, [columns]);
   return (
     <>
+      {/* Contorller Start */}
       <div className="wml-control-wrapper">
         <div className="fv-datePicker-wrapper">
           <Popover
@@ -115,110 +107,73 @@ function Main() {
           />
         </div>
       </div>
-      <ReactTable
-        columns={columns}
-        data={data}
-        isLoading={data.length <= 0}
-        isManualPagination={true}
-        controlledPageCount={pages}
-        fetchData={({ pageIndex, pageSize }) => getData(pageIndex, pageSize)}
-        initialPageIndex={0}
-      />
+      {/* Contorller End */}
+
+      {/* Table Senction Start */}
+      <div className="wml-result-section">
+        {!noData ? (
+          <div className="wml-table-wrapper">
+            <ReactTable
+              columns={columns}
+              data={data}
+              isLoading={data.length <= 0}
+              isManualPagination={true}
+              controlledPageCount={pages}
+              fetchData={({ pageIndex, pageSize }) =>
+                getData(pageIndex, pageSize)
+              }
+              initialPageIndex={0}
+            />
+          </div>
+        ) : (
+          <div
+            className="wml-no-data-waring-section"
+            style={{
+              height: "100%",
+              width: "100%",
+              minHeight: "500px",
+              background: "#fff",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              border: "1px solid #ccd0d4",
+              borderRadius: "3px",
+            }}
+          >
+            <div
+              className="wml-warning-icon"
+              style={{
+                textAlign: "center",
+                color: "#FAAD22",
+                fontSize: "50px",
+                padding: "10px 0px",
+              }}
+            >
+              {<AiFillWarning />}
+            </div>
+            <div
+              className="wml-warning-title"
+              style={{
+                textAlign: "center",
+                fontSize: "24px",
+                padding: "10px 0px",
+              }}
+            >
+              No Data Found
+            </div>
+            <div
+              className="wml-warning-extra"
+              style={{ textAlign: "center", padding: "10px 0px" }}
+            >
+              <a href="#">Read More</a>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Table Senction End */}
     </>
   );
 }
 
 export default Main;
-
-// class Main extends React.Component {
-//   constructor() {
-//     super();
-//     this.state = {
-//       entries: [],
-//       columns: [],
-//       pageSize: 5,
-//       pageIndex: 0,
-//     };
-//     this.loadData = this.loadData.bind(this);
-//     this.setTableCols = this.setTableCols.bind(this);
-//     //this.getData = this.getData.bind(this);
-//     this.extractColumns = this.extractColumns.bind(this);
-//   }
-
-//   async getData(pageSize, pageIndex) {
-//     console.log("Pagesize", pageSize, "pageIndex", pageIndex);
-//     const params = {
-//       pageSize: pageSize,
-//       pageIndex: pageIndex,
-//     };
-//     const entries = await fetchLogs(params);
-
-//     //this.setTableCols(entries.columns);
-//     if (data && data !== undefined) {
-//       this.setState({ entries });
-//     }
-//     //console.log(this.state);
-//   }
-
-//   setTableCols(cols) {
-//     const tableCols = [];
-//     cols.map((col) =>
-//       tableCols.push({
-//         label: col
-//           .replace(/^./, (str) => str.toUpperCase())
-//           .replace(/_{1,}/g, " "),
-//         key: col,
-//       })
-//     );
-//     this.setState({ columns: tableCols });
-//   }
-
-//   loadData(entries) {
-//     const data = { ...this.state.data };
-//     this.setState({ data: entries });
-//     //console.log("Adding Data", entries);
-//   }
-//   componentDidMount() {
-//     //this.getData();
-//   }
-
-//   extractColumns() {
-//     //console.log(this.state.data);
-//     // const logEntry = { ...this.state.data[0] };
-//     // const cols = [];
-//     // Object.keys(logEntry).map((key) => (cols[key] = key.toUpperCase()));
-//     // console.table(cols);
-//     // return cols;
-//   }
-//   render() {
-//     //console.log(this.state);
-//     return (
-//       <>
-//         <Table
-//           columns={this.state.columns}
-//           data={this.state.entries.data}
-//           totalRows={this.state.entries.totalRows}
-//           getData={this.getData}
-//         />
-//         {/* <FetchData
-//           loadData={this.loadData}
-//           pageSize={this.state.pageSize}
-//           pageIndex={this.state.pageIndex}
-//         ></FetchData> */}
-//         {/* {typeof this.state.data != "undefined" && typeof this.state.data != null
-//           ? this.extractColumns()
-//           : console.log("Empty")} */}
-//         {/* <DisplayData
-//           columns={this.state.entries.columns}
-//           data={this.state.entries.data}
-//           totalRows={this.state.entries.totalRows}
-//           getData={this.getData}
-//         /> */}
-//         {/* {Object.keys(this.state.entries).length > 0 && (
-
-//         )} */}
-//       </>
-//     );
-//   }
-// }
-// export default Main;
