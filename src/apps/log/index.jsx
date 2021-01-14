@@ -14,9 +14,12 @@ function Main() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [isOpen, setOpen] = useState(false);
+  const [pageSize, setPageSize] = useState(5);
+  const [pageIndex, setPageIndex] = useState(0);
 
   const getData = async (pageIndex = 0, pageSize = 5) => {
-    //console.log("Pagesize", pageSize, "pageIndex", pageIndex);
+    setPageSize(pageSize);
+    setPageIndex(pageIndex);
     const params = {
       pageSize: pageSize,
       pageIndex: pageIndex,
@@ -59,8 +62,10 @@ function Main() {
     const endDateString = range.selection.endDate;
     let startDate = new Date(startDateString);
     startDate = startDate.toLocaleDateString();
+    startDate = startDate.split("/").reverse().join("-");
     let endDate = new Date(endDateString);
     endDate = endDate.toLocaleDateString();
+    endDate = endDate.split("/").reverse().join("-");
     setStartDate(startDate);
     setEndDate(endDate);
     // const dadfa = new Date(startDateMili);
@@ -69,22 +74,15 @@ function Main() {
   };
 
   const handleClick = () => {
-    console.log("Clicked");
     setOpen(!isOpen);
-    console.log(isOpen);
   };
 
   const handleApplyClick = () => {
-    console.log("Clicked");
     setOpen(!isOpen);
-    console.log(isOpen);
-    getData();
+    getData(pageIndex, pageSize);
   };
 
   useEffect(() => {}, [columns]);
-  console.log(isOpen);
-  console.log(startDate);
-  console.log(endDate);
   return (
     <>
       <div className="wml-control-wrapper">

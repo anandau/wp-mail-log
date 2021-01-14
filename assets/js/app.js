@@ -107284,6 +107284,16 @@ function Main() {
       isOpen = _useState12[0],
       setOpen = _useState12[1];
 
+  var _useState13 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(5),
+      _useState14 = _slicedToArray(_useState13, 2),
+      pageSize = _useState14[0],
+      setPageSize = _useState14[1];
+
+  var _useState15 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(0),
+      _useState16 = _slicedToArray(_useState15, 2),
+      pageIndex = _useState16[0],
+      setPageIndex = _useState16[1];
+
   var getData = /*#__PURE__*/function () {
     var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
       var pageIndex,
@@ -107300,17 +107310,18 @@ function Main() {
             case 0:
               pageIndex = _args.length > 0 && _args[0] !== undefined ? _args[0] : 0;
               pageSize = _args.length > 1 && _args[1] !== undefined ? _args[1] : 5;
-              //console.log("Pagesize", pageSize, "pageIndex", pageIndex);
+              setPageSize(pageSize);
+              setPageIndex(pageIndex);
               params = {
                 pageSize: pageSize,
                 pageIndex: pageIndex,
                 startDate: startDate,
                 endDate: endDate
               };
-              _context.next = 5;
+              _context.next = 7;
               return Object(_fetch__WEBPACK_IMPORTED_MODULE_5__["fetchLogs"])(params);
 
-            case 5:
+            case 7:
               entries = _context.sent;
               cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
               setColumns(cols.map(function (col) {
@@ -107334,7 +107345,7 @@ function Main() {
               // );
               //console.log({ entries });
 
-            case 10:
+            case 12:
             case "end":
               return _context.stop();
           }
@@ -107352,8 +107363,10 @@ function Main() {
     var endDateString = range.selection.endDate;
     var startDate = new Date(startDateString);
     startDate = startDate.toLocaleDateString();
+    startDate = startDate.split("/").reverse().join("-");
     var endDate = new Date(endDateString);
     endDate = endDate.toLocaleDateString();
+    endDate = endDate.split("/").reverse().join("-");
     setStartDate(startDate);
     setEndDate(endDate); // const dadfa = new Date(startDateMili);
     // console.log("Start Date", dadfa.toLocaleDateString());
@@ -107361,22 +107374,15 @@ function Main() {
   };
 
   var handleClick = function handleClick() {
-    console.log("Clicked");
     setOpen(!isOpen);
-    console.log(isOpen);
   };
 
   var handleApplyClick = function handleApplyClick() {
-    console.log("Clicked");
     setOpen(!isOpen);
-    console.log(isOpen);
-    getData();
+    getData(pageIndex, pageSize);
   };
 
   Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {}, [columns]);
-  console.log(isOpen);
-  console.log(startDate);
-  console.log(endDate);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {

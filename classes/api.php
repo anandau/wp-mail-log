@@ -50,20 +50,48 @@ class API extends WP_REST_Controller
 
         global $wpdb;
         $params = $this->get_params($request);
+        //print_r($params);
+        $table_name  = $wpdb->prefix . 'wml_entries';
+
+        $query_cols = ["id", "to_email", "subject", "message", "headers", "attachments",  "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date"];
+        $entry_query = "SELECT distinct " . implode(",", $query_cols) . " FROM " . $table_name;
+        $where[] = "1 = 1";
+
+        if (empty($params['startDate'])) {
+            $params['startDate'] =  date('Y-m-d H:i:s', strtotime('-30 days'));
+        }
+        if (empty($params['endDate'])) {
+            $params['endDate'] =  date('Y-m-d H:i:s');
+        }
+        if ($params['startDate'] !== '' && $params['startDate'] !== null) {
+
+            //$params['startDate'] = str_replace('/', '-', $params['startDate']);
+            // $date = date_create($params['startDate']);
+            // $params['startDate'] = date_format($date, "Y-m-d");
+            $where[] = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= '" . $params['startDate'] . "'";
+        }
+        if ($params['endDate'] !== '' && $params['endDate'] !== null) {
+            // $date = date_create($params['endDate']);
+            // $params['endDate'] = date_format($date, "Y-m-d");
+            if ($params['startDate'] !== '') {
+                $where[] = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= '" . $params['endDate'] . "'";
+            } else {
+                $where[] = "DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= '" . $params['endDate'] . "'";
+            }
+        }
+
+
+        // Order By
+        $orderby = " order by sent_date desc";
+
         if ($params['pageIndex'] >= 1) {
             $limit = ' limit ' . $params['pageSize'] * $params['pageIndex'] . ',' . $params['pageSize'];
         } else {
             $limit = ' limit ' . $params['pageSize'];
         }
-
-
-        $table_name = $wpdb->prefix . 'wml_entries';
-        if (!empty($params['endDate']) && !empty($params['startDate'])) {
-            $query = "SELECT * FROM " . $table_name . " WHERE sent_date BETWEEN " . $params['startDate'] . " AND " . $params['startDate'];
-        } else {
-            $query = "SELECT * FROM " . $table_name . $limit;
-        }
-        $sql = $wpdb->get_results($query);
+        $entry_query .= " WHERE " . implode(' and ', $where) . $orderby . $limit;
+        // return $entry_query;
+        $sql = $wpdb->get_results($entry_query);
 
         $cols = [];
         foreach ($wpdb->get_col("DESC " . $table_name, 0) as $column_name) {
