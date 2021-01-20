@@ -1,7 +1,9 @@
 <?php
+
 namespace WML\Classes;
 
-class Capture_Mail{
+class Capture_Mail
+{
     /**
      * Log all email to database
      *
@@ -9,11 +11,19 @@ class Capture_Mail{
      * @param array $mail_info Information about email
      * @return array Information about email
      */
-    function log_email($mail_info) {
+    function log_email($mail_info)
+    {
         global $wpdb;
+
         $table_name = $wpdb->prefix . 'wml_entries';
-        $attachment_present = (count ($mail_info['attachments']) > 0) ? "true" : "false";
-        $mail_to = implode("," , $mail_info['to']);
+        $attachment_present = (count($mail_info['attachments']) > 0) ? "true" : "false";
+        $mail_to = implode(",", $mail_info['to']);
+        if (is_array($mail_info['to'])) {
+            $mail_to = implode(",", $mail_info['to']);
+        } else {
+            $mail_to = $mail_info['to'];
+        }
+
         // Log into the database
         $wpdb->insert($table_name, array(
             'to_email' => $mail_to,

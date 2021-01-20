@@ -7,17 +7,25 @@ import { fetchLogs } from "./fetch";
 import Table from "./table/Table";
 import { ReactTable, DatePicker, Popover, Button } from "wpvibes-components";
 import { AiFillInfoCircle, AiFillWarning } from "react-icons/ai";
+import "./index.scss";
 
 function Main() {
+  let now = new Date();
+  console.log("Now", now);
   const [noData, setNoData] = useState(false);
   const [columns, setColumns] = useState([]);
   const [data, setData] = useState([]);
   const [pages, setPage] = useState([]);
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState(
+    new Date(now.setDate(now.getDate() - 30))
+  );
+  const [endDate, setEndDate] = useState(new Date());
   const [isOpen, setOpen] = useState(false);
   const [pageSize, setPageSize] = useState(5);
   const [pageIndex, setPageIndex] = useState(0);
+  const [dfContent, setDfContent] = useState("Date Filter");
+  const [dateLabel, setDateLabel] = useState("");
+  const [activeTab, setActiveTab] = useState(0);
 
   const getData = async (pageIndex = 0, pageSize = 5) => {
     setPageSize(pageSize);
@@ -31,7 +39,7 @@ function Main() {
     const entries = await fetchLogs(params);
     const { columns: cols, data, totalRows } = entries;
     data.length <= 0 ? setNoData(true) : setNoData(false);
-
+    console.log("totalRows", totalRows);
     setColumns(
       cols.map((col) => {
         return {
@@ -48,7 +56,8 @@ function Main() {
     setPage(Math.ceil(totalRows / pageSize));
   };
 
-  const setDates = (range) => {
+  const setDates = (range, label) => {
+    console.log(label);
     const startDateString = range.selection.startDate;
     const endDateString = range.selection.endDate;
     let startDate = new Date(startDateString);
@@ -59,9 +68,7 @@ function Main() {
     endDate = endDate.split("/").reverse().join("-");
     setStartDate(startDate);
     setEndDate(endDate);
-    // const dadfa = new Date(startDateMili);
-    // console.log("Start Date", dadfa.toLocaleDateString());
-    // console.log("End Date", Date.parse(endDate));
+    setDateLabel(label);
   };
 
   const handleClick = () => {
@@ -71,9 +78,23 @@ function Main() {
   const handleApplyClick = () => {
     setOpen(!isOpen);
     getData(pageIndex, pageSize);
+    if (dateLabel === "Today" || dateLabel === "Yesterday") {
+      setDfContent(dateLabel + " (" + startDate + ")");
+    } else {
+      setDfContent(dateLabel + " (" + startDate + " To " + endDate + ")");
+    }
+    if (dateLabel === "Custom") {
+      setActiveTab(1);
+    } else {
+      setActiveTab(0);
+    }
   };
 
   useEffect(() => {}, [columns]);
+  console.log("startDate", startDate);
+  console.log("endDate", endDate);
+  // console.log("pages", pages);
+  console.log("Active Tab", activeTab);
   return (
     <>
       {/* Contorller Start */}
@@ -83,10 +104,21 @@ function Main() {
             onVisibilityChange={() => handleClick()}
             isOpen={isOpen}
             trigger={["click"]}
-            text={"Date Filter"}
+            text={dfContent}
             content={
               <>
-                <DatePicker onChange={(range) => setDates(range)} />
+                <DatePicker
+                  onChange={(range, label) => setDates(range, label)}
+                  // onChange={(args, label) => {
+                  //   const { selection } = args;
+                  //   console.log({ args });
+                  //   console.log("lab", label);
+                  // }}
+                  variant="tab"
+                  startDate={new Date(startDate)}
+                  endDate={new Date(endDate)}
+                  //activeTabIndex={1}
+                />
                 <div
                   className="buttons-wrap"
                   style={{ display: "flex", justifyContent: "center" }}
@@ -122,6 +154,9 @@ function Main() {
               fetchData={({ pageIndex, pageSize }) =>
                 getData(pageIndex, pageSize)
               }
+              getCurrentRowDetails={(rowDetail) => {
+                console.log({ rowDetail });
+              }}
               initialPageIndex={0}
             />
           </div>

@@ -1049,6 +1049,93 @@ module.exports = _unsupportedIterableToArray;
 
 /***/ }),
 
+/***/ "./node_modules/@bumaga/tabs/dist/index.js":
+/*!*************************************************!*\
+  !*** ./node_modules/@bumaga/tabs/dist/index.js ***!
+  \*************************************************/
+/*! exports provided: Panel, Tab, Tabs, usePanelState, useTabState */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "Panel", function() { return Panel; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "Tab", function() { return Tab; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "Tabs", function() { return Tabs; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "usePanelState", function() { return usePanelState; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "useTabState", function() { return useTabState; });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var use_constant__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! use-constant */ "./node_modules/use-constant/dist/use-constant.esm.js");
+
+
+
+const TabsState = Object(react__WEBPACK_IMPORTED_MODULE_0__["createContext"])();
+const Elements = Object(react__WEBPACK_IMPORTED_MODULE_0__["createContext"])();
+const Tabs = ({
+  state: outerState,
+  children
+}) => {
+  const innerState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(0);
+  const elements = Object(use_constant__WEBPACK_IMPORTED_MODULE_1__["default"])(() => ({
+    tabs: 0,
+    panels: 0
+  }));
+  const state = outerState || innerState;
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Elements.Provider, {
+    value: elements
+  }, react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(TabsState.Provider, {
+    value: state
+  }, children));
+};
+const useTabState = () => {
+  const [activeIndex, setActive] = Object(react__WEBPACK_IMPORTED_MODULE_0__["useContext"])(TabsState);
+  const elements = Object(react__WEBPACK_IMPORTED_MODULE_0__["useContext"])(Elements);
+  const tabIndex = Object(use_constant__WEBPACK_IMPORTED_MODULE_1__["default"])(() => {
+    const currentIndex = elements.tabs;
+    elements.tabs += 1;
+    return currentIndex;
+  });
+  const onClick = Object(use_constant__WEBPACK_IMPORTED_MODULE_1__["default"])(() => () => setActive(tabIndex));
+  const state = Object(react__WEBPACK_IMPORTED_MODULE_0__["useMemo"])(() => ({
+    isActive: activeIndex === tabIndex,
+    onClick
+  }), [activeIndex, onClick, tabIndex]);
+  return state;
+};
+const usePanelState = () => {
+  const [activeIndex] = Object(react__WEBPACK_IMPORTED_MODULE_0__["useContext"])(TabsState);
+  const elements = Object(react__WEBPACK_IMPORTED_MODULE_0__["useContext"])(Elements);
+  const panelIndex = Object(use_constant__WEBPACK_IMPORTED_MODULE_1__["default"])(() => {
+    const currentIndex = elements.panels;
+    elements.panels += 1;
+    return currentIndex;
+  });
+  return panelIndex === activeIndex;
+};
+const Tab = ({
+  children
+}) => {
+  const state = useTabState();
+
+  if (typeof children === 'function') {
+    return children(state);
+  }
+
+  return Object(react__WEBPACK_IMPORTED_MODULE_0__["isValidElement"])(children) ? Object(react__WEBPACK_IMPORTED_MODULE_0__["cloneElement"])(children, state) : children;
+};
+const Panel = ({
+  active,
+  children
+}) => {
+  const isActive = usePanelState();
+  return isActive || active ? children : null;
+};
+
+
+
+
+/***/ }),
+
 /***/ "./node_modules/@emotion/cache/dist/cache.browser.esm.js":
 /*!***************************************************************!*\
   !*** ./node_modules/@emotion/cache/dist/cache.browser.esm.js ***!
@@ -6134,6 +6221,101 @@ __webpack_require__.r(__webpack_exports__);
 function within(min, value, max) {
   return Math.max(min, Math.min(value, max));
 }
+
+/***/ }),
+
+/***/ "./node_modules/@ramonak/react-progress-bar/dist/index.js":
+/*!****************************************************************!*\
+  !*** ./node_modules/@ramonak/react-progress-bar/dist/index.js ***!
+  \****************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+Object.defineProperty(exports, '__esModule', { value: true });
+
+var React = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+var PropTypes = __webpack_require__(/*! prop-types */ "./node_modules/prop-types/index.js");
+
+var ProgressBar = function (_a) {
+    var bgcolor = _a.bgcolor, completed = _a.completed, baseBgColor = _a.baseBgColor, height = _a.height, width = _a.width, margin = _a.margin, padding = _a.padding, borderRadius = _a.borderRadius, labelAlignment = _a.labelAlignment, labelColor = _a.labelColor, labelSize = _a.labelSize;
+    var getAlignment = function (alignmentOption) {
+        if (alignmentOption === "left") {
+            return "flex-start";
+        }
+        else if (alignmentOption === "center") {
+            return "center";
+        }
+        else if (alignmentOption === "right") {
+            return "flex-end";
+        }
+        else {
+            return null;
+        }
+    };
+    var alignment = getAlignment(labelAlignment);
+    var containerStyles = {
+        height: height,
+        backgroundColor: baseBgColor,
+        borderRadius: borderRadius,
+        padding: padding,
+        width: width,
+        margin: margin,
+    };
+    var fillerStyles = {
+        height: height,
+        width: typeof completed === "string" || completed > 100
+            ? "100%"
+            : completed + "%",
+        backgroundColor: bgcolor,
+        transition: "width 1s ease-in-out",
+        borderRadius: "inherit",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: labelAlignment !== "outside" && alignment ? alignment : "normal",
+    };
+    var labelStyles = {
+        padding: labelAlignment === "outside" ? "0 0 0 5px" : "5px",
+        color: labelColor,
+        fontWeight: "bold",
+        fontSize: labelSize,
+    };
+    var outsideStyles = {
+        display: labelAlignment === "outside" ? "flex" : "initial",
+        alignItems: labelAlignment === "outside" ? "center" : "initial",
+    };
+    return (React.createElement("div", { style: outsideStyles },
+        React.createElement("div", { style: containerStyles },
+            React.createElement("div", { style: fillerStyles }, labelAlignment !== "outside" && (React.createElement("span", { style: labelStyles }, typeof completed === "number" ? completed + "%" : "" + completed)))),
+        labelAlignment === "outside" && (React.createElement("span", { style: labelStyles }, typeof completed === "number" ? completed + "%" : "" + completed))));
+};
+ProgressBar.propTypes = {
+    completed: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+        .isRequired,
+    bgcolor: PropTypes.string,
+    baseBgColor: PropTypes.string,
+    height: PropTypes.string,
+    width: PropTypes.string,
+    borderRadius: PropTypes.string,
+    margin: PropTypes.string,
+    padding: PropTypes.string,
+    labelAlignment: PropTypes.oneOf(["left", "center", "right", "outside"]),
+    labelColor: PropTypes.string,
+    labelSize: PropTypes.string,
+};
+ProgressBar.defaultProps = {
+    bgcolor: "#6a1b9a",
+    height: "20px",
+    width: "100%",
+    borderRadius: "50px",
+    labelAlignment: "right",
+    baseBgColor: "#e0e0de",
+    labelColor: "#fff",
+    labelSize: "15px",
+};
+
+exports.default = ProgressBar;
+//# sourceMappingURL=index.js.map
+
 
 /***/ }),
 
@@ -44405,6 +44587,68 @@ function toDate(argument) {
 
 /***/ }),
 
+/***/ "./node_modules/dom-helpers/esm/addClass.js":
+/*!**************************************************!*\
+  !*** ./node_modules/dom-helpers/esm/addClass.js ***!
+  \**************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "default", function() { return addClass; });
+/* harmony import */ var _hasClass__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./hasClass */ "./node_modules/dom-helpers/esm/hasClass.js");
+
+function addClass(element, className) {
+  if (element.classList) element.classList.add(className);else if (!Object(_hasClass__WEBPACK_IMPORTED_MODULE_0__["default"])(element, className)) if (typeof element.className === 'string') element.className = element.className + " " + className;else element.setAttribute('class', (element.className && element.className.baseVal || '') + " " + className);
+}
+
+/***/ }),
+
+/***/ "./node_modules/dom-helpers/esm/hasClass.js":
+/*!**************************************************!*\
+  !*** ./node_modules/dom-helpers/esm/hasClass.js ***!
+  \**************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "default", function() { return hasClass; });
+function hasClass(element, className) {
+  if (element.classList) return !!className && element.classList.contains(className);
+  return (" " + (element.className.baseVal || element.className) + " ").indexOf(" " + className + " ") !== -1;
+}
+
+/***/ }),
+
+/***/ "./node_modules/dom-helpers/esm/removeClass.js":
+/*!*****************************************************!*\
+  !*** ./node_modules/dom-helpers/esm/removeClass.js ***!
+  \*****************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "default", function() { return removeClass; });
+function replaceClassName(origClass, classToRemove) {
+  return origClass.replace(new RegExp("(^|\\s)" + classToRemove + "(?:\\s|$)", 'g'), '$1').replace(/\s+/g, ' ').replace(/^\s*|\s*$/g, '');
+}
+
+function removeClass(element, className) {
+  if (element.classList) {
+    element.classList.remove(className);
+  } else if (typeof element.className === 'string') {
+    ;
+    element.className = replaceClassName(element.className, className);
+  } else {
+    element.setAttribute('class', replaceClassName(element.className && element.className.baseVal || '', className));
+  }
+}
+
+/***/ }),
+
 /***/ "./node_modules/electron-to-chromium/versions.js":
 /*!*******************************************************!*\
   !*** ./node_modules/electron-to-chromium/versions.js ***!
@@ -44583,6 +44827,610 @@ var toString = {}.toString;
 module.exports = Array.isArray || function (arr) {
   return toString.call(arr) == '[object Array]';
 };
+
+
+/***/ }),
+
+/***/ "./node_modules/light-toast/dist/index.es.js":
+/*!***************************************************!*\
+  !*** ./node_modules/light-toast/dist/index.es.js ***!
+  \***************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-dom */ "./node_modules/react-dom/index.js");
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_1__);
+
+
+
+var EventManager = /** @class */ (function () {
+    function EventManager() {
+        this._events = {};
+        this._publishedEvents = [];
+    }
+    EventManager.prototype.subscribe = function (name, callback) {
+        if (!this._events[name]) {
+            this._events[name] = [];
+        }
+        var event = { key: Date.now(), callback: callback };
+        this._events[name].push(event);
+        return event.key;
+    };
+    EventManager.prototype.publish = function (name, data) {
+        this._publishedEvents.push({ name: name, data: data });
+        if (this._events[name]) {
+            this._events[name].forEach(function (_a) {
+                var callback = _a.callback;
+                callback(data);
+            });
+        }
+    };
+    EventManager.prototype.unSubscribe = function (name, key) {
+        if (this._events[name]) {
+            for (var i = 0; i < this._events[name].length; i++) {
+                if (key === this._events[name][i].key) {
+                    this._events[name].splice(i, 1);
+                    break;
+                }
+            }
+        }
+    };
+    // Make sure published events can be triggered when subscribed
+    EventManager.prototype.ensureTriggeredAndSubscribe = function (name, callback) {
+        var event = this._publishedEvents
+            .slice()
+            .reverse()
+            .find(function (item) { return item.name === name; });
+        if (event) {
+            callback(event.data);
+        }
+        return this.subscribe(name, callback);
+    };
+    return EventManager;
+}());
+var eventManager = new EventManager();
+
+function _extends() { _extends = Object.assign || function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+
+var _ref =
+/*#__PURE__*/
+react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("path", {
+  d: "M512 896c-212.064 0-384-171.936-384-384s171.936-384 384-384 384 171.936 384 384-171.936 384-384 384m0-832C264.96 64 64 264.96 64 512s200.96 448 448 448 448-200.96 448-448S759.04 64 512 64"
+});
+
+var _ref2 =
+/*#__PURE__*/
+react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("path", {
+  d: "M432 618.752L310.624 497.376l-45.248 45.248L432 709.248l326.624-326.624-45.248-45.248z"
+});
+
+var SvgCheck = function SvgCheck(props) {
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("svg", _extends({
+    viewBox: "0 0 1024 1024"
+  }, props), _ref, _ref2);
+};
+
+function _extends$1() { _extends$1 = Object.assign || function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends$1.apply(this, arguments); }
+
+var _ref$1 =
+/*#__PURE__*/
+react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("path", {
+  d: "M988 548c-19.9 0-36-16.1-36-36 0-59.4-11.6-117-34.6-171.3a440.45 440.45 0 00-94.3-139.9 437.71 437.71 0 00-139.9-94.3C629 83.6 571.4 72 512 72c-19.9 0-36-16.1-36-36s16.1-36 36-36c69.1 0 136.2 13.5 199.3 40.3C772.3 66 827 103 874 150c47 47 83.9 101.8 109.7 162.7 26.7 63.1 40.2 130.2 40.2 199.3.1 19.9-16 36-35.9 36z"
+});
+
+var SvgLoading = function SvgLoading(props) {
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("svg", _extends$1({
+    viewBox: "0 0 1024 1024"
+  }, props), _ref$1);
+};
+
+function _extends$2() { _extends$2 = Object.assign || function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends$2.apply(this, arguments); }
+
+var _ref$2 =
+/*#__PURE__*/
+react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("path", {
+  d: "M512 896c-212.064 0-384-171.936-384-384s171.936-384 384-384 384 171.936 384 384-171.936 384-384 384m0-832C264.96 64 64 264.96 64 512s200.96 448 448 448 448-200.96 448-448S759.04 64 512 64"
+});
+
+var _ref2$1 =
+/*#__PURE__*/
+react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("path", {
+  d: "M665.376 313.376L512 466.752 358.624 313.376l-45.248 45.248L466.752 512 313.376 665.376l45.248 45.248L512 557.248l153.376 153.376 45.248-45.248L557.248 512l153.376-153.376z"
+});
+
+var SvgClose = function SvgClose(props) {
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("svg", _extends$2({
+    viewBox: "0 0 1024 1024"
+  }, props), _ref$2, _ref2$1);
+};
+
+function styleInject(css, ref) {
+  if ( ref === void 0 ) ref = {};
+  var insertAt = ref.insertAt;
+
+  if (!css || typeof document === 'undefined') { return; }
+
+  var head = document.head || document.getElementsByTagName('head')[0];
+  var style = document.createElement('style');
+  style.type = 'text/css';
+
+  if (insertAt === 'top') {
+    if (head.firstChild) {
+      head.insertBefore(style, head.firstChild);
+    } else {
+      head.appendChild(style);
+    }
+  } else {
+    head.appendChild(style);
+  }
+
+  if (style.styleSheet) {
+    style.styleSheet.cssText = css;
+  } else {
+    style.appendChild(document.createTextNode(css));
+  }
+}
+
+var css = ".style_mask__9zmSN{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:transparent;z-index:1999}.style_box__2iia4{display:inline-block;max-width:85%;min-width:95px;padding:9px 15px;box-sizing:border-box;text-align:center;word-break:break-all;white-space:pre-wrap;font-size:0;color:#fff;background-color:rgba(58,58,58,.9);border-radius:3px;opacity:0;-webkit-transform:scale(.9);transform:scale(.9);-webkit-backface-visibility:hidden;backface-visibility:hidden;-webkit-transition:opacity .3s,-webkit-transform .3s;transition:opacity .3s,-webkit-transform .3s;transition:opacity .3s,transform .3s;transition:opacity .3s,transform .3s,-webkit-transform .3s}.style_enter__29LyQ{opacity:1;-webkit-transform:scale(1);transform:scale(1)}.style_exit__3WYmp{opacity:0;-webkit-transform:scale(.9);transform:scale(.9)}.style_message__1DUXc{line-height:1.5;font-size:14px}.style_wrapper__cQFyX{margin:0 auto 7px;width:36px;height:36px}.style_loading__2pb7J{-webkit-animation:style_loading__2pb7J 1s linear infinite;animation:style_loading__2pb7J 1s linear infinite}@-webkit-keyframes style_loading__2pb7J{to{-webkit-transform:rotate(1turn);transform:rotate(1turn)}}@keyframes style_loading__2pb7J{to{-webkit-transform:rotate(1turn);transform:rotate(1turn)}}";
+var styles = {"-webkit-mask":"style_mask__9zmSN","mask":"style_mask__9zmSN","box":"style_box__2iia4","enter":"style_enter__29LyQ","exit":"style_exit__3WYmp","message":"style_message__1DUXc","wrapper":"style_wrapper__cQFyX","loading":"style_loading__2pb7J"};
+styleInject(css);
+
+var icons = {
+    fail: react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(SvgClose, { fill: "#fff" }),
+    loading: react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(SvgLoading, { fill: "#fff", className: styles.loading }),
+    success: react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(SvgCheck, { fill: "#fff" }),
+};
+function Icon(_a) {
+    var type = _a.type;
+    return icons[type];
+}
+
+var timerId = -1;
+function debounce(callback) {
+    var count = 0;
+    return function () {
+        if (count === 0) {
+            callback();
+            count++;
+        }
+    };
+}
+var Toast = function (_a) {
+    var type = _a.type, content = _a.content, _b = _a.duration, duration = _b === void 0 ? 3000 : _b, onClose = _a.onClose;
+    var _c = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(styles.box), classes = _c[0], setClasses = _c[1];
+    var ref = Object(react__WEBPACK_IMPORTED_MODULE_0__["useRef"])(null);
+    function exit() {
+        setClasses(function () { return styles.box + " " + styles.exit; });
+    }
+    Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
+        // force a repaint
+        /* eslint-disable no-unused-expressions */
+        ref.current && ref.current.scrollTop;
+        /* eslint-disable no-unused-expressions */
+        setClasses(function (prev) { return prev + " " + styles.enter; });
+        var key = eventManager.subscribe('exit', exit);
+        return function () {
+            eventManager.unSubscribe('exit', key);
+            window.clearTimeout(timerId); // in case toast unmount before reaching the timeout
+        };
+    }, []);
+    var scheduleExit = debounce(function () {
+        timerId = window.setTimeout(exit, duration);
+    });
+    return (react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", { className: styles.mask },
+        react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", { className: classes, style: type === 'info' ? undefined : { padding: 15, borderRadius: 5 }, onTransitionEnd: function () {
+                // enter phase
+                if (~classes.indexOf(styles.enter) && duration !== 0) {
+                    scheduleExit();
+                }
+                // exit phase
+                if (~classes.indexOf(styles.exit)) {
+                    onClose();
+                }
+            }, ref: ref },
+            type !== 'info' && (react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", { className: styles.wrapper, style: type === 'loading' ? { marginBottom: 10 } : undefined },
+                react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Icon, { type: type }))),
+            react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", { className: styles.message }, content))));
+};
+
+// save messages in a queue, only remove it when component lifecycle ends
+var messages = [];
+eventManager.subscribe('popmessage', function () {
+    var _a = messages[0], type = _a.type, content = _a.content, duration = _a.duration, onClose = _a.onClose;
+    var container = document.createElement('div');
+    document.body.appendChild(container);
+    react_dom__WEBPACK_IMPORTED_MODULE_1___default.a.render(react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Toast, { type: type, content: content, duration: duration, onClose: function () {
+            react_dom__WEBPACK_IMPORTED_MODULE_1___default.a.unmountComponentAtNode(container);
+            document.body.removeChild(container);
+            onClose && onClose();
+            messages.shift();
+            if (messages.length > 0) {
+                eventManager.publish('popmessage');
+            }
+        } }), container);
+});
+function notice(type, content, duration, onClose) {
+    messages.push({ type: type, content: content, duration: duration, onClose: onClose });
+    if (messages.length === 1) {
+        eventManager.publish('popmessage');
+    }
+    // if current message is loading, then we should unmount it to proceed
+    if (messages.length > 1 && messages[0].type === 'loading') {
+        eventManager.publish('exit');
+    }
+}
+var index = {
+    info: function (content, duration, onClose) {
+        notice('info', content, duration, onClose);
+    },
+    success: function (content, duration, onClose) {
+        notice('success', content, duration, onClose);
+    },
+    fail: function (content, duration, onClose) {
+        notice('fail', content, duration, onClose);
+    },
+    loading: function (content, onClose) {
+        notice('loading', content, 0, onClose);
+    },
+    hide: function () {
+        if (messages.length > 0) {
+            eventManager.publish('exit');
+        }
+    },
+};
+
+/* harmony default export */ __webpack_exports__["default"] = (index);
+//# sourceMappingURL=index.es.js.map
+
+
+/***/ }),
+
+/***/ "./node_modules/lodash/_freeGlobal.js":
+/*!********************************************!*\
+  !*** ./node_modules/lodash/_freeGlobal.js ***!
+  \********************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+/* WEBPACK VAR INJECTION */(function(global) {/** Detect free variable `global` from Node.js. */
+var freeGlobal = typeof global == 'object' && global && global.Object === Object && global;
+
+module.exports = freeGlobal;
+
+/* WEBPACK VAR INJECTION */}.call(this, __webpack_require__(/*! ./../webpack/buildin/global.js */ "./node_modules/webpack/buildin/global.js")))
+
+/***/ }),
+
+/***/ "./node_modules/lodash/_root.js":
+/*!**************************************!*\
+  !*** ./node_modules/lodash/_root.js ***!
+  \**************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+var freeGlobal = __webpack_require__(/*! ./_freeGlobal */ "./node_modules/lodash/_freeGlobal.js");
+
+/** Detect free variable `self`. */
+var freeSelf = typeof self == 'object' && self && self.Object === Object && self;
+
+/** Used as a reference to the global object. */
+var root = freeGlobal || freeSelf || Function('return this')();
+
+module.exports = root;
+
+
+/***/ }),
+
+/***/ "./node_modules/lodash/debounce.js":
+/*!*****************************************!*\
+  !*** ./node_modules/lodash/debounce.js ***!
+  \*****************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+var isObject = __webpack_require__(/*! ./isObject */ "./node_modules/lodash/isObject.js"),
+    now = __webpack_require__(/*! ./now */ "./node_modules/lodash/now.js"),
+    toNumber = __webpack_require__(/*! ./toNumber */ "./node_modules/lodash/toNumber.js");
+
+/** Error message constants. */
+var FUNC_ERROR_TEXT = 'Expected a function';
+
+/* Built-in method references for those with the same name as other `lodash` methods. */
+var nativeMax = Math.max,
+    nativeMin = Math.min;
+
+/**
+ * Creates a debounced function that delays invoking `func` until after `wait`
+ * milliseconds have elapsed since the last time the debounced function was
+ * invoked. The debounced function comes with a `cancel` method to cancel
+ * delayed `func` invocations and a `flush` method to immediately invoke them.
+ * Provide `options` to indicate whether `func` should be invoked on the
+ * leading and/or trailing edge of the `wait` timeout. The `func` is invoked
+ * with the last arguments provided to the debounced function. Subsequent
+ * calls to the debounced function return the result of the last `func`
+ * invocation.
+ *
+ * **Note:** If `leading` and `trailing` options are `true`, `func` is
+ * invoked on the trailing edge of the timeout only if the debounced function
+ * is invoked more than once during the `wait` timeout.
+ *
+ * If `wait` is `0` and `leading` is `false`, `func` invocation is deferred
+ * until to the next tick, similar to `setTimeout` with a timeout of `0`.
+ *
+ * See [David Corbacho's article](https://css-tricks.com/debouncing-throttling-explained-examples/)
+ * for details over the differences between `_.debounce` and `_.throttle`.
+ *
+ * @static
+ * @memberOf _
+ * @since 0.1.0
+ * @category Function
+ * @param {Function} func The function to debounce.
+ * @param {number} [wait=0] The number of milliseconds to delay.
+ * @param {Object} [options={}] The options object.
+ * @param {boolean} [options.leading=false]
+ *  Specify invoking on the leading edge of the timeout.
+ * @param {number} [options.maxWait]
+ *  The maximum time `func` is allowed to be delayed before it's invoked.
+ * @param {boolean} [options.trailing=true]
+ *  Specify invoking on the trailing edge of the timeout.
+ * @returns {Function} Returns the new debounced function.
+ * @example
+ *
+ * // Avoid costly calculations while the window size is in flux.
+ * jQuery(window).on('resize', _.debounce(calculateLayout, 150));
+ *
+ * // Invoke `sendMail` when clicked, debouncing subsequent calls.
+ * jQuery(element).on('click', _.debounce(sendMail, 300, {
+ *   'leading': true,
+ *   'trailing': false
+ * }));
+ *
+ * // Ensure `batchLog` is invoked once after 1 second of debounced calls.
+ * var debounced = _.debounce(batchLog, 250, { 'maxWait': 1000 });
+ * var source = new EventSource('/stream');
+ * jQuery(source).on('message', debounced);
+ *
+ * // Cancel the trailing debounced invocation.
+ * jQuery(window).on('popstate', debounced.cancel);
+ */
+function debounce(func, wait, options) {
+  var lastArgs,
+      lastThis,
+      maxWait,
+      result,
+      timerId,
+      lastCallTime,
+      lastInvokeTime = 0,
+      leading = false,
+      maxing = false,
+      trailing = true;
+
+  if (typeof func != 'function') {
+    throw new TypeError(FUNC_ERROR_TEXT);
+  }
+  wait = toNumber(wait) || 0;
+  if (isObject(options)) {
+    leading = !!options.leading;
+    maxing = 'maxWait' in options;
+    maxWait = maxing ? nativeMax(toNumber(options.maxWait) || 0, wait) : maxWait;
+    trailing = 'trailing' in options ? !!options.trailing : trailing;
+  }
+
+  function invokeFunc(time) {
+    var args = lastArgs,
+        thisArg = lastThis;
+
+    lastArgs = lastThis = undefined;
+    lastInvokeTime = time;
+    result = func.apply(thisArg, args);
+    return result;
+  }
+
+  function leadingEdge(time) {
+    // Reset any `maxWait` timer.
+    lastInvokeTime = time;
+    // Start the timer for the trailing edge.
+    timerId = setTimeout(timerExpired, wait);
+    // Invoke the leading edge.
+    return leading ? invokeFunc(time) : result;
+  }
+
+  function remainingWait(time) {
+    var timeSinceLastCall = time - lastCallTime,
+        timeSinceLastInvoke = time - lastInvokeTime,
+        timeWaiting = wait - timeSinceLastCall;
+
+    return maxing
+      ? nativeMin(timeWaiting, maxWait - timeSinceLastInvoke)
+      : timeWaiting;
+  }
+
+  function shouldInvoke(time) {
+    var timeSinceLastCall = time - lastCallTime,
+        timeSinceLastInvoke = time - lastInvokeTime;
+
+    // Either this is the first call, activity has stopped and we're at the
+    // trailing edge, the system time has gone backwards and we're treating
+    // it as the trailing edge, or we've hit the `maxWait` limit.
+    return (lastCallTime === undefined || (timeSinceLastCall >= wait) ||
+      (timeSinceLastCall < 0) || (maxing && timeSinceLastInvoke >= maxWait));
+  }
+
+  function timerExpired() {
+    var time = now();
+    if (shouldInvoke(time)) {
+      return trailingEdge(time);
+    }
+    // Restart the timer.
+    timerId = setTimeout(timerExpired, remainingWait(time));
+  }
+
+  function trailingEdge(time) {
+    timerId = undefined;
+
+    // Only invoke if we have `lastArgs` which means `func` has been
+    // debounced at least once.
+    if (trailing && lastArgs) {
+      return invokeFunc(time);
+    }
+    lastArgs = lastThis = undefined;
+    return result;
+  }
+
+  function cancel() {
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+    }
+    lastInvokeTime = 0;
+    lastArgs = lastCallTime = lastThis = timerId = undefined;
+  }
+
+  function flush() {
+    return timerId === undefined ? result : trailingEdge(now());
+  }
+
+  function debounced() {
+    var time = now(),
+        isInvoking = shouldInvoke(time);
+
+    lastArgs = arguments;
+    lastThis = this;
+    lastCallTime = time;
+
+    if (isInvoking) {
+      if (timerId === undefined) {
+        return leadingEdge(lastCallTime);
+      }
+      if (maxing) {
+        // Handle invocations in a tight loop.
+        clearTimeout(timerId);
+        timerId = setTimeout(timerExpired, wait);
+        return invokeFunc(lastCallTime);
+      }
+    }
+    if (timerId === undefined) {
+      timerId = setTimeout(timerExpired, wait);
+    }
+    return result;
+  }
+  debounced.cancel = cancel;
+  debounced.flush = flush;
+  return debounced;
+}
+
+module.exports = debounce;
+
+
+/***/ }),
+
+/***/ "./node_modules/lodash/isObject.js":
+/*!*****************************************!*\
+  !*** ./node_modules/lodash/isObject.js ***!
+  \*****************************************/
+/*! no static exports found */
+/***/ (function(module, exports) {
+
+/**
+ * Checks if `value` is the
+ * [language type](http://www.ecma-international.org/ecma-262/7.0/#sec-ecmascript-language-types)
+ * of `Object`. (e.g. arrays, functions, objects, regexes, `new Number(0)`, and `new String('')`)
+ *
+ * @static
+ * @memberOf _
+ * @since 0.1.0
+ * @category Lang
+ * @param {*} value The value to check.
+ * @returns {boolean} Returns `true` if `value` is an object, else `false`.
+ * @example
+ *
+ * _.isObject({});
+ * // => true
+ *
+ * _.isObject([1, 2, 3]);
+ * // => true
+ *
+ * _.isObject(_.noop);
+ * // => true
+ *
+ * _.isObject(null);
+ * // => false
+ */
+function isObject(value) {
+  var type = typeof value;
+  return value != null && (type == 'object' || type == 'function');
+}
+
+module.exports = isObject;
+
+
+/***/ }),
+
+/***/ "./node_modules/lodash/now.js":
+/*!************************************!*\
+  !*** ./node_modules/lodash/now.js ***!
+  \************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+var root = __webpack_require__(/*! ./_root */ "./node_modules/lodash/_root.js");
+
+/**
+ * Gets the timestamp of the number of milliseconds that have elapsed since
+ * the Unix epoch (1 January 1970 00:00:00 UTC).
+ *
+ * @static
+ * @memberOf _
+ * @since 2.4.0
+ * @category Date
+ * @returns {number} Returns the timestamp.
+ * @example
+ *
+ * _.defer(function(stamp) {
+ *   console.log(_.now() - stamp);
+ * }, _.now());
+ * // => Logs the number of milliseconds it took for the deferred invocation.
+ */
+var now = function() {
+  return root.Date.now();
+};
+
+module.exports = now;
+
+
+/***/ }),
+
+/***/ "./node_modules/lodash/toNumber.js":
+/*!*****************************************!*\
+  !*** ./node_modules/lodash/toNumber.js ***!
+  \*****************************************/
+/*! no static exports found */
+/***/ (function(module, exports) {
+
+/**
+ * This method returns the first argument it receives.
+ *
+ * @static
+ * @since 0.1.0
+ * @memberOf _
+ * @category Util
+ * @param {*} value Any value.
+ * @returns {*} Returns `value`.
+ * @example
+ *
+ * var object = { 'a': 1 };
+ *
+ * console.log(_.identity(object) === object);
+ * // => true
+ */
+function identity(value) {
+  return value;
+}
+
+module.exports = identity;
 
 
 /***/ }),
@@ -52770,6 +53618,1243 @@ var ReactPropTypesSecret = 'SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED';
 
 module.exports = ReactPropTypesSecret;
 
+
+/***/ }),
+
+/***/ "./node_modules/rc-steps/assets/iconfont.css":
+/*!***************************************************!*\
+  !*** ./node_modules/rc-steps/assets/iconfont.css ***!
+  \***************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
+/***/ "./node_modules/rc-steps/assets/index.css":
+/*!************************************************!*\
+  !*** ./node_modules/rc-steps/assets/index.css ***!
+  \************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
+/***/ "./node_modules/rc-steps/es/Step.js":
+/*!******************************************!*\
+  !*** ./node_modules/rc-steps/es/Step.js ***!
+  \******************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "default", function() { return Step; });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var classnames__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! classnames */ "./node_modules/classnames/index.js");
+/* harmony import */ var classnames__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(classnames__WEBPACK_IMPORTED_MODULE_1__);
+function _extends() { _extends = Object.assign || function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+
+function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); if (enumerableOnly) symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; }); keys.push.apply(keys, symbols); } return keys; }
+
+function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { ownKeys(Object(source), true).forEach(function (key) { _defineProperty(target, key, source[key]); }); } else if (Object.getOwnPropertyDescriptors) { Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)); } else { ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } } return target; }
+
+function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
+
+function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; var sourceKeys = Object.keys(source); var key, i; for (i = 0; i < sourceKeys.length; i++) { key = sourceKeys[i]; if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } return target; }
+
+function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
+
+function _defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } }
+
+function _createClass(Constructor, protoProps, staticProps) { if (protoProps) _defineProperties(Constructor.prototype, protoProps); if (staticProps) _defineProperties(Constructor, staticProps); return Constructor; }
+
+function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function"); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, writable: true, configurable: true } }); if (superClass) _setPrototypeOf(subClass, superClass); }
+
+function _setPrototypeOf(o, p) { _setPrototypeOf = Object.setPrototypeOf || function _setPrototypeOf(o, p) { o.__proto__ = p; return o; }; return _setPrototypeOf(o, p); }
+
+function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function () { var Super = _getPrototypeOf(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = _getPrototypeOf(this).constructor; result = Reflect.construct(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return _possibleConstructorReturn(this, result); }; }
+
+function _possibleConstructorReturn(self, call) { if (call && (typeof call === "object" || typeof call === "function")) { return call; } return _assertThisInitialized(self); }
+
+function _assertThisInitialized(self) { if (self === void 0) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return self; }
+
+function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Reflect.construct) return false; if (Reflect.construct.sham) return false; if (typeof Proxy === "function") return true; try { Date.prototype.toString.call(Reflect.construct(Date, [], function () {})); return true; } catch (e) { return false; } }
+
+function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
+
+function _defineProperty(obj, key, value) { if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
+
+/* eslint react/prop-types: 0 */
+
+
+
+function isString(str) {
+  return typeof str === 'string';
+}
+
+var Step = /*#__PURE__*/function (_React$Component) {
+  _inherits(Step, _React$Component);
+
+  var _super = _createSuper(Step);
+
+  function Step() {
+    var _this;
+
+    _classCallCheck(this, Step);
+
+    for (var _len = arguments.length, _args = new Array(_len), _key = 0; _key < _len; _key++) {
+      _args[_key] = arguments[_key];
+    }
+
+    _this = _super.call.apply(_super, [this].concat(_args));
+
+    _defineProperty(_assertThisInitialized(_this), "onClick", function () {
+      var _this$props = _this.props,
+          onClick = _this$props.onClick,
+          onStepClick = _this$props.onStepClick,
+          stepIndex = _this$props.stepIndex;
+
+      if (onClick) {
+        onClick.apply(void 0, arguments);
+      }
+
+      onStepClick(stepIndex);
+    });
+
+    return _this;
+  }
+
+  _createClass(Step, [{
+    key: "renderIconNode",
+    value: function renderIconNode() {
+      var _classNames;
+
+      var _this$props2 = this.props,
+          prefixCls = _this$props2.prefixCls,
+          progressDot = _this$props2.progressDot,
+          stepNumber = _this$props2.stepNumber,
+          status = _this$props2.status,
+          title = _this$props2.title,
+          description = _this$props2.description,
+          icon = _this$props2.icon,
+          iconPrefix = _this$props2.iconPrefix,
+          icons = _this$props2.icons;
+      var iconNode;
+      var iconClassName = classnames__WEBPACK_IMPORTED_MODULE_1___default()("".concat(prefixCls, "-icon"), "".concat(iconPrefix, "icon"), (_classNames = {}, _defineProperty(_classNames, "".concat(iconPrefix, "icon-").concat(icon), icon && isString(icon)), _defineProperty(_classNames, "".concat(iconPrefix, "icon-check"), !icon && status === 'finish' && (icons && !icons.finish || !icons)), _defineProperty(_classNames, "".concat(iconPrefix, "icon-cross"), !icon && status === 'error' && (icons && !icons.error || !icons)), _classNames));
+      var iconDot = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+        className: "".concat(prefixCls, "-icon-dot")
+      }); // `progressDot` enjoy the highest priority
+
+      if (progressDot) {
+        if (typeof progressDot === 'function') {
+          iconNode = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+            className: "".concat(prefixCls, "-icon")
+          }, progressDot(iconDot, {
+            index: stepNumber - 1,
+            status: status,
+            title: title,
+            description: description
+          }));
+        } else {
+          iconNode = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+            className: "".concat(prefixCls, "-icon")
+          }, iconDot);
+        }
+      } else if (icon && !isString(icon)) {
+        iconNode = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+          className: "".concat(prefixCls, "-icon")
+        }, icon);
+      } else if (icons && icons.finish && status === 'finish') {
+        iconNode = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+          className: "".concat(prefixCls, "-icon")
+        }, icons.finish);
+      } else if (icons && icons.error && status === 'error') {
+        iconNode = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+          className: "".concat(prefixCls, "-icon")
+        }, icons.error);
+      } else if (icon || status === 'finish' || status === 'error') {
+        iconNode = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+          className: iconClassName
+        });
+      } else {
+        iconNode = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+          className: "".concat(prefixCls, "-icon")
+        }, stepNumber);
+      }
+
+      return iconNode;
+    }
+  }, {
+    key: "render",
+    value: function render() {
+      var _classNames2;
+
+      var _this$props3 = this.props,
+          className = _this$props3.className,
+          prefixCls = _this$props3.prefixCls,
+          style = _this$props3.style,
+          itemWidth = _this$props3.itemWidth,
+          active = _this$props3.active,
+          _this$props3$status = _this$props3.status,
+          status = _this$props3$status === void 0 ? 'wait' : _this$props3$status,
+          iconPrefix = _this$props3.iconPrefix,
+          icon = _this$props3.icon,
+          wrapperStyle = _this$props3.wrapperStyle,
+          adjustMarginRight = _this$props3.adjustMarginRight,
+          stepNumber = _this$props3.stepNumber,
+          disabled = _this$props3.disabled,
+          description = _this$props3.description,
+          title = _this$props3.title,
+          subTitle = _this$props3.subTitle,
+          progressDot = _this$props3.progressDot,
+          tailContent = _this$props3.tailContent,
+          icons = _this$props3.icons,
+          stepIndex = _this$props3.stepIndex,
+          onStepClick = _this$props3.onStepClick,
+          onClick = _this$props3.onClick,
+          restProps = _objectWithoutProperties(_this$props3, ["className", "prefixCls", "style", "itemWidth", "active", "status", "iconPrefix", "icon", "wrapperStyle", "adjustMarginRight", "stepNumber", "disabled", "description", "title", "subTitle", "progressDot", "tailContent", "icons", "stepIndex", "onStepClick", "onClick"]);
+
+      var classString = classnames__WEBPACK_IMPORTED_MODULE_1___default()("".concat(prefixCls, "-item"), "".concat(prefixCls, "-item-").concat(status), className, (_classNames2 = {}, _defineProperty(_classNames2, "".concat(prefixCls, "-item-custom"), icon), _defineProperty(_classNames2, "".concat(prefixCls, "-item-active"), active), _defineProperty(_classNames2, "".concat(prefixCls, "-item-disabled"), disabled === true), _classNames2));
+
+      var stepItemStyle = _objectSpread({}, style);
+
+      if (itemWidth) {
+        stepItemStyle.width = itemWidth;
+      }
+
+      if (adjustMarginRight) {
+        stepItemStyle.marginRight = adjustMarginRight;
+      }
+
+      var accessibilityProps = {};
+
+      if (onStepClick && !disabled) {
+        accessibilityProps.role = 'button';
+        accessibilityProps.tabIndex = 0;
+        accessibilityProps.onClick = this.onClick;
+      }
+
+      return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", _extends({}, restProps, {
+        className: classString,
+        style: stepItemStyle
+      }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", _extends({
+        onClick: onClick
+      }, accessibilityProps, {
+        className: "".concat(prefixCls, "-item-container")
+      }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+        className: "".concat(prefixCls, "-item-tail")
+      }, tailContent), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+        className: "".concat(prefixCls, "-item-icon")
+      }, this.renderIconNode()), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+        className: "".concat(prefixCls, "-item-content")
+      }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+        className: "".concat(prefixCls, "-item-title")
+      }, title, subTitle && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+        title: typeof subTitle === 'string' ? subTitle : undefined,
+        className: "".concat(prefixCls, "-item-subtitle")
+      }, subTitle)), description && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+        className: "".concat(prefixCls, "-item-description")
+      }, description))));
+    }
+  }]);
+
+  return Step;
+}(react__WEBPACK_IMPORTED_MODULE_0___default.a.Component);
+
+
+
+/***/ }),
+
+/***/ "./node_modules/rc-steps/es/Steps.js":
+/*!*******************************************!*\
+  !*** ./node_modules/rc-steps/es/Steps.js ***!
+  \*******************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "default", function() { return Steps; });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-dom */ "./node_modules/react-dom/index.js");
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var classnames__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! classnames */ "./node_modules/classnames/index.js");
+/* harmony import */ var classnames__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(classnames__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var lodash_debounce__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! lodash/debounce */ "./node_modules/lodash/debounce.js");
+/* harmony import */ var lodash_debounce__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(lodash_debounce__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./utils */ "./node_modules/rc-steps/es/utils.js");
+function _extends() { _extends = Object.assign || function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+
+function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); if (enumerableOnly) symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; }); keys.push.apply(keys, symbols); } return keys; }
+
+function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { ownKeys(Object(source), true).forEach(function (key) { _defineProperty(target, key, source[key]); }); } else if (Object.getOwnPropertyDescriptors) { Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)); } else { ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } } return target; }
+
+function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
+
+function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; var sourceKeys = Object.keys(source); var key, i; for (i = 0; i < sourceKeys.length; i++) { key = sourceKeys[i]; if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } return target; }
+
+function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
+
+function _defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } }
+
+function _createClass(Constructor, protoProps, staticProps) { if (protoProps) _defineProperties(Constructor.prototype, protoProps); if (staticProps) _defineProperties(Constructor, staticProps); return Constructor; }
+
+function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function"); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, writable: true, configurable: true } }); if (superClass) _setPrototypeOf(subClass, superClass); }
+
+function _setPrototypeOf(o, p) { _setPrototypeOf = Object.setPrototypeOf || function _setPrototypeOf(o, p) { o.__proto__ = p; return o; }; return _setPrototypeOf(o, p); }
+
+function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function () { var Super = _getPrototypeOf(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = _getPrototypeOf(this).constructor; result = Reflect.construct(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return _possibleConstructorReturn(this, result); }; }
+
+function _possibleConstructorReturn(self, call) { if (call && (typeof call === "object" || typeof call === "function")) { return call; } return _assertThisInitialized(self); }
+
+function _assertThisInitialized(self) { if (self === void 0) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return self; }
+
+function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Reflect.construct) return false; if (Reflect.construct.sham) return false; if (typeof Proxy === "function") return true; try { Date.prototype.toString.call(Reflect.construct(Date, [], function () {})); return true; } catch (e) { return false; } }
+
+function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
+
+function _defineProperty(obj, key, value) { if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
+
+/* eslint react/no-did-mount-set-state: 0, react/prop-types: 0 */
+
+
+
+
+
+
+var Steps = /*#__PURE__*/function (_Component) {
+  _inherits(Steps, _Component);
+
+  var _super = _createSuper(Steps);
+
+  function Steps(props) {
+    var _this;
+
+    _classCallCheck(this, Steps);
+
+    _this = _super.call(this, props);
+
+    _defineProperty(_assertThisInitialized(_this), "onStepClick", function (next) {
+      var _this$props = _this.props,
+          onChange = _this$props.onChange,
+          current = _this$props.current;
+
+      if (onChange && current !== next) {
+        onChange(next);
+      }
+    });
+
+    _defineProperty(_assertThisInitialized(_this), "calcStepOffsetWidth", function () {
+      if (Object(_utils__WEBPACK_IMPORTED_MODULE_4__["isFlexSupported"])()) {
+        return;
+      }
+
+      var lastStepOffsetWidth = _this.state.lastStepOffsetWidth; // Just for IE9
+
+      var domNode = Object(react_dom__WEBPACK_IMPORTED_MODULE_1__["findDOMNode"])(_assertThisInitialized(_this));
+
+      if (domNode.children.length > 0) {
+        if (_this.calcTimeout) {
+          clearTimeout(_this.calcTimeout);
+        }
+
+        _this.calcTimeout = setTimeout(function () {
+          // +1 for fit edge bug of digit width, like 35.4px
+          var offsetWidth = (domNode.lastChild.offsetWidth || 0) + 1; // Reduce shake bug
+
+          if (lastStepOffsetWidth === offsetWidth || Math.abs(lastStepOffsetWidth - offsetWidth) <= 3) {
+            return;
+          }
+
+          _this.setState({
+            lastStepOffsetWidth: offsetWidth
+          });
+        });
+      }
+    });
+
+    _this.state = {
+      flexSupported: true,
+      lastStepOffsetWidth: 0
+    };
+    _this.calcStepOffsetWidth = lodash_debounce__WEBPACK_IMPORTED_MODULE_3___default()(_this.calcStepOffsetWidth, 150);
+    return _this;
+  }
+
+  _createClass(Steps, [{
+    key: "componentDidMount",
+    value: function componentDidMount() {
+      this.calcStepOffsetWidth();
+
+      if (!Object(_utils__WEBPACK_IMPORTED_MODULE_4__["isFlexSupported"])()) {
+        this.setState({
+          flexSupported: false
+        });
+      }
+    }
+  }, {
+    key: "componentDidUpdate",
+    value: function componentDidUpdate() {
+      this.calcStepOffsetWidth();
+    }
+  }, {
+    key: "componentWillUnmount",
+    value: function componentWillUnmount() {
+      if (this.calcTimeout) {
+        clearTimeout(this.calcTimeout);
+      }
+
+      if (this.calcStepOffsetWidth && this.calcStepOffsetWidth.cancel) {
+        this.calcStepOffsetWidth.cancel();
+      }
+    }
+  }, {
+    key: "render",
+    value: function render() {
+      var _classNames,
+          _this2 = this;
+
+      var _this$props2 = this.props,
+          prefixCls = _this$props2.prefixCls,
+          _this$props2$style = _this$props2.style,
+          style = _this$props2$style === void 0 ? {} : _this$props2$style,
+          className = _this$props2.className,
+          children = _this$props2.children,
+          direction = _this$props2.direction,
+          type = _this$props2.type,
+          labelPlacement = _this$props2.labelPlacement,
+          iconPrefix = _this$props2.iconPrefix,
+          status = _this$props2.status,
+          size = _this$props2.size,
+          current = _this$props2.current,
+          progressDot = _this$props2.progressDot,
+          initial = _this$props2.initial,
+          icons = _this$props2.icons,
+          onChange = _this$props2.onChange,
+          restProps = _objectWithoutProperties(_this$props2, ["prefixCls", "style", "className", "children", "direction", "type", "labelPlacement", "iconPrefix", "status", "size", "current", "progressDot", "initial", "icons", "onChange"]);
+
+      var isNav = type === 'navigation';
+      var _this$state = this.state,
+          lastStepOffsetWidth = _this$state.lastStepOffsetWidth,
+          flexSupported = _this$state.flexSupported;
+      var filteredChildren = react__WEBPACK_IMPORTED_MODULE_0___default.a.Children.toArray(children).filter(function (c) {
+        return !!c;
+      });
+      var lastIndex = filteredChildren.length - 1;
+      var adjustedlabelPlacement = progressDot ? 'vertical' : labelPlacement;
+      var classString = classnames__WEBPACK_IMPORTED_MODULE_2___default()(prefixCls, "".concat(prefixCls, "-").concat(direction), className, (_classNames = {}, _defineProperty(_classNames, "".concat(prefixCls, "-").concat(size), size), _defineProperty(_classNames, "".concat(prefixCls, "-label-").concat(adjustedlabelPlacement), direction === 'horizontal'), _defineProperty(_classNames, "".concat(prefixCls, "-dot"), !!progressDot), _defineProperty(_classNames, "".concat(prefixCls, "-navigation"), isNav), _defineProperty(_classNames, "".concat(prefixCls, "-flex-not-supported"), !flexSupported), _classNames));
+      return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", _extends({
+        className: classString,
+        style: style
+      }, restProps), react__WEBPACK_IMPORTED_MODULE_0__["Children"].map(filteredChildren, function (child, index) {
+        if (!child) {
+          return null;
+        }
+
+        var stepNumber = initial + index;
+
+        var childProps = _objectSpread({
+          stepNumber: "".concat(stepNumber + 1),
+          stepIndex: stepNumber,
+          prefixCls: prefixCls,
+          iconPrefix: iconPrefix,
+          wrapperStyle: style,
+          progressDot: progressDot,
+          icons: icons,
+          onStepClick: onChange && _this2.onStepClick
+        }, child.props);
+
+        if (!flexSupported && direction !== 'vertical') {
+          if (isNav) {
+            childProps.itemWidth = "".concat(100 / (lastIndex + 1), "%");
+            childProps.adjustMarginRight = 0;
+          } else if (index !== lastIndex) {
+            childProps.itemWidth = "".concat(100 / lastIndex, "%");
+            childProps.adjustMarginRight = -Math.round(lastStepOffsetWidth / lastIndex + 1);
+          }
+        } // fix tail color
+
+
+        if (status === 'error' && index === current - 1) {
+          childProps.className = "".concat(prefixCls, "-next-error");
+        }
+
+        if (!child.props.status) {
+          if (stepNumber === current) {
+            childProps.status = status;
+          } else if (stepNumber < current) {
+            childProps.status = 'finish';
+          } else {
+            childProps.status = 'wait';
+          }
+        }
+
+        childProps.active = stepNumber === current;
+        return Object(react__WEBPACK_IMPORTED_MODULE_0__["cloneElement"])(child, childProps);
+      }));
+    }
+  }]);
+
+  return Steps;
+}(react__WEBPACK_IMPORTED_MODULE_0__["Component"]);
+
+_defineProperty(Steps, "defaultProps", {
+  type: 'default',
+  prefixCls: 'rc-steps',
+  iconPrefix: 'rc',
+  direction: 'horizontal',
+  labelPlacement: 'horizontal',
+  initial: 0,
+  current: 0,
+  status: 'process',
+  size: '',
+  progressDot: false
+});
+
+
+
+/***/ }),
+
+/***/ "./node_modules/rc-steps/es/index.js":
+/*!*******************************************!*\
+  !*** ./node_modules/rc-steps/es/index.js ***!
+  \*******************************************/
+/*! exports provided: Step, default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _Steps__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./Steps */ "./node_modules/rc-steps/es/Steps.js");
+/* harmony import */ var _Step__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./Step */ "./node_modules/rc-steps/es/Step.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "Step", function() { return _Step__WEBPACK_IMPORTED_MODULE_1__["default"]; });
+
+
+
+_Steps__WEBPACK_IMPORTED_MODULE_0__["default"].Step = _Step__WEBPACK_IMPORTED_MODULE_1__["default"];
+
+/* harmony default export */ __webpack_exports__["default"] = (_Steps__WEBPACK_IMPORTED_MODULE_0__["default"]);
+
+/***/ }),
+
+/***/ "./node_modules/rc-steps/es/utils.js":
+/*!*******************************************!*\
+  !*** ./node_modules/rc-steps/es/utils.js ***!
+  \*******************************************/
+/*! exports provided: isFlexSupported */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "isFlexSupported", function() { return isFlexSupported; });
+// eslint-disable-next-line import/prefer-default-export
+function isFlexSupported() {
+  if (typeof window !== 'undefined' && window.document && window.document.documentElement) {
+    var documentElement = window.document.documentElement;
+    return 'flex' in documentElement.style || 'webkitFlex' in documentElement.style || 'Flex' in documentElement.style || 'msFlex' in documentElement.style;
+  }
+
+  return false;
+}
+
+/***/ }),
+
+/***/ "./node_modules/react-alert-template-basic/dist/esm/react-alert-template-basic.js":
+/*!****************************************************************************************!*\
+  !*** ./node_modules/react-alert-template-basic/dist/esm/react-alert-template-basic.js ***!
+  \****************************************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+
+
+var BaseIcon = function BaseIcon(_ref) {
+  var color = _ref.color,
+      _ref$pushRight = _ref.pushRight,
+      pushRight = _ref$pushRight === undefined ? true : _ref$pushRight,
+      children = _ref.children;
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(
+    'svg',
+    {
+      xmlns: 'http://www.w3.org/2000/svg',
+      width: '24',
+      height: '24',
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: color,
+      strokeWidth: '2',
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      style: { marginRight: pushRight ? '20px' : '0', minWidth: 24 }
+    },
+    children
+  );
+};
+
+var InfoIcon = function InfoIcon() {
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(
+    BaseIcon,
+    { color: '#2E9AFE' },
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('circle', { cx: '12', cy: '12', r: '10' }),
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('line', { x1: '12', y1: '16', x2: '12', y2: '12' }),
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('line', { x1: '12', y1: '8', x2: '12', y2: '8' })
+  );
+};
+
+var SuccessIcon = function SuccessIcon() {
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(
+    BaseIcon,
+    { color: '#31B404' },
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('path', { d: 'M22 11.08V12a10 10 0 1 1-5.93-9.14' }),
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('polyline', { points: '22 4 12 14.01 9 11.01' })
+  );
+};
+
+var ErrorIcon = function ErrorIcon() {
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(
+    BaseIcon,
+    { color: '#FF0040' },
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('circle', { cx: '12', cy: '12', r: '10' }),
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('line', { x1: '12', y1: '8', x2: '12', y2: '12' }),
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('line', { x1: '12', y1: '16', x2: '12', y2: '16' })
+  );
+};
+
+var CloseIcon = function CloseIcon() {
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(
+    BaseIcon,
+    { color: '#FFFFFF', pushRight: false },
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('line', { x1: '18', y1: '6', x2: '6', y2: '18' }),
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement('line', { x1: '6', y1: '6', x2: '18', y2: '18' })
+  );
+};
+
+var _extends = Object.assign || function (target) {
+  for (var i = 1; i < arguments.length; i++) {
+    var source = arguments[i];
+
+    for (var key in source) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) {
+        target[key] = source[key];
+      }
+    }
+  }
+
+  return target;
+};
+
+var alertStyle = {
+  backgroundColor: '#151515',
+  color: 'white',
+  padding: '10px',
+  textTransform: 'uppercase',
+  borderRadius: '3px',
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  boxShadow: '0px 2px 2px 2px rgba(0, 0, 0, 0.03)',
+  fontFamily: 'Arial',
+  width: '300px',
+  boxSizing: 'border-box'
+};
+
+var buttonStyle = {
+  marginLeft: '20px',
+  border: 'none',
+  backgroundColor: 'transparent',
+  cursor: 'pointer',
+  color: '#FFFFFF'
+};
+
+var AlertTemplate = function AlertTemplate(_ref) {
+  var message = _ref.message,
+      options = _ref.options,
+      style = _ref.style,
+      close = _ref.close;
+
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(
+    'div',
+    { style: _extends({}, alertStyle, style) },
+    options.type === 'info' && react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(InfoIcon, null),
+    options.type === 'success' && react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(SuccessIcon, null),
+    options.type === 'error' && react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(ErrorIcon, null),
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(
+      'span',
+      { style: { flex: 2 } },
+      message
+    ),
+    react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(
+      'button',
+      { onClick: close, style: buttonStyle },
+      react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(CloseIcon, null)
+    )
+  );
+};
+
+/* harmony default export */ __webpack_exports__["default"] = (AlertTemplate);
+
+
+/***/ }),
+
+/***/ "./node_modules/react-alert/dist/esm/react-alert.js":
+/*!**********************************************************!*\
+  !*** ./node_modules/react-alert/dist/esm/react-alert.js ***!
+  \**********************************************************/
+/*! exports provided: Provider, positions, transitions, types, useAlert, withAlert */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "Provider", function() { return Provider; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "positions", function() { return positions; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "transitions", function() { return transitions; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "types", function() { return types; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "useAlert", function() { return useAlert; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "withAlert", function() { return withAlert; });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! prop-types */ "./node_modules/prop-types/index.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(prop_types__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var react_transition_group__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react-transition-group */ "./node_modules/react-transition-group/esm/index.js");
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react-dom */ "./node_modules/react-dom/index.js");
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_3__);
+
+
+
+
+
+function _defineProperty(obj, key, value) {
+  if (key in obj) {
+    Object.defineProperty(obj, key, {
+      value: value,
+      enumerable: true,
+      configurable: true,
+      writable: true
+    });
+  } else {
+    obj[key] = value;
+  }
+
+  return obj;
+}
+
+function _extends() {
+  _extends = Object.assign || function (target) {
+    for (var i = 1; i < arguments.length; i++) {
+      var source = arguments[i];
+
+      for (var key in source) {
+        if (Object.prototype.hasOwnProperty.call(source, key)) {
+          target[key] = source[key];
+        }
+      }
+    }
+
+    return target;
+  };
+
+  return _extends.apply(this, arguments);
+}
+
+function ownKeys(object, enumerableOnly) {
+  var keys = Object.keys(object);
+
+  if (Object.getOwnPropertySymbols) {
+    var symbols = Object.getOwnPropertySymbols(object);
+    if (enumerableOnly) symbols = symbols.filter(function (sym) {
+      return Object.getOwnPropertyDescriptor(object, sym).enumerable;
+    });
+    keys.push.apply(keys, symbols);
+  }
+
+  return keys;
+}
+
+function _objectSpread2(target) {
+  for (var i = 1; i < arguments.length; i++) {
+    var source = arguments[i] != null ? arguments[i] : {};
+
+    if (i % 2) {
+      ownKeys(Object(source), true).forEach(function (key) {
+        _defineProperty(target, key, source[key]);
+      });
+    } else if (Object.getOwnPropertyDescriptors) {
+      Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+    } else {
+      ownKeys(Object(source)).forEach(function (key) {
+        Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
+      });
+    }
+  }
+
+  return target;
+}
+
+function _objectWithoutPropertiesLoose(source, excluded) {
+  if (source == null) return {};
+  var target = {};
+  var sourceKeys = Object.keys(source);
+  var key, i;
+
+  for (i = 0; i < sourceKeys.length; i++) {
+    key = sourceKeys[i];
+    if (excluded.indexOf(key) >= 0) continue;
+    target[key] = source[key];
+  }
+
+  return target;
+}
+
+function _objectWithoutProperties(source, excluded) {
+  if (source == null) return {};
+
+  var target = _objectWithoutPropertiesLoose(source, excluded);
+
+  var key, i;
+
+  if (Object.getOwnPropertySymbols) {
+    var sourceSymbolKeys = Object.getOwnPropertySymbols(source);
+
+    for (i = 0; i < sourceSymbolKeys.length; i++) {
+      key = sourceSymbolKeys[i];
+      if (excluded.indexOf(key) >= 0) continue;
+      if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue;
+      target[key] = source[key];
+    }
+  }
+
+  return target;
+}
+
+function _slicedToArray(arr, i) {
+  return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _nonIterableRest();
+}
+
+function _arrayWithHoles(arr) {
+  if (Array.isArray(arr)) return arr;
+}
+
+function _iterableToArrayLimit(arr, i) {
+  if (!(Symbol.iterator in Object(arr) || Object.prototype.toString.call(arr) === "[object Arguments]")) {
+    return;
+  }
+
+  var _arr = [];
+  var _n = true;
+  var _d = false;
+  var _e = undefined;
+
+  try {
+    for (var _i = arr[Symbol.iterator](), _s; !(_n = (_s = _i.next()).done); _n = true) {
+      _arr.push(_s.value);
+
+      if (i && _arr.length === i) break;
+    }
+  } catch (err) {
+    _d = true;
+    _e = err;
+  } finally {
+    try {
+      if (!_n && _i["return"] != null) _i["return"]();
+    } finally {
+      if (_d) throw _e;
+    }
+  }
+
+  return _arr;
+}
+
+function _nonIterableRest() {
+  throw new TypeError("Invalid attempt to destructure non-iterable instance");
+}
+
+var Context = Object(react__WEBPACK_IMPORTED_MODULE_0__["createContext"])();
+
+var positions = {
+  TOP_LEFT: 'top left',
+  TOP_CENTER: 'top center',
+  TOP_RIGHT: 'top right',
+  MIDDLE_LEFT: 'middle left',
+  MIDDLE: 'middle',
+  MIDDLE_RIGHT: 'middle right',
+  BOTTOM_LEFT: 'bottom left',
+  BOTTOM_CENTER: 'bottom center',
+  BOTTOM_RIGHT: 'bottom right'
+};
+var types = {
+  INFO: 'info',
+  SUCCESS: 'success',
+  ERROR: 'error'
+};
+var transitions = {
+  FADE: 'fade',
+  SCALE: 'scale'
+};
+
+var getStyles = function getStyles(position) {
+  var initialStyles = {
+    left: 0,
+    position: 'fixed',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexDirection: 'column',
+    width: '100%',
+    pointerEvents: 'none'
+  };
+
+  switch (position) {
+    case positions.TOP_LEFT:
+      return _objectSpread2({}, initialStyles, {
+        top: 0,
+        alignItems: 'flex-start'
+      });
+
+    case positions.TOP_CENTER:
+      return _objectSpread2({}, initialStyles, {
+        top: 0
+      });
+
+    case positions.TOP_RIGHT:
+      return _objectSpread2({}, initialStyles, {
+        top: 0,
+        alignItems: 'flex-end'
+      });
+
+    case positions.MIDDLE_LEFT:
+      return _objectSpread2({}, initialStyles, {
+        top: '50%',
+        alignItems: 'flex-start'
+      });
+
+    case positions.MIDDLE:
+      {
+        return _objectSpread2({}, initialStyles, {
+          top: '50%'
+        });
+      }
+
+    case positions.MIDDLE_RIGHT:
+      return _objectSpread2({}, initialStyles, {
+        top: '50%',
+        alignItems: 'flex-end'
+      });
+
+    case positions.BOTTOM_LEFT:
+      return _objectSpread2({}, initialStyles, {
+        bottom: 0,
+        alignItems: 'flex-start'
+      });
+
+    case positions.BOTTOM_CENTER:
+      return _objectSpread2({}, initialStyles, {
+        bottom: 0
+      });
+
+    case positions.BOTTOM_RIGHT:
+      return _objectSpread2({}, initialStyles, {
+        bottom: 0,
+        alignItems: 'flex-end'
+      });
+
+    default:
+      {
+        return initialStyles;
+      }
+  }
+};
+
+var Wrapper = function Wrapper(_ref) {
+  var children = _ref.children,
+      _ref$options = _ref.options,
+      position = _ref$options.position,
+      containerStyle = _ref$options.containerStyle,
+      props = _objectWithoutProperties(_ref, ["children", "options"]);
+
+  var styles = Object(react__WEBPACK_IMPORTED_MODULE_0__["useMemo"])(function () {
+    return getStyles(position);
+  }, [position]);
+  return children.length > 0 && react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", _extends({
+    style: _objectSpread2({}, styles, {}, containerStyle)
+  }, props), children);
+};
+
+var _defaultStyle, _transitionStyles;
+var duration = 250;
+var defaultStyle = (_defaultStyle = {}, _defineProperty(_defaultStyle, transitions.FADE, {
+  transition: "opacity ".concat(duration, "ms ease"),
+  opacity: 0
+}), _defineProperty(_defaultStyle, transitions.SCALE, {
+  transform: 'scale(1)',
+  transition: "all ".concat(duration, "ms ease-in-out")
+}), _defaultStyle);
+var transitionStyles = (_transitionStyles = {}, _defineProperty(_transitionStyles, transitions.FADE, {
+  entering: {
+    opacity: 0
+  },
+  entered: {
+    opacity: 1
+  }
+}), _defineProperty(_transitionStyles, transitions.SCALE, {
+  entering: {
+    transform: 'scale(0)'
+  },
+  entered: {
+    transform: 'scale(1)'
+  },
+  exiting: {
+    transform: 'scale(0)'
+  },
+  exited: {
+    transform: 'scale(1)'
+  }
+}), _transitionStyles);
+
+var Transtion = function Transtion(_ref) {
+  var children = _ref.children,
+      type = _ref.type,
+      props = _objectWithoutProperties(_ref, ["children", "type"]);
+
+  var ref = Object(react__WEBPACK_IMPORTED_MODULE_0__["useRef"])(null);
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_transition_group__WEBPACK_IMPORTED_MODULE_2__["Transition"], _extends({
+    nodeRef: ref
+  }, props, {
+    timeout: duration
+  }), function (state) {
+    return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+      ref: ref,
+      style: _objectSpread2({}, defaultStyle[type], {}, transitionStyles[type][state])
+    }, children);
+  });
+};
+
+var groupBy = function groupBy(array, fn) {
+  return array.reduce(function (result, item) {
+    var key = fn(item);
+    if (!result[key]) result[key] = [];
+    result[key].push(item);
+    return result;
+  }, {});
+};
+
+var Provider = function Provider(_ref) {
+  var children = _ref.children,
+      offset = _ref.offset,
+      position = _ref.position,
+      timeout = _ref.timeout,
+      type = _ref.type,
+      transition = _ref.transition,
+      containerStyle = _ref.containerStyle,
+      AlertComponent = _ref.template,
+      Context = _ref.context,
+      props = _objectWithoutProperties(_ref, ["children", "offset", "position", "timeout", "type", "transition", "containerStyle", "template", "context"]);
+
+  var root = Object(react__WEBPACK_IMPORTED_MODULE_0__["useRef"])(null);
+  var alertContext = Object(react__WEBPACK_IMPORTED_MODULE_0__["useRef"])(null);
+  var timersId = Object(react__WEBPACK_IMPORTED_MODULE_0__["useRef"])([]);
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])([]),
+      _useState2 = _slicedToArray(_useState, 2),
+      alerts = _useState2[0],
+      setAlerts = _useState2[1];
+
+  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
+    root.current = document.createElement('div');
+    root.current.id = '__react-alert__';
+    document.body.appendChild(root.current);
+    var timersIdRef = timersId.current;
+    return function () {
+      timersIdRef.forEach(clearTimeout);
+      if (root.current) document.body.removeChild(root.current);
+    };
+  }, []);
+  var remove = Object(react__WEBPACK_IMPORTED_MODULE_0__["useCallback"])(function (alert) {
+    setAlerts(function (currentAlerts) {
+      var lengthBeforeRemove = currentAlerts.length;
+      var filteredAlerts = currentAlerts.filter(function (a) {
+        return a.id !== alert.id;
+      });
+
+      if (lengthBeforeRemove > filteredAlerts.length && alert.options.onClose) {
+        alert.options.onClose();
+      }
+
+      return filteredAlerts;
+    });
+  }, []);
+  var removeAll = Object(react__WEBPACK_IMPORTED_MODULE_0__["useCallback"])(function () {
+    alertContext.current.alerts.forEach(remove);
+  }, [remove]);
+  var show = Object(react__WEBPACK_IMPORTED_MODULE_0__["useCallback"])(function () {
+    var message = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : '';
+    var options = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
+    var id = Math.random().toString(36).substr(2, 9);
+
+    var alertOptions = _objectSpread2({
+      position: options.position || position,
+      timeout: timeout,
+      type: type
+    }, options);
+
+    var alert = {
+      id: id,
+      message: message,
+      options: alertOptions
+    };
+
+    alert.close = function () {
+      return remove(alert);
+    };
+
+    if (alert.options.timeout) {
+      var timerId = setTimeout(function () {
+        remove(alert);
+        timersId.current.splice(timersId.current.indexOf(timerId), 1);
+      }, alert.options.timeout);
+      timersId.current.push(timerId);
+    }
+
+    setAlerts(function (state) {
+      return state.concat(alert);
+    });
+    if (alert.options.onOpen) alert.options.onOpen();
+    return alert;
+  }, [position, remove, timeout, type]);
+  var success = Object(react__WEBPACK_IMPORTED_MODULE_0__["useCallback"])(function () {
+    var message = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : '';
+    var options = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
+    options.type = types.SUCCESS;
+    return show(message, options);
+  }, [show]);
+  var error = Object(react__WEBPACK_IMPORTED_MODULE_0__["useCallback"])(function () {
+    var message = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : '';
+    var options = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
+    options.type = types.ERROR;
+    return show(message, options);
+  }, [show]);
+  var info = Object(react__WEBPACK_IMPORTED_MODULE_0__["useCallback"])(function () {
+    var message = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : '';
+    var options = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
+    options.type = types.INFO;
+    return show(message, options);
+  }, [show]);
+  alertContext.current = {
+    alerts: alerts,
+    show: show,
+    remove: remove,
+    removeAll: removeAll,
+    success: success,
+    error: error,
+    info: info
+  };
+  var alertsByPosition = groupBy(alerts, function (alert) {
+    return alert.options.position;
+  });
+  return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Context.Provider, {
+    value: alertContext
+  }, children, root.current && Object(react_dom__WEBPACK_IMPORTED_MODULE_3__["createPortal"])(react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0__["Fragment"], null, Object.keys(positions).map(function (key) {
+    var position = positions[key];
+    return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_transition_group__WEBPACK_IMPORTED_MODULE_2__["TransitionGroup"], _extends({
+      appear: true,
+      key: position,
+      options: {
+        position: position,
+        containerStyle: containerStyle
+      },
+      component: Wrapper
+    }, props), alertsByPosition[position] ? alertsByPosition[position].map(function (alert) {
+      return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Transtion, {
+        type: transition,
+        key: alert.id
+      }, react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(AlertComponent, _extends({
+        style: {
+          margin: offset,
+          pointerEvents: 'all'
+        }
+      }, alert)));
+    }) : null);
+  })), root.current));
+};
+
+Provider.propTypes = {
+  offset: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.string,
+  position: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.oneOf(Object.keys(positions).map(function (position) {
+    return positions[position];
+  })),
+  timeout: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.number,
+  type: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.oneOf(Object.keys(types).map(function (type) {
+    return types[type];
+  })),
+  transition: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.oneOf(Object.keys(transitions).map(function (transition) {
+    return transitions[transition];
+  })),
+  containerStyle: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.object,
+  template: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.oneOfType([prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.element, prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func, prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.elementType]).isRequired,
+  context: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.shape({
+    Provider: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.object,
+    Consumer: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.object
+  })
+};
+Provider.defaultProps = {
+  offset: '10px',
+  position: positions.TOP_CENTER,
+  timeout: 0,
+  type: types.INFO,
+  transition: transitions.FADE,
+  containerStyle: {
+    zIndex: 100
+  },
+  context: Context
+};
+
+var useAlert = function useAlert(Context$1) {
+  var alertContext = Object(react__WEBPACK_IMPORTED_MODULE_0__["useContext"])(Context$1 || Context);
+  var alert = Object(react__WEBPACK_IMPORTED_MODULE_0__["useMemo"])(function () {
+    return alertContext.current;
+  }, [alertContext]);
+  return alert;
+};
+
+var withAlert = function withAlert() {
+  var Context$1 = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : Context;
+  return function (WrappedComponent) {
+    var WithAlert = function WithAlert(props, forwardedRef) {
+      return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Context$1.Consumer, null, function (alert) {
+        return react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(WrappedComponent, _extends({
+          ref: forwardedRef
+        }, props, {
+          alert: alert.current
+        }));
+      });
+    };
+
+    WithAlert.displayName = "WithAlert(".concat(WrappedComponent.displayName || WrappedComponent.name || 'Component', ")");
+    return react__WEBPACK_IMPORTED_MODULE_0___default.a.forwardRef(WithAlert);
+  };
+};
+
+
+
+
+/***/ }),
+
+/***/ "./node_modules/react-customizable-progressbar/dist/ReactCustomizableProgressbar.js":
+/*!******************************************************************************************!*\
+  !*** ./node_modules/react-customizable-progressbar/dist/ReactCustomizableProgressbar.js ***!
+  \******************************************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+!function(e,t){ true?module.exports=t(__webpack_require__(/*! react */ "./node_modules/react/index.js")):undefined}(this,(function(e){return function(e){var t={};function r(o){if(t[o])return t[o].exports;var n=t[o]={i:o,l:!1,exports:{}};return e[o].call(n.exports,n,n.exports,r),n.l=!0,n.exports}return r.m=e,r.c=t,r.d=function(e,t,o){r.o(e,t)||Object.defineProperty(e,t,{enumerable:!0,get:o})},r.r=function(e){"undefined"!=typeof Symbol&&Symbol.toStringTag&&Object.defineProperty(e,Symbol.toStringTag,{value:"Module"}),Object.defineProperty(e,"__esModule",{value:!0})},r.t=function(e,t){if(1&t&&(e=r(e)),8&t)return e;if(4&t&&"object"==typeof e&&e&&e.__esModule)return e;var o=Object.create(null);if(r.r(o),Object.defineProperty(o,"default",{enumerable:!0,value:e}),2&t&&"string"!=typeof e)for(var n in e)r.d(o,n,function(t){return e[t]}.bind(null,n));return o},r.n=function(e){var t=e&&e.__esModule?function(){return e.default}:function(){return e};return r.d(t,"a",t),t},r.o=function(e,t){return Object.prototype.hasOwnProperty.call(e,t)},r.p="",r(r.s=1)}([function(t,r){t.exports=e},function(e,t,r){e.exports=r(2)},function(e,t,r){"use strict";r.r(t);var o=r(0),n=r.n(o);const i=({radius:e,progress:t,steps:r,cut:i,rotate:a,strokeWidth:s,strokeColor:c,fillColor:l,strokeLinecap:u,transition:f,pointerRadius:p,pointerStrokeWidth:d,pointerStrokeColor:k,pointerFillColor:m,trackStrokeColor:y,trackStrokeWidth:b,trackStrokeLinecap:h,trackTransition:C,counterClockwise:x,inverse:g,initialAnimation:S,initialAnimationDelay:v,className:P,children:$})=>{const[j,_]=Object(o.useState)(!1);Object(o.useEffect)(()=>{S&&setTimeout(()=>_(!0),v)},[]);const O=()=>S&&!j?0:t,W=()=>{const e=p+d;return e>s&&e>b?2*e:s>b?2*s:2*b},R=2*e,w=R+W(),E=2*Math.PI*e,L=E/360*(360-i);return n.a.createElement("div",{className:"RCP "+P,style:{position:"relative",width:w+"px"}},n.a.createElement("svg",{width:w,height:w,viewBox:`0 0 ${w} ${w}`,style:{transform:`rotate(${a}deg)`}},b>0&&n.a.createElement("circle",{cx:w/2,cy:w/2,r:e,fill:"none",stroke:y,strokeWidth:b,strokeDasharray:((e,t)=>S&&!j?"0, "+t:`${e}, ${t}`)(L,E),strokeLinecap:h,className:"RCP__track",style:{transition:C}}),s>0&&n.a.createElement("circle",{cx:w/2,cy:w/2,r:e,fill:l,stroke:c,strokeWidth:s,strokeDasharray:((e,t)=>{const o=O();return g?`${e/r*(r-o)}, ${t}`:x?`${e*(o/100)}, ${t}`:`${e}, ${t}`})(L,E),strokeDashoffset:(e=>{const t=O(),o=e/r*(r-t);return g?x?0:o-e:x?-1*o:o})(L),strokeLinecap:u,className:"RCP__progress",style:{transition:f}}),p>0&&n.a.createElement("circle",{cx:R,cy:"50%",r:p,fill:m,stroke:k,strokeWidth:d,className:"RCP__pointer",style:{transformOrigin:"50% 50%",transform:`rotate(${(()=>{const e=O();return x?(360-i)/r*(r-e):(360-i)/r*e})()}deg) translate(${W()/2}px)`,transition:f}})),$||null)};i.defaultProps={radius:100,progress:0,steps:100,cut:0,rotate:-90,strokeWidth:20,strokeColor:"indianred",fillColor:"none",strokeLinecap:"round",transition:".3s ease",pointerRadius:0,pointerStrokeWidth:20,pointerStrokeColor:"indianred",pointerFillColor:"white",trackStrokeColor:"#e6e6e6",trackStrokeWidth:20,trackStrokeLinecap:"round",trackTransition:".3s ease",counterClockwise:!1,inverse:!1,initialAnimation:!1,initialAnimationDelay:0,className:""},t.default=i}])}));
 
 /***/ }),
 
@@ -85371,6 +87456,15 @@ var generateId = function generateId() {
 var AutosizeInput = function (_Component) {
 	_inherits(AutosizeInput, _Component);
 
+	_createClass(AutosizeInput, null, [{
+		key: 'getDerivedStateFromProps',
+		value: function getDerivedStateFromProps(props, state) {
+			var id = props.id;
+
+			return id !== state.prevId ? { inputId: id || generateId(), prevId: id } : null;
+		}
+	}]);
+
 	function AutosizeInput(props) {
 		_classCallCheck(this, AutosizeInput);
 
@@ -85393,7 +87487,8 @@ var AutosizeInput = function (_Component) {
 
 		_this.state = {
 			inputWidth: props.minWidth,
-			inputId: props.id || generateId()
+			inputId: props.id || generateId(),
+			prevId: props.id
 		};
 		return _this;
 	}
@@ -85404,15 +87499,6 @@ var AutosizeInput = function (_Component) {
 			this.mounted = true;
 			this.copyInputStyles();
 			this.updateInputWidth();
-		}
-	}, {
-		key: 'UNSAFE_componentWillReceiveProps',
-		value: function UNSAFE_componentWillReceiveProps(nextProps) {
-			var id = nextProps.id;
-
-			if (id !== this.props.id) {
-				this.setState({ inputId: id || generateId() });
-			}
 		}
 	}, {
 		key: 'componentDidUpdate',
@@ -87654,9 +89740,9 @@ var useIsomorphicLayoutEffect = typeof window !== 'undefined' && window.document
 
 /***/ }),
 
-/***/ "./node_modules/react-select/dist/Select-5d18b8d9.browser.esm.js":
+/***/ "./node_modules/react-select/dist/Select-e1cf49ae.browser.esm.js":
 /*!***********************************************************************!*\
-  !*** ./node_modules/react-select/dist/Select-5d18b8d9.browser.esm.js ***!
+  !*** ./node_modules/react-select/dist/Select-e1cf49ae.browser.esm.js ***!
   \***********************************************************************/
 /*! exports provided: S, a, c, d, m */
 /***/ (function(module, __webpack_exports__, __webpack_require__) {
@@ -87685,7 +89771,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _emotion_core__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! @emotion/core */ "./node_modules/@emotion/core/dist/core.browser.esm.js");
 /* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! react-dom */ "./node_modules/react-dom/index.js");
 /* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_14___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_14__);
-/* harmony import */ var _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./index-4b37608a.browser.esm.js */ "./node_modules/react-select/dist/index-4b37608a.browser.esm.js");
+/* harmony import */ var _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./index-75b02bac.browser.esm.js */ "./node_modules/react-select/dist/index-75b02bac.browser.esm.js");
 /* harmony import */ var _emotion_css__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! @emotion/css */ "./node_modules/@emotion/css/dist/css.browser.esm.js");
 
 
@@ -88026,7 +90112,7 @@ function _EMOTION_STRINGIFIED_CSS_ERROR__() { return "You have tried to stringif
 var _ref =  false ? undefined : {
   name: "1laao21-a11yText",
   styles: "label:a11yText;z-index:9999;border:0;clip:rect(1px, 1px, 1px, 1px);height:1px;width:1px;position:absolute;overflow:hidden;padding:0;white-space:nowrap;",
-  map: "/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkExMXlUZXh0LmpzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQVFNIiwiZmlsZSI6IkExMXlUZXh0LmpzIiwic291cmNlc0NvbnRlbnQiOlsiLy8gQGZsb3dcbi8qKiBAanN4IGpzeCAqL1xuaW1wb3J0IHsgdHlwZSBFbGVtZW50Q29uZmlnIH0gZnJvbSAncmVhY3QnO1xuaW1wb3J0IHsganN4IH0gZnJvbSAnQGVtb3Rpb24vY29yZSc7XG5cbi8vIEFzc2lzdGl2ZSB0ZXh0IHRvIGRlc2NyaWJlIHZpc3VhbCBlbGVtZW50cy4gSGlkZGVuIGZvciBzaWdodGVkIHVzZXJzLlxuY29uc3QgQTExeVRleHQgPSAocHJvcHM6IEVsZW1lbnRDb25maWc8J3NwYW4nPikgPT4gKFxuICAgIDxzcGFuXG4gICAgICBjc3M9e3tcbiAgICAgICAgbGFiZWw6ICdhMTF5VGV4dCcsXG4gICAgICAgIHpJbmRleDogOTk5OSxcbiAgICAgICAgYm9yZGVyOiAwLFxuICAgICAgICBjbGlwOiAncmVjdCgxcHgsIDFweCwgMXB4LCAxcHgpJyxcbiAgICAgICAgaGVpZ2h0OiAxLFxuICAgICAgICB3aWR0aDogMSxcbiAgICAgICAgcG9zaXRpb246ICdhYnNvbHV0ZScsXG4gICAgICAgIG92ZXJmbG93OiAnaGlkZGVuJyxcbiAgICAgICAgcGFkZGluZzogMCxcbiAgICAgICAgd2hpdGVTcGFjZTogJ25vd3JhcCcsXG4gICAgICB9fVxuICAgICAgey4uLnByb3BzfVxuICAgIC8+XG4pO1xuXG5leHBvcnQgZGVmYXVsdCBBMTF5VGV4dDtcbiJdfQ== */",
+  map: "/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkExMXlUZXh0LmpzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQVFJIiwiZmlsZSI6IkExMXlUZXh0LmpzIiwic291cmNlc0NvbnRlbnQiOlsiLy8gQGZsb3dcbi8qKiBAanN4IGpzeCAqL1xuaW1wb3J0IHsgdHlwZSBFbGVtZW50Q29uZmlnIH0gZnJvbSAncmVhY3QnO1xuaW1wb3J0IHsganN4IH0gZnJvbSAnQGVtb3Rpb24vY29yZSc7XG5cbi8vIEFzc2lzdGl2ZSB0ZXh0IHRvIGRlc2NyaWJlIHZpc3VhbCBlbGVtZW50cy4gSGlkZGVuIGZvciBzaWdodGVkIHVzZXJzLlxuY29uc3QgQTExeVRleHQgPSAocHJvcHM6IEVsZW1lbnRDb25maWc8J3NwYW4nPikgPT4gKFxuICA8c3BhblxuICAgIGNzcz17e1xuICAgICAgbGFiZWw6ICdhMTF5VGV4dCcsXG4gICAgICB6SW5kZXg6IDk5OTksXG4gICAgICBib3JkZXI6IDAsXG4gICAgICBjbGlwOiAncmVjdCgxcHgsIDFweCwgMXB4LCAxcHgpJyxcbiAgICAgIGhlaWdodDogMSxcbiAgICAgIHdpZHRoOiAxLFxuICAgICAgcG9zaXRpb246ICdhYnNvbHV0ZScsXG4gICAgICBvdmVyZmxvdzogJ2hpZGRlbicsXG4gICAgICBwYWRkaW5nOiAwLFxuICAgICAgd2hpdGVTcGFjZTogJ25vd3JhcCcsXG4gICAgfX1cbiAgICB7Li4ucHJvcHN9XG4gIC8+XG4pO1xuXG5leHBvcnQgZGVmYXVsdCBBMTF5VGV4dDtcbiJdfQ== */",
   toString: _EMOTION_STRINGIFIED_CSS_ERROR__
 };
 
@@ -88488,7 +90574,8 @@ var ScrollCaptor = /*#__PURE__*/function (_Component) {
   }, {
     key: "stopListening",
     value: function stopListening(el) {
-      // all the if statements are to appease Flow 😢
+      if (!el) return; // all the if statements are to appease Flow 😢
+
       if (typeof el.removeEventListener === 'function') {
         el.removeEventListener('wheel', this.onWheel, false);
       }
@@ -88526,11 +90613,12 @@ var instructionsAriaMessage = function instructionsAriaMessage(event) {
   var isSearchable = context.isSearchable,
       isMulti = context.isMulti,
       label = context.label,
-      isDisabled = context.isDisabled;
+      isDisabled = context.isDisabled,
+      tabSelectsValue = context.tabSelectsValue;
 
   switch (event) {
     case 'menu':
-      return "Use Up and Down to choose options".concat(isDisabled ? '' : ', press Enter to select the currently focused option', ", press Escape to exit the menu, press Tab to select the option and exit the menu.");
+      return "Use Up and Down to choose options".concat(isDisabled ? '' : ', press Enter to select the currently focused option', ", press Escape to exit the menu").concat(tabSelectsValue ? ', press Tab to select the option and exit the menu' : '', ".");
 
     case 'input':
       return "".concat(label ? label : 'Select', " is focused ").concat(isSearchable ? ',type to refine list' : '', ", press Down to open the menu, ").concat(isMulti ? ' press left to focus selected values' : '');
@@ -88589,28 +90677,28 @@ function ownKeys$1(object, enumerableOnly) { var keys = Object.keys(object); if 
 
 function _objectSpread$1(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { ownKeys$1(Object(source), true).forEach(function (key) { Object(_babel_runtime_helpers_esm_defineProperty__WEBPACK_IMPORTED_MODULE_4__["default"])(target, key, source[key]); }); } else if (Object.getOwnPropertyDescriptors) { Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)); } else { ownKeys$1(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } } return target; }
 var defaultStyles = {
-  clearIndicator: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["c"],
-  container: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["a"],
-  control: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["b"],
-  dropdownIndicator: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["d"],
-  group: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["g"],
-  groupHeading: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["e"],
-  indicatorsContainer: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["i"],
-  indicatorSeparator: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["f"],
-  input: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["h"],
-  loadingIndicator: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["l"],
-  loadingMessage: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["j"],
-  menu: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["m"],
-  menuList: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["k"],
-  menuPortal: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["n"],
-  multiValue: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["o"],
-  multiValueLabel: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["p"],
-  multiValueRemove: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["q"],
-  noOptionsMessage: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["r"],
-  option: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["s"],
-  placeholder: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["t"],
-  singleValue: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["u"],
-  valueContainer: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["v"]
+  clearIndicator: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["c"],
+  container: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["a"],
+  control: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["b"],
+  dropdownIndicator: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["d"],
+  group: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["g"],
+  groupHeading: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["e"],
+  indicatorsContainer: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["i"],
+  indicatorSeparator: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["f"],
+  input: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["h"],
+  loadingIndicator: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["l"],
+  loadingMessage: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["j"],
+  menu: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["m"],
+  menuList: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["k"],
+  menuPortal: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["n"],
+  multiValue: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["o"],
+  multiValueLabel: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["p"],
+  multiValueRemove: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["q"],
+  noOptionsMessage: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["r"],
+  option: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["s"],
+  placeholder: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["t"],
+  singleValue: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["u"],
+  valueContainer: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["v"]
 }; // Merge Utility
 // Allows consumers to extend a base Select with additional styles
 
@@ -88679,8 +90767,8 @@ function _createSuper$4(Derived) { var hasNativeReflectConstruct = _isNativeRefl
 function _isNativeReflectConstruct$4() { if (typeof Reflect === "undefined" || !Reflect.construct) return false; if (Reflect.construct.sham) return false; if (typeof Proxy === "function") return true; try { Date.prototype.toString.call(Reflect.construct(Date, [], function () {})); return true; } catch (e) { return false; } }
 var defaultProps = {
   backspaceRemovesValue: true,
-  blurInputOnSelect: Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["w"])(),
-  captureMenuScroll: !Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["w"])(),
+  blurInputOnSelect: Object(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["w"])(),
+  captureMenuScroll: !Object(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["w"])(),
   closeMenuOnSelect: true,
   closeMenuOnScroll: false,
   components: {},
@@ -88705,7 +90793,7 @@ var defaultProps = {
   menuPlacement: 'bottom',
   menuPosition: 'absolute',
   menuShouldBlockScroll: false,
-  menuShouldScrollIntoView: !Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["x"])(),
+  menuShouldScrollIntoView: !Object(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["x"])(),
   noOptionsMessage: function noOptionsMessage() {
     return 'No options';
   },
@@ -88793,7 +90881,7 @@ var Select = /*#__PURE__*/function (_Component) {
     };
 
     _this.cacheComponents = function (components) {
-      _this.components = Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["y"])({
+      _this.components = Object(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["y"])({
         components: components
       });
     };
@@ -88929,9 +91017,7 @@ var Select = /*#__PURE__*/function (_Component) {
     };
 
     _this.clearValue = function () {
-      var isMulti = _this.props.isMulti;
-
-      _this.onChange(isMulti ? [] : null, {
+      _this.onChange(null, {
         action: 'clear'
       });
     };
@@ -88952,6 +91038,18 @@ var Select = /*#__PURE__*/function (_Component) {
         action: 'pop-value',
         removedValue: lastSelectedValue
       });
+    };
+
+    _this.getValue = function () {
+      return _this.state.selectValue;
+    };
+
+    _this.cx = function () {
+      for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
+        args[_key] = arguments[_key];
+      }
+
+      return _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["z"].apply(void 0, [_this.props.classNamePrefix].concat(args));
     };
 
     _this.getOptionLabel = function (data) {
@@ -89092,7 +91190,7 @@ var Select = /*#__PURE__*/function (_Component) {
 
     _this.onScroll = function (event) {
       if (typeof _this.props.closeMenuOnScroll === 'boolean') {
-        if (event.target instanceof HTMLElement && Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["z"])(event.target)) {
+        if (event.target instanceof HTMLElement && Object(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["A"])(event.target)) {
           _this.props.onMenuClose();
         }
       } else if (typeof _this.props.closeMenuOnScroll === 'function') {
@@ -89516,13 +91614,13 @@ var Select = /*#__PURE__*/function (_Component) {
     };
 
     var _value = _props.value;
-    _this.cacheComponents = Object(memoize_one__WEBPACK_IMPORTED_MODULE_12__["default"])(_this.cacheComponents, _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["A"]).bind(Object(_babel_runtime_helpers_esm_assertThisInitialized__WEBPACK_IMPORTED_MODULE_7__["default"])(_this));
+    _this.cacheComponents = Object(memoize_one__WEBPACK_IMPORTED_MODULE_12__["default"])(_this.cacheComponents, _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["B"]).bind(Object(_babel_runtime_helpers_esm_assertThisInitialized__WEBPACK_IMPORTED_MODULE_7__["default"])(_this));
 
     _this.cacheComponents(_props.components);
 
     _this.instancePrefix = 'react-select-' + (_this.props.instanceId || ++instanceId);
 
-    var _selectValue = Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["B"])(_value);
+    var _selectValue = Object(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["C"])(_value);
 
     _this.buildMenuOptions = Object(memoize_one__WEBPACK_IMPORTED_MODULE_12__["default"])(_this.buildMenuOptions, function (newArgs, lastArgs) {
       var _ref6 = newArgs,
@@ -89535,7 +91633,7 @@ var Select = /*#__PURE__*/function (_Component) {
           lastProps = _ref9[0],
           lastSelectValue = _ref9[1];
 
-      return Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["A"])(newSelectValue, lastSelectValue) && Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["A"])(newProps.inputValue, lastProps.inputValue) && Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["A"])(newProps.options, lastProps.options);
+      return newSelectValue === lastSelectValue && newProps.inputValue === lastProps.inputValue && newProps.options === lastProps.options;
     }).bind(Object(_babel_runtime_helpers_esm_assertThisInitialized__WEBPACK_IMPORTED_MODULE_7__["default"])(_this));
 
     var _menuOptions = _props.menuIsOpen ? _this.buildMenuOptions(_props, _selectValue) : {
@@ -89575,7 +91673,7 @@ var Select = /*#__PURE__*/function (_Component) {
       this.cacheComponents(nextProps.components); // rebuild the menu options
 
       if (nextProps.value !== value || nextProps.options !== options || nextProps.menuIsOpen !== menuIsOpen || nextProps.inputValue !== inputValue) {
-        var selectValue = Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["B"])(nextProps.value);
+        var selectValue = Object(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["C"])(nextProps.value);
         var menuOptions = nextProps.menuIsOpen ? this.buildMenuOptions(nextProps, selectValue) : {
           render: [],
           focusable: []
@@ -89610,11 +91708,18 @@ var Select = /*#__PURE__*/function (_Component) {
       isFocused && !isDisabled && prevProps.isDisabled || // ensure focus is on the Input when the menu opens
       isFocused && menuIsOpen && !prevProps.menuIsOpen) {
         this.focusInput();
+      }
+
+      if (isFocused && isDisabled && !prevProps.isDisabled) {
+        // ensure select state gets blurred in case Select is programatically disabled while focused
+        this.setState({
+          isFocused: false
+        }, this.onMenuClose);
       } // scroll the focused option into view if necessary
 
 
       if (this.menuListRef && this.focusedOptionRef && this.scrollToFocusedOptionOnUpdate) {
-        Object(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["C"])(this.menuListRef, this.focusedOptionRef);
+        Object(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["D"])(this.menuListRef, this.focusedOptionRef);
         this.scrollToFocusedOptionOnUpdate = false;
       }
     }
@@ -89681,7 +91786,9 @@ var Select = /*#__PURE__*/function (_Component) {
           selectValue = _this$state3.selectValue,
           isFocused = _this$state3.isFocused;
       var menuOptions = this.buildMenuOptions(this.props, selectValue);
-      var isMulti = this.props.isMulti;
+      var _this$props11 = this.props,
+          isMulti = _this$props11.isMulti,
+          tabSelectsValue = _this$props11.tabSelectsValue;
       var openAtIndex = focusOption === 'first' ? 0 : menuOptions.focusable.length - 1;
 
       if (!isMulti) {
@@ -89703,16 +91810,19 @@ var Select = /*#__PURE__*/function (_Component) {
         _this2.onMenuOpen();
 
         _this2.announceAriaLiveContext({
-          event: 'menu'
+          event: 'menu',
+          context: {
+            tabSelectsValue: tabSelectsValue
+          }
         });
       });
     }
   }, {
     key: "focusValue",
     value: function focusValue(direction) {
-      var _this$props11 = this.props,
-          isMulti = _this$props11.isMulti,
-          isSearchable = _this$props11.isSearchable;
+      var _this$props12 = this.props,
+          isMulti = _this$props12.isMulti,
+          isSearchable = _this$props12.isSearchable;
       var _this$state4 = this.state,
           selectValue = _this$state4.selectValue,
           focusedValue = _this$state4.focusedValue; // Only multiselects support value focusing
@@ -89775,7 +91885,9 @@ var Select = /*#__PURE__*/function (_Component) {
     key: "focusOption",
     value: function focusOption() {
       var direction = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 'first';
-      var pageSize = this.props.pageSize;
+      var _this$props13 = this.props,
+          pageSize = _this$props13.pageSize,
+          tabSelectsValue = _this$props13.tabSelectsValue;
       var _this$state5 = this.state,
           focusedOption = _this$state5.focusedOption,
           menuOptions = _this$state5.menuOptions;
@@ -89788,7 +91900,10 @@ var Select = /*#__PURE__*/function (_Component) {
       if (!focusedOption) {
         focusedIndex = -1;
         this.announceAriaLiveContext({
-          event: 'menu'
+          event: 'menu',
+          context: {
+            tabSelectsValue: tabSelectsValue
+          }
         });
       }
 
@@ -89814,7 +91929,8 @@ var Select = /*#__PURE__*/function (_Component) {
       this.announceAriaLiveContext({
         event: 'menu',
         context: {
-          isDisabled: isOptionDisabled(options[nextFocus])
+          isDisabled: isOptionDisabled(options[nextFocus]),
+          tabSelectsValue: tabSelectsValue
         }
       });
     }
@@ -89844,22 +91960,16 @@ var Select = /*#__PURE__*/function (_Component) {
     key: "getCommonProps",
     value: function getCommonProps() {
       var clearValue = this.clearValue,
+          cx = this.cx,
           getStyles = this.getStyles,
+          getValue = this.getValue,
           setValue = this.setValue,
           selectOption = this.selectOption,
           props = this.props;
-      var classNamePrefix = props.classNamePrefix,
-          isMulti = props.isMulti,
+      var isMulti = props.isMulti,
           isRtl = props.isRtl,
           options = props.options;
-      var selectValue = this.state.selectValue;
       var hasValue = this.hasValue();
-
-      var getValue = function getValue() {
-        return selectValue;
-      };
-
-      var cx = _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["D"].bind(null, classNamePrefix);
       return {
         cx: cx,
         clearValue: clearValue,
@@ -89928,9 +92038,9 @@ var Select = /*#__PURE__*/function (_Component) {
   }, {
     key: "isClearable",
     value: function isClearable() {
-      var _this$props12 = this.props,
-          isClearable = _this$props12.isClearable,
-          isMulti = _this$props12.isMulti; // single select, by default, IS NOT clearable
+      var _this$props14 = this.props,
+          isClearable = _this$props14.isClearable,
+          isMulti = _this$props14.isMulti; // single select, by default, IS NOT clearable
       // multi select, by default, IS clearable
 
       if (isClearable === undefined) return isMulti;
@@ -90036,11 +92146,11 @@ var Select = /*#__PURE__*/function (_Component) {
           selectValue = _this$state7.selectValue,
           focusedValue = _this$state7.focusedValue,
           focusedOption = _this$state7.focusedOption;
-      var _this$props13 = this.props,
-          options = _this$props13.options,
-          menuIsOpen = _this$props13.menuIsOpen,
-          inputValue = _this$props13.inputValue,
-          screenReaderStatus = _this$props13.screenReaderStatus; // An aria live message representing the currently focused value in the select.
+      var _this$props15 = this.props,
+          options = _this$props15.options,
+          menuIsOpen = _this$props15.menuIsOpen,
+          inputValue = _this$props15.inputValue,
+          screenReaderStatus = _this$props15.screenReaderStatus; // An aria live message representing the currently focused value in the select.
 
       var focusedValueMsg = focusedValue ? valueFocusAriaMessage({
         focusedValue: focusedValue,
@@ -90065,13 +92175,13 @@ var Select = /*#__PURE__*/function (_Component) {
   }, {
     key: "renderInput",
     value: function renderInput() {
-      var _this$props14 = this.props,
-          isDisabled = _this$props14.isDisabled,
-          isSearchable = _this$props14.isSearchable,
-          inputId = _this$props14.inputId,
-          inputValue = _this$props14.inputValue,
-          tabIndex = _this$props14.tabIndex,
-          form = _this$props14.form;
+      var _this$props16 = this.props,
+          isDisabled = _this$props16.isDisabled,
+          isSearchable = _this$props16.isSearchable,
+          inputId = _this$props16.inputId,
+          inputValue = _this$props16.inputValue,
+          tabIndex = _this$props16.tabIndex,
+          form = _this$props16.form;
       var Input = this.components.Input;
       var inputIsHidden = this.state.inputIsHidden;
       var id = inputId || this.getElementId('input'); // aria attributes makes the JSX "noisy", separated for clarity
@@ -90088,7 +92198,7 @@ var Select = /*#__PURE__*/function (_Component) {
           id: id,
           innerRef: this.getInputRef,
           onBlur: this.onInputBlur,
-          onChange: _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["E"],
+          onChange: _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["E"],
           onFocus: this.onInputFocus,
           readOnly: true,
           disabled: isDisabled,
@@ -90137,12 +92247,12 @@ var Select = /*#__PURE__*/function (_Component) {
           SingleValue = _this$components.SingleValue,
           Placeholder = _this$components.Placeholder;
       var commonProps = this.commonProps;
-      var _this$props15 = this.props,
-          controlShouldRenderValue = _this$props15.controlShouldRenderValue,
-          isDisabled = _this$props15.isDisabled,
-          isMulti = _this$props15.isMulti,
-          inputValue = _this$props15.inputValue,
-          placeholder = _this$props15.placeholder;
+      var _this$props17 = this.props,
+          controlShouldRenderValue = _this$props17.controlShouldRenderValue,
+          isDisabled = _this$props17.isDisabled,
+          isMulti = _this$props17.isMulti,
+          inputValue = _this$props17.inputValue,
+          placeholder = _this$props17.placeholder;
       var _this$state8 = this.state,
           selectValue = _this$state8.selectValue,
           focusedValue = _this$state8.focusedValue,
@@ -90167,7 +92277,7 @@ var Select = /*#__PURE__*/function (_Component) {
             },
             isFocused: isOptionFocused,
             isDisabled: isDisabled,
-            key: _this4.getOptionValue(opt),
+            key: "".concat(_this4.getOptionValue(opt)).concat(index),
             index: index,
             removeProps: {
               onClick: function onClick() {
@@ -90202,9 +92312,9 @@ var Select = /*#__PURE__*/function (_Component) {
     value: function renderClearIndicator() {
       var ClearIndicator = this.components.ClearIndicator;
       var commonProps = this.commonProps;
-      var _this$props16 = this.props,
-          isDisabled = _this$props16.isDisabled,
-          isLoading = _this$props16.isLoading;
+      var _this$props18 = this.props,
+          isDisabled = _this$props18.isDisabled,
+          isLoading = _this$props18.isLoading;
       var isFocused = this.state.isFocused;
 
       if (!this.isClearable() || !ClearIndicator || isDisabled || !this.hasValue() || isLoading) {
@@ -90226,9 +92336,9 @@ var Select = /*#__PURE__*/function (_Component) {
     value: function renderLoadingIndicator() {
       var LoadingIndicator = this.components.LoadingIndicator;
       var commonProps = this.commonProps;
-      var _this$props17 = this.props,
-          isDisabled = _this$props17.isDisabled,
-          isLoading = _this$props17.isLoading;
+      var _this$props19 = this.props,
+          isDisabled = _this$props19.isDisabled,
+          isLoading = _this$props19.isLoading;
       var isFocused = this.state.isFocused;
       if (!LoadingIndicator || !isLoading) return null;
       var innerProps = {
@@ -90293,22 +92403,22 @@ var Select = /*#__PURE__*/function (_Component) {
       var _this$state9 = this.state,
           focusedOption = _this$state9.focusedOption,
           menuOptions = _this$state9.menuOptions;
-      var _this$props18 = this.props,
-          captureMenuScroll = _this$props18.captureMenuScroll,
-          inputValue = _this$props18.inputValue,
-          isLoading = _this$props18.isLoading,
-          loadingMessage = _this$props18.loadingMessage,
-          minMenuHeight = _this$props18.minMenuHeight,
-          maxMenuHeight = _this$props18.maxMenuHeight,
-          menuIsOpen = _this$props18.menuIsOpen,
-          menuPlacement = _this$props18.menuPlacement,
-          menuPosition = _this$props18.menuPosition,
-          menuPortalTarget = _this$props18.menuPortalTarget,
-          menuShouldBlockScroll = _this$props18.menuShouldBlockScroll,
-          menuShouldScrollIntoView = _this$props18.menuShouldScrollIntoView,
-          noOptionsMessage = _this$props18.noOptionsMessage,
-          onMenuScrollToTop = _this$props18.onMenuScrollToTop,
-          onMenuScrollToBottom = _this$props18.onMenuScrollToBottom;
+      var _this$props20 = this.props,
+          captureMenuScroll = _this$props20.captureMenuScroll,
+          inputValue = _this$props20.inputValue,
+          isLoading = _this$props20.isLoading,
+          loadingMessage = _this$props20.loadingMessage,
+          minMenuHeight = _this$props20.minMenuHeight,
+          maxMenuHeight = _this$props20.maxMenuHeight,
+          menuIsOpen = _this$props20.menuIsOpen,
+          menuPlacement = _this$props20.menuPlacement,
+          menuPosition = _this$props20.menuPosition,
+          menuPortalTarget = _this$props20.menuPortalTarget,
+          menuShouldBlockScroll = _this$props20.menuShouldBlockScroll,
+          menuShouldScrollIntoView = _this$props20.menuShouldScrollIntoView,
+          noOptionsMessage = _this$props20.noOptionsMessage,
+          onMenuScrollToTop = _this$props20.onMenuScrollToTop,
+          onMenuScrollToBottom = _this$props20.onMenuScrollToBottom;
       if (!menuIsOpen) return null; // TODO: Internal Option Type here
 
       var render = function render(props) {
@@ -90333,7 +92443,8 @@ var Select = /*#__PURE__*/function (_Component) {
             return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_11___default.a.createElement(Group, Object(_babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_1__["default"])({}, commonProps, group, {
               Heading: GroupHeading,
               headingProps: {
-                id: headingId
+                id: headingId,
+                data: item.data
               },
               label: _this5.formatGroupLabel(item.data)
             }), item.options.map(function (option) {
@@ -90365,7 +92476,7 @@ var Select = /*#__PURE__*/function (_Component) {
         menuPosition: menuPosition,
         menuShouldScrollIntoView: menuShouldScrollIntoView
       };
-      var menuElement = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_11___default.a.createElement(_index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["M"], Object(_babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_1__["default"])({}, commonProps, menuPlacementProps), function (_ref10) {
+      var menuElement = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_11___default.a.createElement(_index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_15__["M"], Object(_babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_1__["default"])({}, commonProps, menuPlacementProps), function (_ref10) {
         var ref = _ref10.ref,
             _ref10$placerProps = _ref10.placerProps,
             placement = _ref10$placerProps.placement,
@@ -90405,11 +92516,11 @@ var Select = /*#__PURE__*/function (_Component) {
     value: function renderFormField() {
       var _this6 = this;
 
-      var _this$props19 = this.props,
-          delimiter = _this$props19.delimiter,
-          isDisabled = _this$props19.isDisabled,
-          isMulti = _this$props19.isMulti,
-          name = _this$props19.name;
+      var _this$props21 = this.props,
+          delimiter = _this$props21.delimiter,
+          isDisabled = _this$props21.isDisabled,
+          isMulti = _this$props21.isMulti,
+          name = _this$props21.name;
       var selectValue = this.state.selectValue;
       if (!name || isDisabled) return;
 
@@ -90467,11 +92578,11 @@ var Select = /*#__PURE__*/function (_Component) {
           IndicatorsContainer = _this$components4.IndicatorsContainer,
           SelectContainer = _this$components4.SelectContainer,
           ValueContainer = _this$components4.ValueContainer;
-      var _this$props20 = this.props,
-          className = _this$props20.className,
-          id = _this$props20.id,
-          isDisabled = _this$props20.isDisabled,
-          menuIsOpen = _this$props20.menuIsOpen;
+      var _this$props22 = this.props,
+          className = _this$props22.className,
+          id = _this$props22.id,
+          isDisabled = _this$props22.isDisabled,
+          menuIsOpen = _this$props22.menuIsOpen;
       var isFocused = this.state.isFocused;
       var commonProps = this.commonProps = this.getCommonProps();
       return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_11___default.a.createElement(SelectContainer, Object(_babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_1__["default"])({}, commonProps, {
@@ -90509,19 +92620,19 @@ Select.defaultProps = defaultProps;
 
 /***/ }),
 
-/***/ "./node_modules/react-select/dist/index-4b37608a.browser.esm.js":
+/***/ "./node_modules/react-select/dist/index-75b02bac.browser.esm.js":
 /*!**********************************************************************!*\
-  !*** ./node_modules/react-select/dist/index-4b37608a.browser.esm.js ***!
+  !*** ./node_modules/react-select/dist/index-75b02bac.browser.esm.js ***!
   \**********************************************************************/
 /*! exports provided: A, B, C, D, E, F, G, M, a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z */
 /***/ (function(module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "A", function() { return exportedEqual; });
-/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "B", function() { return cleanValue; });
-/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "C", function() { return scrollIntoView; });
-/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "D", function() { return classNames; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "A", function() { return isDocumentElement; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "B", function() { return exportedEqual; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "C", function() { return cleanValue; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "D", function() { return scrollIntoView; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "E", function() { return noop; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "F", function() { return components; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "G", function() { return handleInputChange; });
@@ -90551,7 +92662,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "w", function() { return isTouchCapable; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "x", function() { return isMobileDevice; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "y", function() { return defaultComponents; });
-/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "z", function() { return isDocumentElement; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "z", function() { return classNames; });
 /* harmony import */ var _babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutProperties */ "./node_modules/@babel/runtime/helpers/esm/objectWithoutProperties.js");
 /* harmony import */ var _babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/extends */ "./node_modules/@babel/runtime/helpers/esm/extends.js");
 /* harmony import */ var _babel_runtime_helpers_esm_defineProperty__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @babel/runtime/helpers/esm/defineProperty */ "./node_modules/@babel/runtime/helpers/esm/defineProperty.js");
@@ -91093,15 +93204,16 @@ var MenuList = function MenuList(props) {
       cx = props.cx,
       getStyles = props.getStyles,
       isMulti = props.isMulti,
-      innerRef = props.innerRef;
-  return Object(_emotion_core__WEBPACK_IMPORTED_MODULE_9__["jsx"])("div", {
+      innerRef = props.innerRef,
+      innerProps = props.innerProps;
+  return Object(_emotion_core__WEBPACK_IMPORTED_MODULE_9__["jsx"])("div", Object(_babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_1__["default"])({
     css: getStyles('menuList', props),
     className: cx({
       'menu-list': true,
       'menu-list--is-multi': isMulti
     }, className),
     ref: innerRef
-  }, children);
+  }, innerProps), children);
 }; // ==============================
 // Menu Notices
 // ==============================
@@ -92090,15 +94202,15 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_14___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_14__);
 /* harmony import */ var _babel_runtime_helpers_typeof__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! @babel/runtime/helpers/typeof */ "./node_modules/@babel/runtime/helpers/typeof.js");
 /* harmony import */ var _babel_runtime_helpers_typeof__WEBPACK_IMPORTED_MODULE_15___default = /*#__PURE__*/__webpack_require__.n(_babel_runtime_helpers_typeof__WEBPACK_IMPORTED_MODULE_15__);
-/* harmony import */ var _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./index-4b37608a.browser.esm.js */ "./node_modules/react-select/dist/index-4b37608a.browser.esm.js");
-/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "components", function() { return _index_4b37608a_browser_esm_js__WEBPACK_IMPORTED_MODULE_16__["F"]; });
+/* harmony import */ var _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./index-75b02bac.browser.esm.js */ "./node_modules/react-select/dist/index-75b02bac.browser.esm.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "components", function() { return _index_75b02bac_browser_esm_js__WEBPACK_IMPORTED_MODULE_16__["F"]; });
 
-/* harmony import */ var _Select_5d18b8d9_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./Select-5d18b8d9.browser.esm.js */ "./node_modules/react-select/dist/Select-5d18b8d9.browser.esm.js");
-/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "createFilter", function() { return _Select_5d18b8d9_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__["c"]; });
+/* harmony import */ var _Select_e1cf49ae_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./Select-e1cf49ae.browser.esm.js */ "./node_modules/react-select/dist/Select-e1cf49ae.browser.esm.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "createFilter", function() { return _Select_e1cf49ae_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__["c"]; });
 
-/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "defaultTheme", function() { return _Select_5d18b8d9_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__["a"]; });
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "defaultTheme", function() { return _Select_e1cf49ae_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__["a"]; });
 
-/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "mergeStyles", function() { return _Select_5d18b8d9_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__["m"]; });
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "mergeStyles", function() { return _Select_e1cf49ae_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__["m"]; });
 
 /* harmony import */ var _emotion_css__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! @emotion/css */ "./node_modules/@emotion/css/dist/css.browser.esm.js");
 /* harmony import */ var _babel_runtime_helpers_taggedTemplateLiteral__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! @babel/runtime/helpers/taggedTemplateLiteral */ "./node_modules/@babel/runtime/helpers/taggedTemplateLiteral.js");
@@ -92171,7 +94283,7 @@ var NonceProvider = /*#__PURE__*/function (_Component) {
   return NonceProvider;
 }(react__WEBPACK_IMPORTED_MODULE_11__["Component"]);
 
-var index = Object(_stateManager_2f2b6f5b_browser_esm_js__WEBPACK_IMPORTED_MODULE_21__["m"])(_Select_5d18b8d9_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__["S"]);
+var index = Object(_stateManager_2f2b6f5b_browser_esm_js__WEBPACK_IMPORTED_MODULE_21__["m"])(_Select_e1cf49ae_browser_esm_js__WEBPACK_IMPORTED_MODULE_17__["S"]);
 
 /* harmony default export */ __webpack_exports__["default"] = (index);
 
@@ -96878,6 +98990,1986 @@ if (false) {} else {
   module.exports = __webpack_require__(/*! ./dist/react-table.development.js */ "./node_modules/react-table/dist/react-table.development.js")
 }
 
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/CSSTransition.js":
+/*!******************************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/CSSTransition.js ***!
+  \******************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/extends */ "./node_modules/@babel/runtime/helpers/esm/extends.js");
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutPropertiesLoose__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutPropertiesLoose */ "./node_modules/@babel/runtime/helpers/esm/objectWithoutPropertiesLoose.js");
+/* harmony import */ var _babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @babel/runtime/helpers/esm/inheritsLoose */ "./node_modules/@babel/runtime/helpers/esm/inheritsLoose.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! prop-types */ "./node_modules/prop-types/index.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(prop_types__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var dom_helpers_addClass__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! dom-helpers/addClass */ "./node_modules/dom-helpers/esm/addClass.js");
+/* harmony import */ var dom_helpers_removeClass__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! dom-helpers/removeClass */ "./node_modules/dom-helpers/esm/removeClass.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_6___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_6__);
+/* harmony import */ var _Transition__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./Transition */ "./node_modules/react-transition-group/esm/Transition.js");
+/* harmony import */ var _utils_PropTypes__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./utils/PropTypes */ "./node_modules/react-transition-group/esm/utils/PropTypes.js");
+
+
+
+
+
+
+
+
+
+
+var _addClass = function addClass(node, classes) {
+  return node && classes && classes.split(' ').forEach(function (c) {
+    return Object(dom_helpers_addClass__WEBPACK_IMPORTED_MODULE_4__["default"])(node, c);
+  });
+};
+
+var removeClass = function removeClass(node, classes) {
+  return node && classes && classes.split(' ').forEach(function (c) {
+    return Object(dom_helpers_removeClass__WEBPACK_IMPORTED_MODULE_5__["default"])(node, c);
+  });
+};
+/**
+ * A transition component inspired by the excellent
+ * [ng-animate](https://docs.angularjs.org/api/ngAnimate) library, you should
+ * use it if you're using CSS transitions or animations. It's built upon the
+ * [`Transition`](https://reactcommunity.org/react-transition-group/transition)
+ * component, so it inherits all of its props.
+ *
+ * `CSSTransition` applies a pair of class names during the `appear`, `enter`,
+ * and `exit` states of the transition. The first class is applied and then a
+ * second `*-active` class in order to activate the CSS transition. After the
+ * transition, matching `*-done` class names are applied to persist the
+ * transition state.
+ *
+ * ```jsx
+ * function App() {
+ *   const [inProp, setInProp] = useState(false);
+ *   return (
+ *     <div>
+ *       <CSSTransition in={inProp} timeout={200} classNames="my-node">
+ *         <div>
+ *           {"I'll receive my-node-* classes"}
+ *         </div>
+ *       </CSSTransition>
+ *       <button type="button" onClick={() => setInProp(true)}>
+ *         Click to Enter
+ *       </button>
+ *     </div>
+ *   );
+ * }
+ * ```
+ *
+ * When the `in` prop is set to `true`, the child component will first receive
+ * the class `example-enter`, then the `example-enter-active` will be added in
+ * the next tick. `CSSTransition` [forces a
+ * reflow](https://github.com/reactjs/react-transition-group/blob/5007303e729a74be66a21c3e2205e4916821524b/src/CSSTransition.js#L208-L215)
+ * between before adding the `example-enter-active`. This is an important trick
+ * because it allows us to transition between `example-enter` and
+ * `example-enter-active` even though they were added immediately one after
+ * another. Most notably, this is what makes it possible for us to animate
+ * _appearance_.
+ *
+ * ```css
+ * .my-node-enter {
+ *   opacity: 0;
+ * }
+ * .my-node-enter-active {
+ *   opacity: 1;
+ *   transition: opacity 200ms;
+ * }
+ * .my-node-exit {
+ *   opacity: 1;
+ * }
+ * .my-node-exit-active {
+ *   opacity: 0;
+ *   transition: opacity 200ms;
+ * }
+ * ```
+ *
+ * `*-active` classes represent which styles you want to animate **to**, so it's
+ * important to add `transition` declaration only to them, otherwise transitions
+ * might not behave as intended! This might not be obvious when the transitions
+ * are symmetrical, i.e. when `*-enter-active` is the same as `*-exit`, like in
+ * the example above (minus `transition`), but it becomes apparent in more
+ * complex transitions.
+ *
+ * **Note**: If you're using the
+ * [`appear`](http://reactcommunity.org/react-transition-group/transition#Transition-prop-appear)
+ * prop, make sure to define styles for `.appear-*` classes as well.
+ */
+
+
+var CSSTransition = /*#__PURE__*/function (_React$Component) {
+  Object(_babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_2__["default"])(CSSTransition, _React$Component);
+
+  function CSSTransition() {
+    var _this;
+
+    for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
+      args[_key] = arguments[_key];
+    }
+
+    _this = _React$Component.call.apply(_React$Component, [this].concat(args)) || this;
+    _this.appliedClasses = {
+      appear: {},
+      enter: {},
+      exit: {}
+    };
+
+    _this.onEnter = function (maybeNode, maybeAppearing) {
+      var _this$resolveArgument = _this.resolveArguments(maybeNode, maybeAppearing),
+          node = _this$resolveArgument[0],
+          appearing = _this$resolveArgument[1];
+
+      _this.removeClasses(node, 'exit');
+
+      _this.addClass(node, appearing ? 'appear' : 'enter', 'base');
+
+      if (_this.props.onEnter) {
+        _this.props.onEnter(maybeNode, maybeAppearing);
+      }
+    };
+
+    _this.onEntering = function (maybeNode, maybeAppearing) {
+      var _this$resolveArgument2 = _this.resolveArguments(maybeNode, maybeAppearing),
+          node = _this$resolveArgument2[0],
+          appearing = _this$resolveArgument2[1];
+
+      var type = appearing ? 'appear' : 'enter';
+
+      _this.addClass(node, type, 'active');
+
+      if (_this.props.onEntering) {
+        _this.props.onEntering(maybeNode, maybeAppearing);
+      }
+    };
+
+    _this.onEntered = function (maybeNode, maybeAppearing) {
+      var _this$resolveArgument3 = _this.resolveArguments(maybeNode, maybeAppearing),
+          node = _this$resolveArgument3[0],
+          appearing = _this$resolveArgument3[1];
+
+      var type = appearing ? 'appear' : 'enter';
+
+      _this.removeClasses(node, type);
+
+      _this.addClass(node, type, 'done');
+
+      if (_this.props.onEntered) {
+        _this.props.onEntered(maybeNode, maybeAppearing);
+      }
+    };
+
+    _this.onExit = function (maybeNode) {
+      var _this$resolveArgument4 = _this.resolveArguments(maybeNode),
+          node = _this$resolveArgument4[0];
+
+      _this.removeClasses(node, 'appear');
+
+      _this.removeClasses(node, 'enter');
+
+      _this.addClass(node, 'exit', 'base');
+
+      if (_this.props.onExit) {
+        _this.props.onExit(maybeNode);
+      }
+    };
+
+    _this.onExiting = function (maybeNode) {
+      var _this$resolveArgument5 = _this.resolveArguments(maybeNode),
+          node = _this$resolveArgument5[0];
+
+      _this.addClass(node, 'exit', 'active');
+
+      if (_this.props.onExiting) {
+        _this.props.onExiting(maybeNode);
+      }
+    };
+
+    _this.onExited = function (maybeNode) {
+      var _this$resolveArgument6 = _this.resolveArguments(maybeNode),
+          node = _this$resolveArgument6[0];
+
+      _this.removeClasses(node, 'exit');
+
+      _this.addClass(node, 'exit', 'done');
+
+      if (_this.props.onExited) {
+        _this.props.onExited(maybeNode);
+      }
+    };
+
+    _this.resolveArguments = function (maybeNode, maybeAppearing) {
+      return _this.props.nodeRef ? [_this.props.nodeRef.current, maybeNode] // here `maybeNode` is actually `appearing`
+      : [maybeNode, maybeAppearing];
+    };
+
+    _this.getClassNames = function (type) {
+      var classNames = _this.props.classNames;
+      var isStringClassNames = typeof classNames === 'string';
+      var prefix = isStringClassNames && classNames ? classNames + "-" : '';
+      var baseClassName = isStringClassNames ? "" + prefix + type : classNames[type];
+      var activeClassName = isStringClassNames ? baseClassName + "-active" : classNames[type + "Active"];
+      var doneClassName = isStringClassNames ? baseClassName + "-done" : classNames[type + "Done"];
+      return {
+        baseClassName: baseClassName,
+        activeClassName: activeClassName,
+        doneClassName: doneClassName
+      };
+    };
+
+    return _this;
+  }
+
+  var _proto = CSSTransition.prototype;
+
+  _proto.addClass = function addClass(node, type, phase) {
+    var className = this.getClassNames(type)[phase + "ClassName"];
+
+    var _this$getClassNames = this.getClassNames('enter'),
+        doneClassName = _this$getClassNames.doneClassName;
+
+    if (type === 'appear' && phase === 'done' && doneClassName) {
+      className += " " + doneClassName;
+    } // This is for to force a repaint,
+    // which is necessary in order to transition styles when adding a class name.
+
+
+    if (phase === 'active') {
+      /* eslint-disable no-unused-expressions */
+      node && node.scrollTop;
+    }
+
+    if (className) {
+      this.appliedClasses[type][phase] = className;
+
+      _addClass(node, className);
+    }
+  };
+
+  _proto.removeClasses = function removeClasses(node, type) {
+    var _this$appliedClasses$ = this.appliedClasses[type],
+        baseClassName = _this$appliedClasses$.base,
+        activeClassName = _this$appliedClasses$.active,
+        doneClassName = _this$appliedClasses$.done;
+    this.appliedClasses[type] = {};
+
+    if (baseClassName) {
+      removeClass(node, baseClassName);
+    }
+
+    if (activeClassName) {
+      removeClass(node, activeClassName);
+    }
+
+    if (doneClassName) {
+      removeClass(node, doneClassName);
+    }
+  };
+
+  _proto.render = function render() {
+    var _this$props = this.props,
+        _ = _this$props.classNames,
+        props = Object(_babel_runtime_helpers_esm_objectWithoutPropertiesLoose__WEBPACK_IMPORTED_MODULE_1__["default"])(_this$props, ["classNames"]);
+
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_6___default.a.createElement(_Transition__WEBPACK_IMPORTED_MODULE_7__["default"], Object(_babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_0__["default"])({}, props, {
+      onEnter: this.onEnter,
+      onEntered: this.onEntered,
+      onEntering: this.onEntering,
+      onExit: this.onExit,
+      onExiting: this.onExiting,
+      onExited: this.onExited
+    }));
+  };
+
+  return CSSTransition;
+}(react__WEBPACK_IMPORTED_MODULE_6___default.a.Component);
+
+CSSTransition.defaultProps = {
+  classNames: ''
+};
+CSSTransition.propTypes =  true ? Object(_babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_0__["default"])({}, _Transition__WEBPACK_IMPORTED_MODULE_7__["default"].propTypes, {
+  /**
+   * The animation classNames applied to the component as it appears, enters,
+   * exits or has finished the transition. A single name can be provided, which
+   * will be suffixed for each stage, e.g. `classNames="fade"` applies:
+   *
+   * - `fade-appear`, `fade-appear-active`, `fade-appear-done`
+   * - `fade-enter`, `fade-enter-active`, `fade-enter-done`
+   * - `fade-exit`, `fade-exit-active`, `fade-exit-done`
+   *
+   * A few details to note about how these classes are applied:
+   *
+   * 1. They are _joined_ with the ones that are already defined on the child
+   *    component, so if you want to add some base styles, you can use
+   *    `className` without worrying that it will be overridden.
+   *
+   * 2. If the transition component mounts with `in={false}`, no classes are
+   *    applied yet. You might be expecting `*-exit-done`, but if you think
+   *    about it, a component cannot finish exiting if it hasn't entered yet.
+   *
+   * 2. `fade-appear-done` and `fade-enter-done` will _both_ be applied. This
+   *    allows you to define different behavior for when appearing is done and
+   *    when regular entering is done, using selectors like
+   *    `.fade-enter-done:not(.fade-appear-done)`. For example, you could apply
+   *    an epic entrance animation when element first appears in the DOM using
+   *    [Animate.css](https://daneden.github.io/animate.css/). Otherwise you can
+   *    simply use `fade-enter-done` for defining both cases.
+   *
+   * Each individual classNames can also be specified independently like:
+   *
+   * ```js
+   * classNames={{
+   *  appear: 'my-appear',
+   *  appearActive: 'my-active-appear',
+   *  appearDone: 'my-done-appear',
+   *  enter: 'my-enter',
+   *  enterActive: 'my-active-enter',
+   *  enterDone: 'my-done-enter',
+   *  exit: 'my-exit',
+   *  exitActive: 'my-active-exit',
+   *  exitDone: 'my-done-exit',
+   * }}
+   * ```
+   *
+   * If you want to set these classes using CSS Modules:
+   *
+   * ```js
+   * import styles from './styles.css';
+   * ```
+   *
+   * you might want to use camelCase in your CSS file, that way could simply
+   * spread them instead of listing them one by one:
+   *
+   * ```js
+   * classNames={{ ...styles }}
+   * ```
+   *
+   * @type {string | {
+   *  appear?: string,
+   *  appearActive?: string,
+   *  appearDone?: string,
+   *  enter?: string,
+   *  enterActive?: string,
+   *  enterDone?: string,
+   *  exit?: string,
+   *  exitActive?: string,
+   *  exitDone?: string,
+   * }}
+   */
+  classNames: _utils_PropTypes__WEBPACK_IMPORTED_MODULE_8__["classNamesShape"],
+
+  /**
+   * A `<Transition>` callback fired immediately after the 'enter' or 'appear' class is
+   * applied.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * @type Function(node: HtmlElement, isAppearing: bool)
+   */
+  onEnter: prop_types__WEBPACK_IMPORTED_MODULE_3___default.a.func,
+
+  /**
+   * A `<Transition>` callback fired immediately after the 'enter-active' or
+   * 'appear-active' class is applied.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * @type Function(node: HtmlElement, isAppearing: bool)
+   */
+  onEntering: prop_types__WEBPACK_IMPORTED_MODULE_3___default.a.func,
+
+  /**
+   * A `<Transition>` callback fired immediately after the 'enter' or
+   * 'appear' classes are **removed** and the `done` class is added to the DOM node.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * @type Function(node: HtmlElement, isAppearing: bool)
+   */
+  onEntered: prop_types__WEBPACK_IMPORTED_MODULE_3___default.a.func,
+
+  /**
+   * A `<Transition>` callback fired immediately after the 'exit' class is
+   * applied.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed
+   *
+   * @type Function(node: HtmlElement)
+   */
+  onExit: prop_types__WEBPACK_IMPORTED_MODULE_3___default.a.func,
+
+  /**
+   * A `<Transition>` callback fired immediately after the 'exit-active' is applied.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed
+   *
+   * @type Function(node: HtmlElement)
+   */
+  onExiting: prop_types__WEBPACK_IMPORTED_MODULE_3___default.a.func,
+
+  /**
+   * A `<Transition>` callback fired immediately after the 'exit' classes
+   * are **removed** and the `exit-done` class is added to the DOM node.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed
+   *
+   * @type Function(node: HtmlElement)
+   */
+  onExited: prop_types__WEBPACK_IMPORTED_MODULE_3___default.a.func
+}) : undefined;
+/* harmony default export */ __webpack_exports__["default"] = (CSSTransition);
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/ReplaceTransition.js":
+/*!**********************************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/ReplaceTransition.js ***!
+  \**********************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutPropertiesLoose__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutPropertiesLoose */ "./node_modules/@babel/runtime/helpers/esm/objectWithoutPropertiesLoose.js");
+/* harmony import */ var _babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/inheritsLoose */ "./node_modules/@babel/runtime/helpers/esm/inheritsLoose.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! prop-types */ "./node_modules/prop-types/index.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(prop_types__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react-dom */ "./node_modules/react-dom/index.js");
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_4__);
+/* harmony import */ var _TransitionGroup__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./TransitionGroup */ "./node_modules/react-transition-group/esm/TransitionGroup.js");
+
+
+
+
+
+
+/**
+ * The `<ReplaceTransition>` component is a specialized `Transition` component
+ * that animates between two children.
+ *
+ * ```jsx
+ * <ReplaceTransition in>
+ *   <Fade><div>I appear first</div></Fade>
+ *   <Fade><div>I replace the above</div></Fade>
+ * </ReplaceTransition>
+ * ```
+ */
+
+var ReplaceTransition = /*#__PURE__*/function (_React$Component) {
+  Object(_babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_1__["default"])(ReplaceTransition, _React$Component);
+
+  function ReplaceTransition() {
+    var _this;
+
+    for (var _len = arguments.length, _args = new Array(_len), _key = 0; _key < _len; _key++) {
+      _args[_key] = arguments[_key];
+    }
+
+    _this = _React$Component.call.apply(_React$Component, [this].concat(_args)) || this;
+
+    _this.handleEnter = function () {
+      for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) {
+        args[_key2] = arguments[_key2];
+      }
+
+      return _this.handleLifecycle('onEnter', 0, args);
+    };
+
+    _this.handleEntering = function () {
+      for (var _len3 = arguments.length, args = new Array(_len3), _key3 = 0; _key3 < _len3; _key3++) {
+        args[_key3] = arguments[_key3];
+      }
+
+      return _this.handleLifecycle('onEntering', 0, args);
+    };
+
+    _this.handleEntered = function () {
+      for (var _len4 = arguments.length, args = new Array(_len4), _key4 = 0; _key4 < _len4; _key4++) {
+        args[_key4] = arguments[_key4];
+      }
+
+      return _this.handleLifecycle('onEntered', 0, args);
+    };
+
+    _this.handleExit = function () {
+      for (var _len5 = arguments.length, args = new Array(_len5), _key5 = 0; _key5 < _len5; _key5++) {
+        args[_key5] = arguments[_key5];
+      }
+
+      return _this.handleLifecycle('onExit', 1, args);
+    };
+
+    _this.handleExiting = function () {
+      for (var _len6 = arguments.length, args = new Array(_len6), _key6 = 0; _key6 < _len6; _key6++) {
+        args[_key6] = arguments[_key6];
+      }
+
+      return _this.handleLifecycle('onExiting', 1, args);
+    };
+
+    _this.handleExited = function () {
+      for (var _len7 = arguments.length, args = new Array(_len7), _key7 = 0; _key7 < _len7; _key7++) {
+        args[_key7] = arguments[_key7];
+      }
+
+      return _this.handleLifecycle('onExited', 1, args);
+    };
+
+    return _this;
+  }
+
+  var _proto = ReplaceTransition.prototype;
+
+  _proto.handleLifecycle = function handleLifecycle(handler, idx, originalArgs) {
+    var _child$props;
+
+    var children = this.props.children;
+    var child = react__WEBPACK_IMPORTED_MODULE_3___default.a.Children.toArray(children)[idx];
+    if (child.props[handler]) (_child$props = child.props)[handler].apply(_child$props, originalArgs);
+
+    if (this.props[handler]) {
+      var maybeNode = child.props.nodeRef ? undefined : react_dom__WEBPACK_IMPORTED_MODULE_4___default.a.findDOMNode(this);
+      this.props[handler](maybeNode);
+    }
+  };
+
+  _proto.render = function render() {
+    var _this$props = this.props,
+        children = _this$props.children,
+        inProp = _this$props.in,
+        props = Object(_babel_runtime_helpers_esm_objectWithoutPropertiesLoose__WEBPACK_IMPORTED_MODULE_0__["default"])(_this$props, ["children", "in"]);
+
+    var _React$Children$toArr = react__WEBPACK_IMPORTED_MODULE_3___default.a.Children.toArray(children),
+        first = _React$Children$toArr[0],
+        second = _React$Children$toArr[1];
+
+    delete props.onEnter;
+    delete props.onEntering;
+    delete props.onEntered;
+    delete props.onExit;
+    delete props.onExiting;
+    delete props.onExited;
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_TransitionGroup__WEBPACK_IMPORTED_MODULE_5__["default"], props, inProp ? react__WEBPACK_IMPORTED_MODULE_3___default.a.cloneElement(first, {
+      key: 'first',
+      onEnter: this.handleEnter,
+      onEntering: this.handleEntering,
+      onEntered: this.handleEntered
+    }) : react__WEBPACK_IMPORTED_MODULE_3___default.a.cloneElement(second, {
+      key: 'second',
+      onEnter: this.handleExit,
+      onEntering: this.handleExiting,
+      onEntered: this.handleExited
+    }));
+  };
+
+  return ReplaceTransition;
+}(react__WEBPACK_IMPORTED_MODULE_3___default.a.Component);
+
+ReplaceTransition.propTypes =  true ? {
+  in: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool.isRequired,
+  children: function children(props, propName) {
+    if (react__WEBPACK_IMPORTED_MODULE_3___default.a.Children.count(props[propName]) !== 2) return new Error("\"" + propName + "\" must be exactly two transition components.");
+    return null;
+  }
+} : undefined;
+/* harmony default export */ __webpack_exports__["default"] = (ReplaceTransition);
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/SwitchTransition.js":
+/*!*********************************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/SwitchTransition.js ***!
+  \*********************************************************************/
+/*! exports provided: modes, default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "modes", function() { return modes; });
+/* harmony import */ var _babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/inheritsLoose */ "./node_modules/@babel/runtime/helpers/esm/inheritsLoose.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! prop-types */ "./node_modules/prop-types/index.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(prop_types__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _Transition__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./Transition */ "./node_modules/react-transition-group/esm/Transition.js");
+/* harmony import */ var _TransitionGroupContext__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./TransitionGroupContext */ "./node_modules/react-transition-group/esm/TransitionGroupContext.js");
+
+
+var _leaveRenders, _enterRenders;
+
+
+
+
+
+
+function areChildrenDifferent(oldChildren, newChildren) {
+  if (oldChildren === newChildren) return false;
+
+  if (react__WEBPACK_IMPORTED_MODULE_1___default.a.isValidElement(oldChildren) && react__WEBPACK_IMPORTED_MODULE_1___default.a.isValidElement(newChildren) && oldChildren.key != null && oldChildren.key === newChildren.key) {
+    return false;
+  }
+
+  return true;
+}
+/**
+ * Enum of modes for SwitchTransition component
+ * @enum { string }
+ */
+
+
+var modes = {
+  out: 'out-in',
+  in: 'in-out'
+};
+
+var callHook = function callHook(element, name, cb) {
+  return function () {
+    var _element$props;
+
+    element.props[name] && (_element$props = element.props)[name].apply(_element$props, arguments);
+    cb();
+  };
+};
+
+var leaveRenders = (_leaveRenders = {}, _leaveRenders[modes.out] = function (_ref) {
+  var current = _ref.current,
+      changeState = _ref.changeState;
+  return react__WEBPACK_IMPORTED_MODULE_1___default.a.cloneElement(current, {
+    in: false,
+    onExited: callHook(current, 'onExited', function () {
+      changeState(_Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERING"], null);
+    })
+  });
+}, _leaveRenders[modes.in] = function (_ref2) {
+  var current = _ref2.current,
+      changeState = _ref2.changeState,
+      children = _ref2.children;
+  return [current, react__WEBPACK_IMPORTED_MODULE_1___default.a.cloneElement(children, {
+    in: true,
+    onEntered: callHook(children, 'onEntered', function () {
+      changeState(_Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERING"]);
+    })
+  })];
+}, _leaveRenders);
+var enterRenders = (_enterRenders = {}, _enterRenders[modes.out] = function (_ref3) {
+  var children = _ref3.children,
+      changeState = _ref3.changeState;
+  return react__WEBPACK_IMPORTED_MODULE_1___default.a.cloneElement(children, {
+    in: true,
+    onEntered: callHook(children, 'onEntered', function () {
+      changeState(_Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERED"], react__WEBPACK_IMPORTED_MODULE_1___default.a.cloneElement(children, {
+        in: true
+      }));
+    })
+  });
+}, _enterRenders[modes.in] = function (_ref4) {
+  var current = _ref4.current,
+      children = _ref4.children,
+      changeState = _ref4.changeState;
+  return [react__WEBPACK_IMPORTED_MODULE_1___default.a.cloneElement(current, {
+    in: false,
+    onExited: callHook(current, 'onExited', function () {
+      changeState(_Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERED"], react__WEBPACK_IMPORTED_MODULE_1___default.a.cloneElement(children, {
+        in: true
+      }));
+    })
+  }), react__WEBPACK_IMPORTED_MODULE_1___default.a.cloneElement(children, {
+    in: true
+  })];
+}, _enterRenders);
+/**
+ * A transition component inspired by the [vue transition modes](https://vuejs.org/v2/guide/transitions.html#Transition-Modes).
+ * You can use it when you want to control the render between state transitions.
+ * Based on the selected mode and the child's key which is the `Transition` or `CSSTransition` component, the `SwitchTransition` makes a consistent transition between them.
+ *
+ * If the `out-in` mode is selected, the `SwitchTransition` waits until the old child leaves and then inserts a new child.
+ * If the `in-out` mode is selected, the `SwitchTransition` inserts a new child first, waits for the new child to enter and then removes the old child.
+ *
+ * **Note**: If you want the animation to happen simultaneously
+ * (that is, to have the old child removed and a new child inserted **at the same time**),
+ * you should use
+ * [`TransitionGroup`](https://reactcommunity.org/react-transition-group/transition-group)
+ * instead.
+ *
+ * ```jsx
+ * function App() {
+ *  const [state, setState] = useState(false);
+ *  return (
+ *    <SwitchTransition>
+ *      <CSSTransition
+ *        key={state ? "Goodbye, world!" : "Hello, world!"}
+ *        addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
+ *        classNames='fade'
+ *      >
+ *        <button onClick={() => setState(state => !state)}>
+ *          {state ? "Goodbye, world!" : "Hello, world!"}
+ *        </button>
+ *      </CSSTransition>
+ *    </SwitchTransition>
+ *  );
+ * }
+ * ```
+ *
+ * ```css
+ * .fade-enter{
+ *    opacity: 0;
+ * }
+ * .fade-exit{
+ *    opacity: 1;
+ * }
+ * .fade-enter-active{
+ *    opacity: 1;
+ * }
+ * .fade-exit-active{
+ *    opacity: 0;
+ * }
+ * .fade-enter-active,
+ * .fade-exit-active{
+ *    transition: opacity 500ms;
+ * }
+ * ```
+ */
+
+var SwitchTransition = /*#__PURE__*/function (_React$Component) {
+  Object(_babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_0__["default"])(SwitchTransition, _React$Component);
+
+  function SwitchTransition() {
+    var _this;
+
+    for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
+      args[_key] = arguments[_key];
+    }
+
+    _this = _React$Component.call.apply(_React$Component, [this].concat(args)) || this;
+    _this.state = {
+      status: _Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERED"],
+      current: null
+    };
+    _this.appeared = false;
+
+    _this.changeState = function (status, current) {
+      if (current === void 0) {
+        current = _this.state.current;
+      }
+
+      _this.setState({
+        status: status,
+        current: current
+      });
+    };
+
+    return _this;
+  }
+
+  var _proto = SwitchTransition.prototype;
+
+  _proto.componentDidMount = function componentDidMount() {
+    this.appeared = true;
+  };
+
+  SwitchTransition.getDerivedStateFromProps = function getDerivedStateFromProps(props, state) {
+    if (props.children == null) {
+      return {
+        current: null
+      };
+    }
+
+    if (state.status === _Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERING"] && props.mode === modes.in) {
+      return {
+        status: _Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERING"]
+      };
+    }
+
+    if (state.current && areChildrenDifferent(state.current, props.children)) {
+      return {
+        status: _Transition__WEBPACK_IMPORTED_MODULE_3__["EXITING"]
+      };
+    }
+
+    return {
+      current: react__WEBPACK_IMPORTED_MODULE_1___default.a.cloneElement(props.children, {
+        in: true
+      })
+    };
+  };
+
+  _proto.render = function render() {
+    var _this$props = this.props,
+        children = _this$props.children,
+        mode = _this$props.mode,
+        _this$state = this.state,
+        status = _this$state.status,
+        current = _this$state.current;
+    var data = {
+      children: children,
+      current: current,
+      changeState: this.changeState,
+      status: status
+    };
+    var component;
+
+    switch (status) {
+      case _Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERING"]:
+        component = enterRenders[mode](data);
+        break;
+
+      case _Transition__WEBPACK_IMPORTED_MODULE_3__["EXITING"]:
+        component = leaveRenders[mode](data);
+        break;
+
+      case _Transition__WEBPACK_IMPORTED_MODULE_3__["ENTERED"]:
+        component = current;
+    }
+
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(_TransitionGroupContext__WEBPACK_IMPORTED_MODULE_4__["default"].Provider, {
+      value: {
+        isMounting: !this.appeared
+      }
+    }, component);
+  };
+
+  return SwitchTransition;
+}(react__WEBPACK_IMPORTED_MODULE_1___default.a.Component);
+
+SwitchTransition.propTypes =  true ? {
+  /**
+   * Transition modes.
+   * `out-in`: Current element transitions out first, then when complete, the new element transitions in.
+   * `in-out`: New element transitions in first, then when complete, the current element transitions out.
+   *
+   * @type {'out-in'|'in-out'}
+   */
+  mode: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.oneOf([modes.in, modes.out]),
+
+  /**
+   * Any `Transition` or `CSSTransition` component.
+   */
+  children: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.oneOfType([prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.element.isRequired])
+} : undefined;
+SwitchTransition.defaultProps = {
+  mode: modes.out
+};
+/* harmony default export */ __webpack_exports__["default"] = (SwitchTransition);
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/Transition.js":
+/*!***************************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/Transition.js ***!
+  \***************************************************************/
+/*! exports provided: UNMOUNTED, EXITED, ENTERING, ENTERED, EXITING, default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "UNMOUNTED", function() { return UNMOUNTED; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "EXITED", function() { return EXITED; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "ENTERING", function() { return ENTERING; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "ENTERED", function() { return ENTERED; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "EXITING", function() { return EXITING; });
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutPropertiesLoose__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutPropertiesLoose */ "./node_modules/@babel/runtime/helpers/esm/objectWithoutPropertiesLoose.js");
+/* harmony import */ var _babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/inheritsLoose */ "./node_modules/@babel/runtime/helpers/esm/inheritsLoose.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! prop-types */ "./node_modules/prop-types/index.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(prop_types__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react-dom */ "./node_modules/react-dom/index.js");
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_4__);
+/* harmony import */ var _config__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./config */ "./node_modules/react-transition-group/esm/config.js");
+/* harmony import */ var _utils_PropTypes__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./utils/PropTypes */ "./node_modules/react-transition-group/esm/utils/PropTypes.js");
+/* harmony import */ var _TransitionGroupContext__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./TransitionGroupContext */ "./node_modules/react-transition-group/esm/TransitionGroupContext.js");
+
+
+
+
+
+
+
+
+var UNMOUNTED = 'unmounted';
+var EXITED = 'exited';
+var ENTERING = 'entering';
+var ENTERED = 'entered';
+var EXITING = 'exiting';
+/**
+ * The Transition component lets you describe a transition from one component
+ * state to another _over time_ with a simple declarative API. Most commonly
+ * it's used to animate the mounting and unmounting of a component, but can also
+ * be used to describe in-place transition states as well.
+ *
+ * ---
+ *
+ * **Note**: `Transition` is a platform-agnostic base component. If you're using
+ * transitions in CSS, you'll probably want to use
+ * [`CSSTransition`](https://reactcommunity.org/react-transition-group/css-transition)
+ * instead. It inherits all the features of `Transition`, but contains
+ * additional features necessary to play nice with CSS transitions (hence the
+ * name of the component).
+ *
+ * ---
+ *
+ * By default the `Transition` component does not alter the behavior of the
+ * component it renders, it only tracks "enter" and "exit" states for the
+ * components. It's up to you to give meaning and effect to those states. For
+ * example we can add styles to a component when it enters or exits:
+ *
+ * ```jsx
+ * import { Transition } from 'react-transition-group';
+ *
+ * const duration = 300;
+ *
+ * const defaultStyle = {
+ *   transition: `opacity ${duration}ms ease-in-out`,
+ *   opacity: 0,
+ * }
+ *
+ * const transitionStyles = {
+ *   entering: { opacity: 1 },
+ *   entered:  { opacity: 1 },
+ *   exiting:  { opacity: 0 },
+ *   exited:  { opacity: 0 },
+ * };
+ *
+ * const Fade = ({ in: inProp }) => (
+ *   <Transition in={inProp} timeout={duration}>
+ *     {state => (
+ *       <div style={{
+ *         ...defaultStyle,
+ *         ...transitionStyles[state]
+ *       }}>
+ *         I'm a fade Transition!
+ *       </div>
+ *     )}
+ *   </Transition>
+ * );
+ * ```
+ *
+ * There are 4 main states a Transition can be in:
+ *  - `'entering'`
+ *  - `'entered'`
+ *  - `'exiting'`
+ *  - `'exited'`
+ *
+ * Transition state is toggled via the `in` prop. When `true` the component
+ * begins the "Enter" stage. During this stage, the component will shift from
+ * its current transition state, to `'entering'` for the duration of the
+ * transition and then to the `'entered'` stage once it's complete. Let's take
+ * the following example (we'll use the
+ * [useState](https://reactjs.org/docs/hooks-reference.html#usestate) hook):
+ *
+ * ```jsx
+ * function App() {
+ *   const [inProp, setInProp] = useState(false);
+ *   return (
+ *     <div>
+ *       <Transition in={inProp} timeout={500}>
+ *         {state => (
+ *           // ...
+ *         )}
+ *       </Transition>
+ *       <button onClick={() => setInProp(true)}>
+ *         Click to Enter
+ *       </button>
+ *     </div>
+ *   );
+ * }
+ * ```
+ *
+ * When the button is clicked the component will shift to the `'entering'` state
+ * and stay there for 500ms (the value of `timeout`) before it finally switches
+ * to `'entered'`.
+ *
+ * When `in` is `false` the same thing happens except the state moves from
+ * `'exiting'` to `'exited'`.
+ */
+
+var Transition = /*#__PURE__*/function (_React$Component) {
+  Object(_babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_1__["default"])(Transition, _React$Component);
+
+  function Transition(props, context) {
+    var _this;
+
+    _this = _React$Component.call(this, props, context) || this;
+    var parentGroup = context; // In the context of a TransitionGroup all enters are really appears
+
+    var appear = parentGroup && !parentGroup.isMounting ? props.enter : props.appear;
+    var initialStatus;
+    _this.appearStatus = null;
+
+    if (props.in) {
+      if (appear) {
+        initialStatus = EXITED;
+        _this.appearStatus = ENTERING;
+      } else {
+        initialStatus = ENTERED;
+      }
+    } else {
+      if (props.unmountOnExit || props.mountOnEnter) {
+        initialStatus = UNMOUNTED;
+      } else {
+        initialStatus = EXITED;
+      }
+    }
+
+    _this.state = {
+      status: initialStatus
+    };
+    _this.nextCallback = null;
+    return _this;
+  }
+
+  Transition.getDerivedStateFromProps = function getDerivedStateFromProps(_ref, prevState) {
+    var nextIn = _ref.in;
+
+    if (nextIn && prevState.status === UNMOUNTED) {
+      return {
+        status: EXITED
+      };
+    }
+
+    return null;
+  } // getSnapshotBeforeUpdate(prevProps) {
+  //   let nextStatus = null
+  //   if (prevProps !== this.props) {
+  //     const { status } = this.state
+  //     if (this.props.in) {
+  //       if (status !== ENTERING && status !== ENTERED) {
+  //         nextStatus = ENTERING
+  //       }
+  //     } else {
+  //       if (status === ENTERING || status === ENTERED) {
+  //         nextStatus = EXITING
+  //       }
+  //     }
+  //   }
+  //   return { nextStatus }
+  // }
+  ;
+
+  var _proto = Transition.prototype;
+
+  _proto.componentDidMount = function componentDidMount() {
+    this.updateStatus(true, this.appearStatus);
+  };
+
+  _proto.componentDidUpdate = function componentDidUpdate(prevProps) {
+    var nextStatus = null;
+
+    if (prevProps !== this.props) {
+      var status = this.state.status;
+
+      if (this.props.in) {
+        if (status !== ENTERING && status !== ENTERED) {
+          nextStatus = ENTERING;
+        }
+      } else {
+        if (status === ENTERING || status === ENTERED) {
+          nextStatus = EXITING;
+        }
+      }
+    }
+
+    this.updateStatus(false, nextStatus);
+  };
+
+  _proto.componentWillUnmount = function componentWillUnmount() {
+    this.cancelNextCallback();
+  };
+
+  _proto.getTimeouts = function getTimeouts() {
+    var timeout = this.props.timeout;
+    var exit, enter, appear;
+    exit = enter = appear = timeout;
+
+    if (timeout != null && typeof timeout !== 'number') {
+      exit = timeout.exit;
+      enter = timeout.enter; // TODO: remove fallback for next major
+
+      appear = timeout.appear !== undefined ? timeout.appear : enter;
+    }
+
+    return {
+      exit: exit,
+      enter: enter,
+      appear: appear
+    };
+  };
+
+  _proto.updateStatus = function updateStatus(mounting, nextStatus) {
+    if (mounting === void 0) {
+      mounting = false;
+    }
+
+    if (nextStatus !== null) {
+      // nextStatus will always be ENTERING or EXITING.
+      this.cancelNextCallback();
+
+      if (nextStatus === ENTERING) {
+        this.performEnter(mounting);
+      } else {
+        this.performExit();
+      }
+    } else if (this.props.unmountOnExit && this.state.status === EXITED) {
+      this.setState({
+        status: UNMOUNTED
+      });
+    }
+  };
+
+  _proto.performEnter = function performEnter(mounting) {
+    var _this2 = this;
+
+    var enter = this.props.enter;
+    var appearing = this.context ? this.context.isMounting : mounting;
+
+    var _ref2 = this.props.nodeRef ? [appearing] : [react_dom__WEBPACK_IMPORTED_MODULE_4___default.a.findDOMNode(this), appearing],
+        maybeNode = _ref2[0],
+        maybeAppearing = _ref2[1];
+
+    var timeouts = this.getTimeouts();
+    var enterTimeout = appearing ? timeouts.appear : timeouts.enter; // no enter animation skip right to ENTERED
+    // if we are mounting and running this it means appear _must_ be set
+
+    if (!mounting && !enter || _config__WEBPACK_IMPORTED_MODULE_5__["default"].disabled) {
+      this.safeSetState({
+        status: ENTERED
+      }, function () {
+        _this2.props.onEntered(maybeNode);
+      });
+      return;
+    }
+
+    this.props.onEnter(maybeNode, maybeAppearing);
+    this.safeSetState({
+      status: ENTERING
+    }, function () {
+      _this2.props.onEntering(maybeNode, maybeAppearing);
+
+      _this2.onTransitionEnd(enterTimeout, function () {
+        _this2.safeSetState({
+          status: ENTERED
+        }, function () {
+          _this2.props.onEntered(maybeNode, maybeAppearing);
+        });
+      });
+    });
+  };
+
+  _proto.performExit = function performExit() {
+    var _this3 = this;
+
+    var exit = this.props.exit;
+    var timeouts = this.getTimeouts();
+    var maybeNode = this.props.nodeRef ? undefined : react_dom__WEBPACK_IMPORTED_MODULE_4___default.a.findDOMNode(this); // no exit animation skip right to EXITED
+
+    if (!exit || _config__WEBPACK_IMPORTED_MODULE_5__["default"].disabled) {
+      this.safeSetState({
+        status: EXITED
+      }, function () {
+        _this3.props.onExited(maybeNode);
+      });
+      return;
+    }
+
+    this.props.onExit(maybeNode);
+    this.safeSetState({
+      status: EXITING
+    }, function () {
+      _this3.props.onExiting(maybeNode);
+
+      _this3.onTransitionEnd(timeouts.exit, function () {
+        _this3.safeSetState({
+          status: EXITED
+        }, function () {
+          _this3.props.onExited(maybeNode);
+        });
+      });
+    });
+  };
+
+  _proto.cancelNextCallback = function cancelNextCallback() {
+    if (this.nextCallback !== null) {
+      this.nextCallback.cancel();
+      this.nextCallback = null;
+    }
+  };
+
+  _proto.safeSetState = function safeSetState(nextState, callback) {
+    // This shouldn't be necessary, but there are weird race conditions with
+    // setState callbacks and unmounting in testing, so always make sure that
+    // we can cancel any pending setState callbacks after we unmount.
+    callback = this.setNextCallback(callback);
+    this.setState(nextState, callback);
+  };
+
+  _proto.setNextCallback = function setNextCallback(callback) {
+    var _this4 = this;
+
+    var active = true;
+
+    this.nextCallback = function (event) {
+      if (active) {
+        active = false;
+        _this4.nextCallback = null;
+        callback(event);
+      }
+    };
+
+    this.nextCallback.cancel = function () {
+      active = false;
+    };
+
+    return this.nextCallback;
+  };
+
+  _proto.onTransitionEnd = function onTransitionEnd(timeout, handler) {
+    this.setNextCallback(handler);
+    var node = this.props.nodeRef ? this.props.nodeRef.current : react_dom__WEBPACK_IMPORTED_MODULE_4___default.a.findDOMNode(this);
+    var doesNotHaveTimeoutOrListener = timeout == null && !this.props.addEndListener;
+
+    if (!node || doesNotHaveTimeoutOrListener) {
+      setTimeout(this.nextCallback, 0);
+      return;
+    }
+
+    if (this.props.addEndListener) {
+      var _ref3 = this.props.nodeRef ? [this.nextCallback] : [node, this.nextCallback],
+          maybeNode = _ref3[0],
+          maybeNextCallback = _ref3[1];
+
+      this.props.addEndListener(maybeNode, maybeNextCallback);
+    }
+
+    if (timeout != null) {
+      setTimeout(this.nextCallback, timeout);
+    }
+  };
+
+  _proto.render = function render() {
+    var status = this.state.status;
+
+    if (status === UNMOUNTED) {
+      return null;
+    }
+
+    var _this$props = this.props,
+        children = _this$props.children,
+        _in = _this$props.in,
+        _mountOnEnter = _this$props.mountOnEnter,
+        _unmountOnExit = _this$props.unmountOnExit,
+        _appear = _this$props.appear,
+        _enter = _this$props.enter,
+        _exit = _this$props.exit,
+        _timeout = _this$props.timeout,
+        _addEndListener = _this$props.addEndListener,
+        _onEnter = _this$props.onEnter,
+        _onEntering = _this$props.onEntering,
+        _onEntered = _this$props.onEntered,
+        _onExit = _this$props.onExit,
+        _onExiting = _this$props.onExiting,
+        _onExited = _this$props.onExited,
+        _nodeRef = _this$props.nodeRef,
+        childProps = Object(_babel_runtime_helpers_esm_objectWithoutPropertiesLoose__WEBPACK_IMPORTED_MODULE_0__["default"])(_this$props, ["children", "in", "mountOnEnter", "unmountOnExit", "appear", "enter", "exit", "timeout", "addEndListener", "onEnter", "onEntering", "onEntered", "onExit", "onExiting", "onExited", "nodeRef"]);
+
+    return (
+      /*#__PURE__*/
+      // allows for nested Transitions
+      react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_TransitionGroupContext__WEBPACK_IMPORTED_MODULE_7__["default"].Provider, {
+        value: null
+      }, typeof children === 'function' ? children(status, childProps) : react__WEBPACK_IMPORTED_MODULE_3___default.a.cloneElement(react__WEBPACK_IMPORTED_MODULE_3___default.a.Children.only(children), childProps))
+    );
+  };
+
+  return Transition;
+}(react__WEBPACK_IMPORTED_MODULE_3___default.a.Component);
+
+Transition.contextType = _TransitionGroupContext__WEBPACK_IMPORTED_MODULE_7__["default"];
+Transition.propTypes =  true ? {
+  /**
+   * A React reference to DOM element that need to transition:
+   * https://stackoverflow.com/a/51127130/4671932
+   *
+   *   - When `nodeRef` prop is used, `node` is not passed to callback functions
+   *      (e.g. `onEnter`) because user already has direct access to the node.
+   *   - When changing `key` prop of `Transition` in a `TransitionGroup` a new
+   *     `nodeRef` need to be provided to `Transition` with changed `key` prop
+   *     (see
+   *     [test/CSSTransition-test.js](https://github.com/reactjs/react-transition-group/blob/13435f897b3ab71f6e19d724f145596f5910581c/test/CSSTransition-test.js#L362-L437)).
+   */
+  nodeRef: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.shape({
+    current: typeof Element === 'undefined' ? prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.any : prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.instanceOf(Element)
+  }),
+
+  /**
+   * A `function` child can be used instead of a React element. This function is
+   * called with the current transition status (`'entering'`, `'entered'`,
+   * `'exiting'`, `'exited'`), which can be used to apply context
+   * specific props to a component.
+   *
+   * ```jsx
+   * <Transition in={this.state.in} timeout={150}>
+   *   {state => (
+   *     <MyComponent className={`fade fade-${state}`} />
+   *   )}
+   * </Transition>
+   * ```
+   */
+  children: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.oneOfType([prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func.isRequired, prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.element.isRequired]).isRequired,
+
+  /**
+   * Show the component; triggers the enter or exit states
+   */
+  in: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool,
+
+  /**
+   * By default the child component is mounted immediately along with
+   * the parent `Transition` component. If you want to "lazy mount" the component on the
+   * first `in={true}` you can set `mountOnEnter`. After the first enter transition the component will stay
+   * mounted, even on "exited", unless you also specify `unmountOnExit`.
+   */
+  mountOnEnter: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool,
+
+  /**
+   * By default the child component stays mounted after it reaches the `'exited'` state.
+   * Set `unmountOnExit` if you'd prefer to unmount the component after it finishes exiting.
+   */
+  unmountOnExit: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool,
+
+  /**
+   * By default the child component does not perform the enter transition when
+   * it first mounts, regardless of the value of `in`. If you want this
+   * behavior, set both `appear` and `in` to `true`.
+   *
+   * > **Note**: there are no special appear states like `appearing`/`appeared`, this prop
+   * > only adds an additional enter transition. However, in the
+   * > `<CSSTransition>` component that first enter transition does result in
+   * > additional `.appear-*` classes, that way you can choose to style it
+   * > differently.
+   */
+  appear: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool,
+
+  /**
+   * Enable or disable enter transitions.
+   */
+  enter: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool,
+
+  /**
+   * Enable or disable exit transitions.
+   */
+  exit: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool,
+
+  /**
+   * The duration of the transition, in milliseconds.
+   * Required unless `addEndListener` is provided.
+   *
+   * You may specify a single timeout for all transitions:
+   *
+   * ```jsx
+   * timeout={500}
+   * ```
+   *
+   * or individually:
+   *
+   * ```jsx
+   * timeout={{
+   *  appear: 500,
+   *  enter: 300,
+   *  exit: 500,
+   * }}
+   * ```
+   *
+   * - `appear` defaults to the value of `enter`
+   * - `enter` defaults to `0`
+   * - `exit` defaults to `0`
+   *
+   * @type {number | { enter?: number, exit?: number, appear?: number }}
+   */
+  timeout: function timeout(props) {
+    var pt = _utils_PropTypes__WEBPACK_IMPORTED_MODULE_6__["timeoutsShape"];
+    if (!props.addEndListener) pt = pt.isRequired;
+
+    for (var _len = arguments.length, args = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
+      args[_key - 1] = arguments[_key];
+    }
+
+    return pt.apply(void 0, [props].concat(args));
+  },
+
+  /**
+   * Add a custom transition end trigger. Called with the transitioning
+   * DOM node and a `done` callback. Allows for more fine grained transition end
+   * logic. Timeouts are still used as a fallback if provided.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * ```jsx
+   * addEndListener={(node, done) => {
+   *   // use the css transitionend event to mark the finish of a transition
+   *   node.addEventListener('transitionend', done, false);
+   * }}
+   * ```
+   */
+  addEndListener: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
+
+  /**
+   * Callback fired before the "entering" status is applied. An extra parameter
+   * `isAppearing` is supplied to indicate if the enter stage is occurring on the initial mount
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * @type Function(node: HtmlElement, isAppearing: bool) -> void
+   */
+  onEnter: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
+
+  /**
+   * Callback fired after the "entering" status is applied. An extra parameter
+   * `isAppearing` is supplied to indicate if the enter stage is occurring on the initial mount
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * @type Function(node: HtmlElement, isAppearing: bool)
+   */
+  onEntering: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
+
+  /**
+   * Callback fired after the "entered" status is applied. An extra parameter
+   * `isAppearing` is supplied to indicate if the enter stage is occurring on the initial mount
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * @type Function(node: HtmlElement, isAppearing: bool) -> void
+   */
+  onEntered: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
+
+  /**
+   * Callback fired before the "exiting" status is applied.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * @type Function(node: HtmlElement) -> void
+   */
+  onExit: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
+
+  /**
+   * Callback fired after the "exiting" status is applied.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed.
+   *
+   * @type Function(node: HtmlElement) -> void
+   */
+  onExiting: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
+
+  /**
+   * Callback fired after the "exited" status is applied.
+   *
+   * **Note**: when `nodeRef` prop is passed, `node` is not passed
+   *
+   * @type Function(node: HtmlElement) -> void
+   */
+  onExited: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func
+} : undefined; // Name the function so it is clearer in the documentation
+
+function noop() {}
+
+Transition.defaultProps = {
+  in: false,
+  mountOnEnter: false,
+  unmountOnExit: false,
+  appear: false,
+  enter: true,
+  exit: true,
+  onEnter: noop,
+  onEntering: noop,
+  onEntered: noop,
+  onExit: noop,
+  onExiting: noop,
+  onExited: noop
+};
+Transition.UNMOUNTED = UNMOUNTED;
+Transition.EXITED = EXITED;
+Transition.ENTERING = ENTERING;
+Transition.ENTERED = ENTERED;
+Transition.EXITING = EXITING;
+/* harmony default export */ __webpack_exports__["default"] = (Transition);
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/TransitionGroup.js":
+/*!********************************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/TransitionGroup.js ***!
+  \********************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutPropertiesLoose__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutPropertiesLoose */ "./node_modules/@babel/runtime/helpers/esm/objectWithoutPropertiesLoose.js");
+/* harmony import */ var _babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/extends */ "./node_modules/@babel/runtime/helpers/esm/extends.js");
+/* harmony import */ var _babel_runtime_helpers_esm_assertThisInitialized__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @babel/runtime/helpers/esm/assertThisInitialized */ "./node_modules/@babel/runtime/helpers/esm/assertThisInitialized.js");
+/* harmony import */ var _babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @babel/runtime/helpers/esm/inheritsLoose */ "./node_modules/@babel/runtime/helpers/esm/inheritsLoose.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! prop-types */ "./node_modules/prop-types/index.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(prop_types__WEBPACK_IMPORTED_MODULE_4__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_5__);
+/* harmony import */ var _TransitionGroupContext__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./TransitionGroupContext */ "./node_modules/react-transition-group/esm/TransitionGroupContext.js");
+/* harmony import */ var _utils_ChildMapping__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./utils/ChildMapping */ "./node_modules/react-transition-group/esm/utils/ChildMapping.js");
+
+
+
+
+
+
+
+
+
+var values = Object.values || function (obj) {
+  return Object.keys(obj).map(function (k) {
+    return obj[k];
+  });
+};
+
+var defaultProps = {
+  component: 'div',
+  childFactory: function childFactory(child) {
+    return child;
+  }
+};
+/**
+ * The `<TransitionGroup>` component manages a set of transition components
+ * (`<Transition>` and `<CSSTransition>`) in a list. Like with the transition
+ * components, `<TransitionGroup>` is a state machine for managing the mounting
+ * and unmounting of components over time.
+ *
+ * Consider the example below. As items are removed or added to the TodoList the
+ * `in` prop is toggled automatically by the `<TransitionGroup>`.
+ *
+ * Note that `<TransitionGroup>`  does not define any animation behavior!
+ * Exactly _how_ a list item animates is up to the individual transition
+ * component. This means you can mix and match animations across different list
+ * items.
+ */
+
+var TransitionGroup = /*#__PURE__*/function (_React$Component) {
+  Object(_babel_runtime_helpers_esm_inheritsLoose__WEBPACK_IMPORTED_MODULE_3__["default"])(TransitionGroup, _React$Component);
+
+  function TransitionGroup(props, context) {
+    var _this;
+
+    _this = _React$Component.call(this, props, context) || this;
+
+    var handleExited = _this.handleExited.bind(Object(_babel_runtime_helpers_esm_assertThisInitialized__WEBPACK_IMPORTED_MODULE_2__["default"])(_this)); // Initial children should all be entering, dependent on appear
+
+
+    _this.state = {
+      contextValue: {
+        isMounting: true
+      },
+      handleExited: handleExited,
+      firstRender: true
+    };
+    return _this;
+  }
+
+  var _proto = TransitionGroup.prototype;
+
+  _proto.componentDidMount = function componentDidMount() {
+    this.mounted = true;
+    this.setState({
+      contextValue: {
+        isMounting: false
+      }
+    });
+  };
+
+  _proto.componentWillUnmount = function componentWillUnmount() {
+    this.mounted = false;
+  };
+
+  TransitionGroup.getDerivedStateFromProps = function getDerivedStateFromProps(nextProps, _ref) {
+    var prevChildMapping = _ref.children,
+        handleExited = _ref.handleExited,
+        firstRender = _ref.firstRender;
+    return {
+      children: firstRender ? Object(_utils_ChildMapping__WEBPACK_IMPORTED_MODULE_7__["getInitialChildMapping"])(nextProps, handleExited) : Object(_utils_ChildMapping__WEBPACK_IMPORTED_MODULE_7__["getNextChildMapping"])(nextProps, prevChildMapping, handleExited),
+      firstRender: false
+    };
+  } // node is `undefined` when user provided `nodeRef` prop
+  ;
+
+  _proto.handleExited = function handleExited(child, node) {
+    var currentChildMapping = Object(_utils_ChildMapping__WEBPACK_IMPORTED_MODULE_7__["getChildMapping"])(this.props.children);
+    if (child.key in currentChildMapping) return;
+
+    if (child.props.onExited) {
+      child.props.onExited(node);
+    }
+
+    if (this.mounted) {
+      this.setState(function (state) {
+        var children = Object(_babel_runtime_helpers_esm_extends__WEBPACK_IMPORTED_MODULE_1__["default"])({}, state.children);
+
+        delete children[child.key];
+        return {
+          children: children
+        };
+      });
+    }
+  };
+
+  _proto.render = function render() {
+    var _this$props = this.props,
+        Component = _this$props.component,
+        childFactory = _this$props.childFactory,
+        props = Object(_babel_runtime_helpers_esm_objectWithoutPropertiesLoose__WEBPACK_IMPORTED_MODULE_0__["default"])(_this$props, ["component", "childFactory"]);
+
+    var contextValue = this.state.contextValue;
+    var children = values(this.state.children).map(childFactory);
+    delete props.appear;
+    delete props.enter;
+    delete props.exit;
+
+    if (Component === null) {
+      return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_5___default.a.createElement(_TransitionGroupContext__WEBPACK_IMPORTED_MODULE_6__["default"].Provider, {
+        value: contextValue
+      }, children);
+    }
+
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_5___default.a.createElement(_TransitionGroupContext__WEBPACK_IMPORTED_MODULE_6__["default"].Provider, {
+      value: contextValue
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_5___default.a.createElement(Component, props, children));
+  };
+
+  return TransitionGroup;
+}(react__WEBPACK_IMPORTED_MODULE_5___default.a.Component);
+
+TransitionGroup.propTypes =  true ? {
+  /**
+   * `<TransitionGroup>` renders a `<div>` by default. You can change this
+   * behavior by providing a `component` prop.
+   * If you use React v16+ and would like to avoid a wrapping `<div>` element
+   * you can pass in `component={null}`. This is useful if the wrapping div
+   * borks your css styles.
+   */
+  component: prop_types__WEBPACK_IMPORTED_MODULE_4___default.a.any,
+
+  /**
+   * A set of `<Transition>` components, that are toggled `in` and out as they
+   * leave. the `<TransitionGroup>` will inject specific transition props, so
+   * remember to spread them through if you are wrapping the `<Transition>` as
+   * with our `<Fade>` example.
+   *
+   * While this component is meant for multiple `Transition` or `CSSTransition`
+   * children, sometimes you may want to have a single transition child with
+   * content that you want to be transitioned out and in when you change it
+   * (e.g. routes, images etc.) In that case you can change the `key` prop of
+   * the transition child as you change its content, this will cause
+   * `TransitionGroup` to transition the child out and back in.
+   */
+  children: prop_types__WEBPACK_IMPORTED_MODULE_4___default.a.node,
+
+  /**
+   * A convenience prop that enables or disables appear animations
+   * for all children. Note that specifying this will override any defaults set
+   * on individual children Transitions.
+   */
+  appear: prop_types__WEBPACK_IMPORTED_MODULE_4___default.a.bool,
+
+  /**
+   * A convenience prop that enables or disables enter animations
+   * for all children. Note that specifying this will override any defaults set
+   * on individual children Transitions.
+   */
+  enter: prop_types__WEBPACK_IMPORTED_MODULE_4___default.a.bool,
+
+  /**
+   * A convenience prop that enables or disables exit animations
+   * for all children. Note that specifying this will override any defaults set
+   * on individual children Transitions.
+   */
+  exit: prop_types__WEBPACK_IMPORTED_MODULE_4___default.a.bool,
+
+  /**
+   * You may need to apply reactive updates to a child as it is exiting.
+   * This is generally done by using `cloneElement` however in the case of an exiting
+   * child the element has already been removed and not accessible to the consumer.
+   *
+   * If you do need to update a child as it leaves you can provide a `childFactory`
+   * to wrap every child, even the ones that are leaving.
+   *
+   * @type Function(child: ReactElement) -> ReactElement
+   */
+  childFactory: prop_types__WEBPACK_IMPORTED_MODULE_4___default.a.func
+} : undefined;
+TransitionGroup.defaultProps = defaultProps;
+/* harmony default export */ __webpack_exports__["default"] = (TransitionGroup);
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/TransitionGroupContext.js":
+/*!***************************************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/TransitionGroupContext.js ***!
+  \***************************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+
+/* harmony default export */ __webpack_exports__["default"] = (react__WEBPACK_IMPORTED_MODULE_0___default.a.createContext(null));
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/config.js":
+/*!***********************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/config.js ***!
+  \***********************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony default export */ __webpack_exports__["default"] = ({
+  disabled: false
+});
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/index.js":
+/*!**********************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/index.js ***!
+  \**********************************************************/
+/*! exports provided: CSSTransition, ReplaceTransition, SwitchTransition, TransitionGroup, Transition, config */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _CSSTransition__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./CSSTransition */ "./node_modules/react-transition-group/esm/CSSTransition.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "CSSTransition", function() { return _CSSTransition__WEBPACK_IMPORTED_MODULE_0__["default"]; });
+
+/* harmony import */ var _ReplaceTransition__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./ReplaceTransition */ "./node_modules/react-transition-group/esm/ReplaceTransition.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "ReplaceTransition", function() { return _ReplaceTransition__WEBPACK_IMPORTED_MODULE_1__["default"]; });
+
+/* harmony import */ var _SwitchTransition__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./SwitchTransition */ "./node_modules/react-transition-group/esm/SwitchTransition.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "SwitchTransition", function() { return _SwitchTransition__WEBPACK_IMPORTED_MODULE_2__["default"]; });
+
+/* harmony import */ var _TransitionGroup__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./TransitionGroup */ "./node_modules/react-transition-group/esm/TransitionGroup.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "TransitionGroup", function() { return _TransitionGroup__WEBPACK_IMPORTED_MODULE_3__["default"]; });
+
+/* harmony import */ var _Transition__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./Transition */ "./node_modules/react-transition-group/esm/Transition.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "Transition", function() { return _Transition__WEBPACK_IMPORTED_MODULE_4__["default"]; });
+
+/* harmony import */ var _config__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./config */ "./node_modules/react-transition-group/esm/config.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "config", function() { return _config__WEBPACK_IMPORTED_MODULE_5__["default"]; });
+
+
+
+
+
+
+
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/utils/ChildMapping.js":
+/*!***********************************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/utils/ChildMapping.js ***!
+  \***********************************************************************/
+/*! exports provided: getChildMapping, mergeChildMappings, getInitialChildMapping, getNextChildMapping */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "getChildMapping", function() { return getChildMapping; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "mergeChildMappings", function() { return mergeChildMappings; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "getInitialChildMapping", function() { return getInitialChildMapping; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "getNextChildMapping", function() { return getNextChildMapping; });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+
+/**
+ * Given `this.props.children`, return an object mapping key to child.
+ *
+ * @param {*} children `this.props.children`
+ * @return {object} Mapping of key to child
+ */
+
+function getChildMapping(children, mapFn) {
+  var mapper = function mapper(child) {
+    return mapFn && Object(react__WEBPACK_IMPORTED_MODULE_0__["isValidElement"])(child) ? mapFn(child) : child;
+  };
+
+  var result = Object.create(null);
+  if (children) react__WEBPACK_IMPORTED_MODULE_0__["Children"].map(children, function (c) {
+    return c;
+  }).forEach(function (child) {
+    // run the map function here instead so that the key is the computed one
+    result[child.key] = mapper(child);
+  });
+  return result;
+}
+/**
+ * When you're adding or removing children some may be added or removed in the
+ * same render pass. We want to show *both* since we want to simultaneously
+ * animate elements in and out. This function takes a previous set of keys
+ * and a new set of keys and merges them with its best guess of the correct
+ * ordering. In the future we may expose some of the utilities in
+ * ReactMultiChild to make this easy, but for now React itself does not
+ * directly have this concept of the union of prevChildren and nextChildren
+ * so we implement it here.
+ *
+ * @param {object} prev prev children as returned from
+ * `ReactTransitionChildMapping.getChildMapping()`.
+ * @param {object} next next children as returned from
+ * `ReactTransitionChildMapping.getChildMapping()`.
+ * @return {object} a key set that contains all keys in `prev` and all keys
+ * in `next` in a reasonable order.
+ */
+
+function mergeChildMappings(prev, next) {
+  prev = prev || {};
+  next = next || {};
+
+  function getValueForKey(key) {
+    return key in next ? next[key] : prev[key];
+  } // For each key of `next`, the list of keys to insert before that key in
+  // the combined list
+
+
+  var nextKeysPending = Object.create(null);
+  var pendingKeys = [];
+
+  for (var prevKey in prev) {
+    if (prevKey in next) {
+      if (pendingKeys.length) {
+        nextKeysPending[prevKey] = pendingKeys;
+        pendingKeys = [];
+      }
+    } else {
+      pendingKeys.push(prevKey);
+    }
+  }
+
+  var i;
+  var childMapping = {};
+
+  for (var nextKey in next) {
+    if (nextKeysPending[nextKey]) {
+      for (i = 0; i < nextKeysPending[nextKey].length; i++) {
+        var pendingNextKey = nextKeysPending[nextKey][i];
+        childMapping[nextKeysPending[nextKey][i]] = getValueForKey(pendingNextKey);
+      }
+    }
+
+    childMapping[nextKey] = getValueForKey(nextKey);
+  } // Finally, add the keys which didn't appear before any key in `next`
+
+
+  for (i = 0; i < pendingKeys.length; i++) {
+    childMapping[pendingKeys[i]] = getValueForKey(pendingKeys[i]);
+  }
+
+  return childMapping;
+}
+
+function getProp(child, prop, props) {
+  return props[prop] != null ? props[prop] : child.props[prop];
+}
+
+function getInitialChildMapping(props, onExited) {
+  return getChildMapping(props.children, function (child) {
+    return Object(react__WEBPACK_IMPORTED_MODULE_0__["cloneElement"])(child, {
+      onExited: onExited.bind(null, child),
+      in: true,
+      appear: getProp(child, 'appear', props),
+      enter: getProp(child, 'enter', props),
+      exit: getProp(child, 'exit', props)
+    });
+  });
+}
+function getNextChildMapping(nextProps, prevChildMapping, onExited) {
+  var nextChildMapping = getChildMapping(nextProps.children);
+  var children = mergeChildMappings(prevChildMapping, nextChildMapping);
+  Object.keys(children).forEach(function (key) {
+    var child = children[key];
+    if (!Object(react__WEBPACK_IMPORTED_MODULE_0__["isValidElement"])(child)) return;
+    var hasPrev = (key in prevChildMapping);
+    var hasNext = (key in nextChildMapping);
+    var prevChild = prevChildMapping[key];
+    var isLeaving = Object(react__WEBPACK_IMPORTED_MODULE_0__["isValidElement"])(prevChild) && !prevChild.props.in; // item is new (entering)
+
+    if (hasNext && (!hasPrev || isLeaving)) {
+      // console.log('entering', key)
+      children[key] = Object(react__WEBPACK_IMPORTED_MODULE_0__["cloneElement"])(child, {
+        onExited: onExited.bind(null, child),
+        in: true,
+        exit: getProp(child, 'exit', nextProps),
+        enter: getProp(child, 'enter', nextProps)
+      });
+    } else if (!hasNext && hasPrev && !isLeaving) {
+      // item is old (exiting)
+      // console.log('leaving', key)
+      children[key] = Object(react__WEBPACK_IMPORTED_MODULE_0__["cloneElement"])(child, {
+        in: false
+      });
+    } else if (hasNext && hasPrev && Object(react__WEBPACK_IMPORTED_MODULE_0__["isValidElement"])(prevChild)) {
+      // item hasn't changed transition states
+      // copy over the last transition props;
+      // console.log('unchanged', key)
+      children[key] = Object(react__WEBPACK_IMPORTED_MODULE_0__["cloneElement"])(child, {
+        onExited: onExited.bind(null, child),
+        in: prevChild.props.in,
+        exit: getProp(child, 'exit', nextProps),
+        enter: getProp(child, 'enter', nextProps)
+      });
+    }
+  });
+  return children;
+}
+
+/***/ }),
+
+/***/ "./node_modules/react-transition-group/esm/utils/PropTypes.js":
+/*!********************************************************************!*\
+  !*** ./node_modules/react-transition-group/esm/utils/PropTypes.js ***!
+  \********************************************************************/
+/*! exports provided: timeoutsShape, classNamesShape */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "timeoutsShape", function() { return timeoutsShape; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "classNamesShape", function() { return classNamesShape; });
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! prop-types */ "./node_modules/prop-types/index.js");
+/* harmony import */ var prop_types__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(prop_types__WEBPACK_IMPORTED_MODULE_0__);
+
+var timeoutsShape =  true ? prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.oneOfType([prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.number, prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.shape({
+  enter: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.number,
+  exit: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.number,
+  appear: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.number
+}).isRequired]) : undefined;
+var classNamesShape =  true ? prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.oneOfType([prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string, prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.shape({
+  enter: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string,
+  exit: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string,
+  active: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string
+}), prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.shape({
+  enter: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string,
+  enterDone: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string,
+  enterActive: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string,
+  exit: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string,
+  exitDone: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string,
+  exitActive: prop_types__WEBPACK_IMPORTED_MODULE_0___default.a.string
+})]) : undefined;
 
 /***/ }),
 
@@ -104441,6 +108533,36 @@ exports.SourceNode = __webpack_require__(/*! ./lib/source-node */ "./node_module
 
 /***/ }),
 
+/***/ "./node_modules/use-constant/dist/use-constant.esm.js":
+/*!************************************************************!*\
+  !*** ./node_modules/use-constant/dist/use-constant.esm.js ***!
+  \************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+
+
+function useConstant(fn) {
+  var ref = Object(react__WEBPACK_IMPORTED_MODULE_0__["useRef"])();
+
+  if (!ref.current) {
+    ref.current = {
+      v: fn()
+    };
+  }
+
+  return ref.current.v;
+}
+
+/* harmony default export */ __webpack_exports__["default"] = (useConstant);
+
+
+/***/ }),
+
 /***/ "./node_modules/warning/warning.js":
 /*!*****************************************!*\
   !*** ./node_modules/warning/warning.js ***!
@@ -104543,6 +108665,233 @@ try {
 
 module.exports = g;
 
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/Alert/Alert.js":
+/*!************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/Alert/Alert.js ***!
+  \************************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/slicedToArray */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/slicedToArray.js");
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutProperties */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/objectWithoutProperties.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _Alert_scss__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./Alert.scss */ "./node_modules/wpvibes-components/dist/components/Alert/Alert.scss");
+/* harmony import */ var _Alert_scss__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_Alert_scss__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var react_alert__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react-alert */ "./node_modules/react-alert/dist/esm/react-alert.js");
+/* harmony import */ var react_alert_template_basic__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react-alert-template-basic */ "./node_modules/react-alert-template-basic/dist/esm/react-alert-template-basic.js");
+/* harmony import */ var _MakeAlert__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./MakeAlert */ "./node_modules/wpvibes-components/dist/components/Alert/MakeAlert.js");
+
+
+
+/* eslint-disable react/button-has-type */
+
+/* eslint-disable no-unused-vars */
+
+/* eslint-disable react/jsx-props-no-spreading */
+
+
+
+
+
+
+function Alert(props) {
+  var className = props.className,
+      variant = props.variant,
+      message = props.message,
+      title = props.title,
+      timeToClose = props.timeToClose,
+      onClose = props.onClose,
+      onOpen = props.onOpen,
+      position = props.position,
+      isOpen = props.isOpen,
+      rest = Object(_babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_1__["default"])(props, ["className", "variant", "message", "title", "timeToClose", "onClose", "onOpen", "position", "isOpen"]);
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_2__["useState"])({
+    position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].TOP_RIGHT
+  }),
+      _useState2 = Object(_babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_0__["default"])(_useState, 2),
+      options = _useState2[0],
+      setOptions = _useState2[1];
+
+  Object(react__WEBPACK_IMPORTED_MODULE_2__["useEffect"])(function () {
+    switch (position) {
+      case 'top left':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].TOP_LEFT
+        });
+        break;
+
+      case 'top center':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].TOP_CENTER
+        });
+        break;
+
+      case 'top right':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].TOP_RIGHT
+        });
+        break;
+
+      case 'middle left':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].MIDDLE_LEFT
+        });
+        break;
+
+      case 'middle':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].MIDDLE
+        });
+        break;
+
+      case 'middle right':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].MIDDLE_RIGHT
+        });
+        break;
+
+      case 'bottom left':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].BOTTOM_LEFT
+        });
+        break;
+
+      case 'bottom center':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].BOTTOM_CENTER
+        });
+        break;
+
+      case 'bottom right':
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].BOTTOM_RIGHT
+        });
+        break;
+
+      default:
+        setOptions({
+          position: react_alert__WEBPACK_IMPORTED_MODULE_4__["positions"].TOP_RIGHT
+        });
+        break;
+    }
+  }, [position]);
+  console.log({
+    options: options
+  });
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", Object.assign({
+    className: "wpvibes-notification-wrapper ".concat(className)
+  }, rest), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(react_alert__WEBPACK_IMPORTED_MODULE_4__["Provider"], Object.assign({
+    template: react_alert_template_basic__WEBPACK_IMPORTED_MODULE_5__["default"]
+  }, options), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(_MakeAlert__WEBPACK_IMPORTED_MODULE_6__["default"], {
+    onOpen: onOpen,
+    onClose: onClose,
+    timeToClose: timeToClose,
+    message: message,
+    variant: variant,
+    isOpen: isOpen
+  })));
+}
+
+Alert.defaultProps = {
+  isOpen: true,
+  position: 'top right',
+  onOpen: function onOpen() {},
+  onClose: function onClose() {},
+  timeToClose: 1000,
+  title: 'Title',
+  message: 'Default Message...',
+  variant: 'info',
+  className: ''
+};
+/* harmony default export */ __webpack_exports__["default"] = (Alert);
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/Alert/Alert.scss":
+/*!**************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/Alert/Alert.scss ***!
+  \**************************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/Alert/MakeAlert.js":
+/*!****************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/Alert/MakeAlert.js ***!
+  \****************************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var react_alert__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-alert */ "./node_modules/react-alert/dist/esm/react-alert.js");
+/* eslint-disable react/prop-types */
+
+/* eslint-disable no-unused-vars */
+
+/* eslint-disable react/button-has-type */
+
+
+
+var MakeAlert = function MakeAlert(_ref) {
+  var isOpen = _ref.isOpen,
+      variant = _ref.variant,
+      message = _ref.message,
+      timeToClose = _ref.timeToClose,
+      _onClose = _ref.onClose,
+      _onOpen = _ref.onOpen;
+  var alert = Object(react_alert__WEBPACK_IMPORTED_MODULE_1__["useAlert"])();
+  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
+    if (isOpen) {
+      if (variant === 'error') {
+        alert.error(message, {
+          timeout: timeToClose,
+          onOpen: function onOpen() {
+            _onOpen();
+          },
+          onClose: function onClose() {
+            _onClose();
+          }
+        });
+      } else if (variant === 'success') {
+        alert.success(message, {
+          timeout: timeToClose,
+          onOpen: function onOpen() {
+            _onOpen();
+          },
+          onClose: function onClose() {
+            _onClose();
+          }
+        });
+      } else {
+        alert.show(message, {
+          timeout: timeToClose,
+          onOpen: function onOpen() {
+            _onOpen();
+          },
+          onClose: function onClose() {
+            _onClose();
+          }
+        });
+      }
+    }
+  }, [variant, isOpen]);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null);
+};
+
+/* harmony default export */ __webpack_exports__["default"] = (MakeAlert);
 
 /***/ }),
 
@@ -104704,6 +109053,167 @@ Checkbox.defaultProps = {
 
 /***/ }),
 
+/***/ "./node_modules/wpvibes-components/dist/components/CircularProgressBar/CircularProgressBar.js":
+/*!****************************************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/CircularProgressBar/CircularProgressBar.js ***!
+  \****************************************************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/slicedToArray */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/slicedToArray.js");
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutProperties */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/objectWithoutProperties.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var react_customizable_progressbar__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react-customizable-progressbar */ "./node_modules/react-customizable-progressbar/dist/ReactCustomizableProgressbar.js");
+/* harmony import */ var react_customizable_progressbar__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(react_customizable_progressbar__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var _CircularProgressBar_scss__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./CircularProgressBar.scss */ "./node_modules/wpvibes-components/dist/components/CircularProgressBar/CircularProgressBar.scss");
+/* harmony import */ var _CircularProgressBar_scss__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(_CircularProgressBar_scss__WEBPACK_IMPORTED_MODULE_4__);
+/* harmony import */ var react_icons_ai__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react-icons/ai */ "./node_modules/react-icons/ai/index.esm.js");
+
+
+
+/* eslint-disable no-unused-vars */
+
+/* eslint-disable react/jsx-one-expression-per-line */
+
+/* eslint-disable react/jsx-props-no-spreading */
+
+
+
+
+
+function CircularProgressBar(props) {
+  var radius = props.radius,
+      progress = props.progress,
+      steps = props.steps,
+      cut = props.cut,
+      rotate = props.rotate,
+      strokeWidth = props.strokeWidth,
+      initialStrokeColor = props.strokeColor,
+      strokeLinecap = props.strokeLinecap,
+      transition = props.transition,
+      trackStrokeWidth = props.trackStrokeWidth,
+      trackStrokeColor = props.trackStrokeColor,
+      trackStrokeLinecap = props.trackStrokeLinecap,
+      trackTransition = props.trackTransition,
+      pointerRadius = props.pointerRadius,
+      pointerStrokeWidth = props.pointerStrokeWidth,
+      pointerStrokeColor = props.pointerStrokeColor,
+      pointerFillColor = props.pointerFillColor,
+      initialAnimation = props.initialAnimation,
+      initialAnimationDelay = props.initialAnimationDelay,
+      inverse = props.inverse,
+      counterClockwise = props.counterClockwise,
+      ProgressBarclassName = props.ProgressBarclassName,
+      wrapperClassName = props.wrapperClassName,
+      showSteps = props.showSteps,
+      showPercentageSign = props.showPercentageSign,
+      onCompleteIconSize = props.onCompleteIconSize,
+      onCompleteIconColor = props.onCompleteIconColor,
+      completeComponent = props.completeComponent,
+      indicatorComponent = props.indicatorComponent,
+      onComplete = props.onComplete,
+      rest = Object(_babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_1__["default"])(props, ["radius", "progress", "steps", "cut", "rotate", "strokeWidth", "strokeColor", "strokeLinecap", "transition", "trackStrokeWidth", "trackStrokeColor", "trackStrokeLinecap", "trackTransition", "pointerRadius", "pointerStrokeWidth", "pointerStrokeColor", "pointerFillColor", "initialAnimation", "initialAnimationDelay", "inverse", "counterClockwise", "ProgressBarclassName", "wrapperClassName", "showSteps", "showPercentageSign", "onCompleteIconSize", "onCompleteIconColor", "completeComponent", "indicatorComponent", "onComplete"]);
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_2__["useState"])(initialStrokeColor),
+      _useState2 = Object(_babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_0__["default"])(_useState, 2),
+      strokeColor = _useState2[0],
+      setStrokeColor = _useState2[1];
+
+  Object(react__WEBPACK_IMPORTED_MODULE_2__["useEffect"])(function () {
+    if (steps === progress) {
+      setStrokeColor('green');
+      onComplete();
+    } else {
+      setStrokeColor(initialStrokeColor);
+    }
+  }, [steps, progress]);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", Object.assign({
+    className: "wpvibes-progress-bar-wrapper ".concat(wrapperClassName)
+  }, rest), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(react_customizable_progressbar__WEBPACK_IMPORTED_MODULE_3___default.a, {
+    progress: progress,
+    radius: radius,
+    steps: steps,
+    cut: cut,
+    rotate: rotate,
+    strokeWidth: strokeWidth,
+    strokeColor: strokeColor,
+    strokeLinecap: strokeLinecap,
+    transition: transition,
+    trackStrokeWidth: trackStrokeWidth,
+    trackStrokeColor: trackStrokeColor,
+    trackStrokeLinecap: trackStrokeLinecap,
+    trackTransition: trackTransition,
+    pointerRadius: pointerRadius,
+    pointerStrokeWidth: pointerStrokeWidth,
+    pointerStrokeColor: pointerStrokeColor,
+    pointerFillColor: pointerFillColor,
+    initialAnimation: initialAnimation,
+    initialAnimationDelay: initialAnimationDelay,
+    inverse: inverse,
+    counterClockwise: counterClockwise,
+    className: ProgressBarclassName
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", {
+    className: "wpvibes-progress-bar-indicator"
+  }, progress === steps ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", {
+    className: "wpvibes-progress-bar-completed"
+  }, completeComponent || /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_5__["AiOutlineCheckCircle"], {
+    style: {
+      fontSize: "".concat(onCompleteIconSize, "px"),
+      color: onCompleteIconColor
+    }
+  })) : indicatorComponent || /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", null, progress, showPercentageSign && '%', showSteps && "/".concat(steps)))));
+}
+
+CircularProgressBar.defaultProps = {
+  onComplete: function onComplete() {},
+  completeComponent: undefined,
+  indicatorComponent: undefined,
+  onCompleteIconColor: 'green',
+  onCompleteIconSize: 50,
+  showPercentageSign: false,
+  showSteps: true,
+  radius: 100,
+  progress: 56,
+  steps: 100,
+  cut: 0,
+  rotate: -90,
+  strokeWidth: 20,
+  strokeColor: 'red',
+  strokeLinecap: 'round',
+  transition: '0.3s ease',
+  trackStrokeWidth: 20,
+  trackStrokeColor: '#e6e6e6',
+  trackStrokeLinecap: 'round',
+  trackTransition: '1s ease',
+  pointerRadius: 0,
+  pointerStrokeWidth: 20,
+  pointerStrokeColor: 'white',
+  pointerFillColor: 'white',
+  initialAnimation: false,
+  initialAnimationDelay: 0,
+  inverse: false,
+  counterClockwise: false,
+  ProgressBarclassName: '',
+  wrapperClassName: ''
+};
+/* harmony default export */ __webpack_exports__["default"] = (CircularProgressBar);
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/CircularProgressBar/CircularProgressBar.scss":
+/*!******************************************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/CircularProgressBar/CircularProgressBar.scss ***!
+  \******************************************************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
 /***/ "./node_modules/wpvibes-components/dist/components/DatePicker/DatePicker.js":
 /*!**********************************************************************************!*\
   !*** ./node_modules/wpvibes-components/dist/components/DatePicker/DatePicker.js ***!
@@ -104722,9 +109232,12 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_date_range_dist_styles_css__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(react_date_range_dist_styles_css__WEBPACK_IMPORTED_MODULE_4__);
 /* harmony import */ var react_date_range_dist_theme_default_css__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react-date-range/dist/theme/default.css */ "./node_modules/react-date-range/dist/theme/default.css");
 /* harmony import */ var react_date_range_dist_theme_default_css__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(react_date_range_dist_theme_default_css__WEBPACK_IMPORTED_MODULE_5__);
-/* harmony import */ var react_date_range__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react-date-range */ "./node_modules/react-date-range/dist/index.js");
-/* harmony import */ var react_date_range__WEBPACK_IMPORTED_MODULE_6___default = /*#__PURE__*/__webpack_require__.n(react_date_range__WEBPACK_IMPORTED_MODULE_6__);
-/* harmony import */ var date_fns__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! date-fns */ "./node_modules/date-fns/esm/index.js");
+/* harmony import */ var _DatePicker_scss__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./DatePicker.scss */ "./node_modules/wpvibes-components/dist/components/DatePicker/DatePicker.scss");
+/* harmony import */ var _DatePicker_scss__WEBPACK_IMPORTED_MODULE_6___default = /*#__PURE__*/__webpack_require__.n(_DatePicker_scss__WEBPACK_IMPORTED_MODULE_6__);
+/* harmony import */ var react_date_range__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! react-date-range */ "./node_modules/react-date-range/dist/index.js");
+/* harmony import */ var react_date_range__WEBPACK_IMPORTED_MODULE_7___default = /*#__PURE__*/__webpack_require__.n(react_date_range__WEBPACK_IMPORTED_MODULE_7__);
+/* harmony import */ var date_fns__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! date-fns */ "./node_modules/date-fns/esm/index.js");
+/* harmony import */ var _Tabs_Tabs__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../Tabs/Tabs */ "./node_modules/wpvibes-components/dist/components/Tabs/Tabs.js");
 
 
 
@@ -104734,9 +109247,12 @@ __webpack_require__.r(__webpack_exports__);
  // main style file
 
  // theme css file
+// import { Tabs, useTabState, usePanelState } from '@bumaga/tabs';
 
 
 
+
+ // import Button from '../Button/Button';
 
 function DatePicker(props) {
   var _props$variant = props.variant,
@@ -104744,7 +109260,7 @@ function DatePicker(props) {
       _props$startDate = props.startDate,
       startDate = _props$startDate === void 0 ? new Date() : _props$startDate,
       _props$endDate = props.endDate,
-      endDate = _props$endDate === void 0 ? Object(date_fns__WEBPACK_IMPORTED_MODULE_7__["addDays"])(new Date(), 6) : _props$endDate,
+      endDate = _props$endDate === void 0 ? Object(date_fns__WEBPACK_IMPORTED_MODULE_8__["addDays"])(new Date(), 6) : _props$endDate,
       _props$showSelectionP = props.showSelectionPreview,
       showSelectionPreview = _props$showSelectionP === void 0 ? true : _props$showSelectionP,
       _props$moveRangeOnFir = props.moveRangeOnFirstSelection,
@@ -104768,7 +109284,9 @@ function DatePicker(props) {
       _props$customRange = props.customRange,
       customRange = _props$customRange === void 0 ? null : _props$customRange,
       _onChange = props.onChange,
-      rest = Object(_babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_2__["default"])(props, ["variant", "startDate", "endDate", "showSelectionPreview", "moveRangeOnFirstSelection", "direction", "months", "isScroll", "editableDateInputs", "className", "rangeColors", "color", "weekStartsOn", "startDatePlaceholder", "endDatePlaceholder", "customRange", "onChange"]);
+      currentTabIndex = props.activeTabIndex,
+      tabDirection = props.tabDirection,
+      rest = Object(_babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_2__["default"])(props, ["variant", "startDate", "endDate", "showSelectionPreview", "moveRangeOnFirstSelection", "direction", "months", "isScroll", "editableDateInputs", "className", "rangeColors", "color", "weekStartsOn", "startDatePlaceholder", "endDatePlaceholder", "customRange", "onChange", "activeTabIndex", "tabDirection"]);
 
   var _useState = Object(react__WEBPACK_IMPORTED_MODULE_3__["useState"])([{
     startDate: startDate,
@@ -104779,10 +109297,19 @@ function DatePicker(props) {
       state = _useState2[0],
       setState = _useState2[1];
 
-  var staticRanges = Object(react_date_range__WEBPACK_IMPORTED_MODULE_6__["createStaticRanges"])(Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_0__["default"])(react_date_range__WEBPACK_IMPORTED_MODULE_6__["defaultStaticRanges"]));
+  var staticRanges = Object(react_date_range__WEBPACK_IMPORTED_MODULE_7__["createStaticRanges"])(Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_0__["default"])(react_date_range__WEBPACK_IMPORTED_MODULE_7__["defaultStaticRanges"]));
+
+  var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_3__["useState"])(currentTabIndex),
+      _useState4 = Object(_babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_1__["default"])(_useState3, 2),
+      activeTabIndex = _useState4[0],
+      setActiveTabIndex = _useState4[1];
+
+  Object(react__WEBPACK_IMPORTED_MODULE_3__["useEffect"])(function () {
+    setActiveTabIndex(currentTabIndex);
+  }, [currentTabIndex]);
 
   if (customRange) {
-    staticRanges = Object(react_date_range__WEBPACK_IMPORTED_MODULE_6__["createStaticRanges"])([].concat(Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_0__["default"])(react_date_range__WEBPACK_IMPORTED_MODULE_6__["defaultStaticRanges"]), Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_0__["default"])(customRange.map(function (cRange) {
+    staticRanges = Object(react_date_range__WEBPACK_IMPORTED_MODULE_7__["createStaticRanges"])([].concat(Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_0__["default"])(react_date_range__WEBPACK_IMPORTED_MODULE_7__["defaultStaticRanges"]), Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_0__["default"])(customRange.map(function (cRange) {
       return {
         label: cRange.label,
         range: function range() {
@@ -104795,22 +109322,31 @@ function DatePicker(props) {
     }))));
   }
 
-  var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_3__["useState"])(null),
-      _useState4 = Object(_babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_1__["default"])(_useState3, 2),
-      date = _useState4[0],
-      setDate = _useState4[1];
+  var _useState5 = Object(react__WEBPACK_IMPORTED_MODULE_3__["useState"])(null),
+      _useState6 = Object(_babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_1__["default"])(_useState5, 2),
+      date = _useState6[0],
+      setDate = _useState6[1];
 
   if (variant === 'dateRangePicker') {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("div", {
       className: "wpvibes-date-range-picker"
-    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_6__["DateRangePicker"], Object.assign({
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_7__["DateRangePicker"], Object.assign({
       staticRanges: staticRanges,
       startDatePlaceholder: startDatePlaceholder,
       endDatePlaceholder: endDatePlaceholder,
       onChange: function onChange(item) {
+        var label = staticRanges.filter(function (range) {
+          var ranges = range.range();
+
+          if (ranges.endDate === item.selection.endDate && ranges.startDate === item.selection.startDate) {
+            return true;
+          }
+
+          return false;
+        });
         setState([item.selection]);
 
-        _onChange(item);
+        _onChange(item, label.length <= 0 ? 'Custom' : label[0].label);
       },
       showSelectionPreview: showSelectionPreview,
       moveRangeOnFirstSelection: moveRangeOnFirstSelection,
@@ -104829,7 +109365,7 @@ function DatePicker(props) {
   if (variant === 'dateRange') {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("div", {
       className: "wpvibes-date-range"
-    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_6__["DateRange"], Object.assign({
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_7__["DateRange"], Object.assign({
       startDatePlaceholder: startDatePlaceholder,
       endDatePlaceholder: endDatePlaceholder,
       rangeColors: rangeColors,
@@ -104849,7 +109385,7 @@ function DatePicker(props) {
   if (variant === 'calendar') {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("div", {
       className: "wpvibes-date-calendar"
-    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_6__["Calendar"], Object.assign({
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_7__["Calendar"], Object.assign({
       startDatePlaceholder: startDatePlaceholder,
       endDatePlaceholder: endDatePlaceholder,
       color: color,
@@ -104868,7 +109404,7 @@ function DatePicker(props) {
   if (variant === 'definedRange') {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("div", {
       className: "wpvibes-date-defined-range"
-    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_6__["DefinedRange"], Object.assign({
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_7__["DefinedRange"], Object.assign({
       staticRanges: staticRanges,
       startDatePlaceholder: startDatePlaceholder,
       endDatePlaceholder: endDatePlaceholder,
@@ -104883,9 +109419,96 @@ function DatePicker(props) {
       weekStartsOn: weekStartsOn
     }, rest)));
   }
-}
+
+  if (variant === 'tab') {
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("div", {
+      className: "wpvibes-date-range-tab-wrapper"
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_Tabs_Tabs__WEBPACK_IMPORTED_MODULE_9__["default"], {
+      direction: tabDirection,
+      currentTabIndex: activeTabIndex,
+      tabs: [{
+        title: 'Presets',
+        content: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_7__["DefinedRange"], Object.assign({
+          staticRanges: staticRanges,
+          startDatePlaceholder: startDatePlaceholder,
+          endDatePlaceholder: endDatePlaceholder,
+          rangeColors: rangeColors,
+          className: className,
+          onChange: function onChange(item) {
+            var label = staticRanges.filter(function (range) {
+              var ranges = range.range();
+
+              if (ranges.endDate === item.selection.endDate && ranges.startDate === item.selection.startDate) {
+                return true;
+              }
+
+              return false;
+            });
+            setState([item.selection]);
+
+            _onChange(item, label.length <= 0 ? 'Custom' : label[0].label);
+          },
+          ranges: state,
+          weekStartsOn: weekStartsOn
+        }, rest))
+      }, {
+        title: 'Custom',
+        content: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react_date_range__WEBPACK_IMPORTED_MODULE_7__["DateRange"], Object.assign({
+          startDatePlaceholder: startDatePlaceholder,
+          endDatePlaceholder: endDatePlaceholder,
+          rangeColors: rangeColors,
+          className: className,
+          editableDateInputs: editableDateInputs,
+          onChange: function onChange(item) {
+            var label = staticRanges.filter(function (range) {
+              var ranges = range.range();
+
+              if (ranges.endDate === item.selection.endDate && ranges.startDate === item.selection.startDate) {
+                return true;
+              }
+
+              return false;
+            });
+            setState([item.selection]);
+
+            _onChange(item, label.length <= 0 ? 'Custom' : label[0].label);
+          },
+          moveRangeOnFirstSelection: moveRangeOnFirstSelection,
+          ranges: state,
+          weekStartsOn: weekStartsOn
+        }, rest))
+      }]
+    }));
+  }
+} // eslint-disable-next-line react/prop-types
+
+/* const Tab = ({ children, activeTabIndex }) => {
+  const { onClick, isActive } = useTabState();
+  // eslint-disable-next-line react/button-has-type
+  return (
+    <Button
+      className={isActive ? `wpvibes-active-tab-${activeTabIndex}` : ''}
+      size="large"
+      variant={isActive ? 'primary' : 'default'}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  );
+};
+
+// eslint-disable-next-line react/prop-types
+const Panel = ({ children }) => {
+  const isActive = usePanelState();
+
+  return isActive ? <p>{children}</p> : null;
+};
+ */
+
 
 DatePicker.defaultProps = {
+  tabDirection: 'vertical',
+  activeTabIndex: 0,
   variant: 'dateRangePicker',
   startDate: new Date(),
   showSelectionPreview: true,
@@ -104899,6 +109522,17 @@ DatePicker.defaultProps = {
   onChange: function onChange() {}
 };
 /* harmony default export */ __webpack_exports__["default"] = (DatePicker);
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/DatePicker/DatePicker.scss":
+/*!************************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/DatePicker/DatePicker.scss ***!
+  \************************************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
 
 /***/ }),
 
@@ -105555,6 +110189,110 @@ Popover.defaultProps = {
 
 /***/ }),
 
+/***/ "./node_modules/wpvibes-components/dist/components/ProgressBar/ProgressBar.js":
+/*!************************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/ProgressBar/ProgressBar.js ***!
+  \************************************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/slicedToArray */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/slicedToArray.js");
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutProperties */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/objectWithoutProperties.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _ramonak_react_progress_bar__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @ramonak/react-progress-bar */ "./node_modules/@ramonak/react-progress-bar/dist/index.js");
+/* harmony import */ var _ramonak_react_progress_bar__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_ramonak_react_progress_bar__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var _ProgressBar_scss__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./ProgressBar.scss */ "./node_modules/wpvibes-components/dist/components/ProgressBar/ProgressBar.scss");
+/* harmony import */ var _ProgressBar_scss__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(_ProgressBar_scss__WEBPACK_IMPORTED_MODULE_4__);
+
+
+
+/* eslint-disable react/jsx-props-no-spreading */
+
+
+
+
+function ProgressBar(props) {
+  var className = props.className,
+      currentProgress = props.currentProgress,
+      onCompleted = props.onCompleted,
+      bgColor = props.bgColor,
+      height = props.height,
+      width = props.width,
+      margin = props.margin,
+      padding = props.padding,
+      borderRadius = props.borderRadius,
+      baseBgColor = props.baseBgColor,
+      labelAlignment = props.labelAlignment,
+      labelColor = props.labelColor,
+      labelSize = props.labelSize,
+      rest = Object(_babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_1__["default"])(props, ["className", "currentProgress", "onCompleted", "bgColor", "height", "width", "margin", "padding", "borderRadius", "baseBgColor", "labelAlignment", "labelColor", "labelSize"]);
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_2__["useState"])(currentProgress),
+      _useState2 = Object(_babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_0__["default"])(_useState, 2),
+      completed = _useState2[0],
+      setCompleted = _useState2[1];
+
+  Object(react__WEBPACK_IMPORTED_MODULE_2__["useEffect"])(function () {
+    if (currentProgress >= 100) {
+      onCompleted();
+    }
+
+    if (currentProgress <= 100) {
+      setCompleted(currentProgress);
+    } else {
+      setCompleted('error!');
+    }
+  }, [currentProgress]);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", Object.assign({
+    className: "wpvibes-hori-progress-bar-wrapper ".concat(className, " label-alignment-").concat(labelAlignment)
+  }, rest), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(_ramonak_react_progress_bar__WEBPACK_IMPORTED_MODULE_3___default.a, {
+    completed: completed,
+    height: "".concat(height, "px"),
+    width: "".concat(width, "%"),
+    bgcolor: bgColor,
+    margin: "".concat(margin, "px"),
+    padding: "".concat(padding, "px"),
+    borderRadius: "".concat(borderRadius, "px"),
+    baseBgColor: baseBgColor,
+    labelAlignment: labelAlignment,
+    labelColor: labelColor,
+    labelSize: "".concat(labelSize, "px")
+  }));
+}
+
+ProgressBar.defaultProps = {
+  bgColor: '#6a1b9a',
+  height: 20,
+  width: 100,
+  margin: 0,
+  padding: 0,
+  borderRadius: 50,
+  baseBgColor: '#e0e0de',
+  labelAlignment: 'right',
+  labelColor: '#fff',
+  labelSize: 15,
+  onCompleted: function onCompleted() {},
+  className: '',
+  currentProgress: 56
+};
+/* harmony default export */ __webpack_exports__["default"] = (ProgressBar);
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/ProgressBar/ProgressBar.scss":
+/*!**************************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/ProgressBar/ProgressBar.scss ***!
+  \**************************************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
 /***/ "./node_modules/wpvibes-components/dist/components/Radio/Radio.js":
 /*!************************************************************************!*\
   !*** ./node_modules/wpvibes-components/dist/components/Radio/Radio.js ***!
@@ -105739,14 +110477,8 @@ function Pagination(props) {
     value: pageIndex + 1,
     onChange: function onChange(e) {
       var page = e.target.value ? Number(e.target.value) - 1 : 0;
-      console.log({
-        page: page
-      });
-      console.log({
-        pageSize: pageSize
-      });
 
-      if (page + 1 < pageSize) {
+      if (page < pageCount) {
         gotoPage(page);
       }
     }
@@ -105795,6 +110527,8 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+/* eslint-disable no-unused-vars */
+
 /* eslint-disable no-console */
 
 /* eslint-disable react/jsx-props-no-spreading */
@@ -105842,7 +110576,9 @@ function ReactTable(props) {
       _props$onRowSelected = props.onRowSelected,
       onRowSelected = _props$onRowSelected === void 0 ? function () {} : _props$onRowSelected,
       _props$subComponentPo = props.subComponentPosition,
-      subComponentPosition = _props$subComponentPo === void 0 ? 'center' : _props$subComponentPo; // eslint-disable-next-line no-unused-vars
+      subComponentPosition = _props$subComponentPo === void 0 ? 'center' : _props$subComponentPo,
+      controlledSubComponent = props.controlledSubComponent,
+      getCurrentRowDetails = props.getCurrentRowDetails; // eslint-disable-next-line no-unused-vars
 
   var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_3__["useState"])(tableColumns.map(function (col) {
     return {
@@ -105873,7 +110609,8 @@ function ReactTable(props) {
     },
     manualPagination: isManualPagination,
     pageCount: controlledPageCount
-  }, react_table__WEBPACK_IMPORTED_MODULE_4__["useSortBy"], react_table__WEBPACK_IMPORTED_MODULE_4__["useExpanded"], react_table__WEBPACK_IMPORTED_MODULE_4__["usePagination"], react_table__WEBPACK_IMPORTED_MODULE_4__["useRowSelect"], function (hooks) {
+  }, // useSortBy,
+  react_table__WEBPACK_IMPORTED_MODULE_4__["useExpanded"], react_table__WEBPACK_IMPORTED_MODULE_4__["usePagination"], react_table__WEBPACK_IMPORTED_MODULE_4__["useRowSelect"], function (hooks) {
     // eslint-disable-next-line no-unused-expressions
     isRowSelection ? hooks.visibleColumns.push(function (columns) {
       return [{
@@ -105951,7 +110688,8 @@ function ReactTable(props) {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_SubComponent__WEBPACK_IMPORTED_MODULE_6__["default"], {
       subComponentWidth: subComponentWidth,
       row: row,
-      positionClass: positionClass
+      positionClass: positionClass,
+      controlledSubComponent: controlledSubComponent
     });
   }, [positionClass, subComponentWidth]);
   Object(react__WEBPACK_IMPORTED_MODULE_3__["useEffect"])(function () {
@@ -105991,7 +110729,7 @@ function ReactTable(props) {
         return Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_1__["default"])(prevColumns);
       });
     }
-  }, [isExpanded]);
+  }, [tableColumns, isExpanded]);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("div", {
     className: "wpvibes-react-table-wrapper ".concat(className)
   }, isLoading ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_Loading__WEBPACK_IMPORTED_MODULE_7__["default"], {
@@ -106001,9 +110739,13 @@ function ReactTable(props) {
     className: "wpvibes-react-table",
     onScroll: function onScroll(e) {
       var target = e.target;
+      console.log({
+        target: target
+      });
       setSubComponentWidth(target.scrollLeft);
     }
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_Table__WEBPACK_IMPORTED_MODULE_8__["default"], {
+    getCurrentRowDetails: getCurrentRowDetails,
     getTableProps: getTableProps,
     headerGroups: headerGroups,
     isSortable: isSortable,
@@ -106031,6 +110773,8 @@ function ReactTable(props) {
 }
 
 ReactTable.defaultProps = {
+  // getCurrentRowDetails: () => {},
+  controlledSubComponent: undefined,
   subComponentPosition: 'center',
   className: '',
   controlledPageCount: 10,
@@ -106170,7 +110914,8 @@ __webpack_require__.r(__webpack_exports__);
 function SubComponent(_ref) {
   var row = _ref.row,
       positionClass = _ref.positionClass,
-      scrolledPixel = _ref.subComponentWidth;
+      scrolledPixel = _ref.subComponentWidth,
+      controlledSubComponent = _ref.controlledSubComponent;
   var values = row.values;
 
   var _useState = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(0),
@@ -106206,7 +110951,7 @@ function SubComponent(_ref) {
       marginLeft: subComponentWidth > wrapperWidth && "".concat(wrapperWidth / 100 * 15 - 10 + scrolledPixel, "px")
     },
     className: "wpvibes-react-table-sub-component ".concat(positionClass)
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("table", {
+  }, controlledSubComponent || /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("table", {
     style: {
       width: subComponentWidth > wrapperWidth ? tableWidth : '70%'
     }
@@ -106215,7 +110960,9 @@ function SubComponent(_ref) {
         key = _ref3[0],
         value = _ref3[1];
 
-    return key !== 'expander' && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("tr", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("td", {
+    return key !== 'expander' && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("tr", {
+      key: key
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("td", {
       className: "wpvibes-sub-component-key"
     }, key), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("td", {
       className: "wpvibes-sub-component-value"
@@ -106263,7 +111010,8 @@ function Table(props) {
       expanded = props.expanded,
       visibleColumns = props.visibleColumns,
       renderRowSubComponent = props.renderRowSubComponent,
-      rows = props.rows;
+      rows = props.rows,
+      getCurrentRowDetails = props.getCurrentRowDetails;
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("table", getTableProps(), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("thead", null, headerGroups.map(function (headerGroup) {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("tr", headerGroup.getHeaderGroupProps(), headerGroup.headers.map(function (column) {
       return (
@@ -106297,6 +111045,9 @@ function Table(props) {
         },
         className: cellClass,
         onClick: function onClick() {
+          getCurrentRowDetails({
+            row: row
+          });
           if (!isExpanded) return;
 
           if (cell.column.id === 'selection') {
@@ -106354,6 +111105,8 @@ function Table(props) {
         },
         className: cellClass,
         onClick: function onClick() {
+          getCurrentRowDetails(row);
+
           if (cell.column.id === 'selection') {
             if (row.isExpanded) {
               row.toggleRowExpanded();
@@ -106479,6 +111232,292 @@ Select.defaultProps = {
 
 /***/ }),
 
+/***/ "./node_modules/wpvibes-components/dist/components/Steps/Steps.js":
+/*!************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/Steps/Steps.js ***!
+  \************************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var react_icons_ai__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-icons/ai */ "./node_modules/react-icons/ai/index.esm.js");
+/* harmony import */ var rc_steps__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! rc-steps */ "./node_modules/rc-steps/es/index.js");
+/* harmony import */ var _Steps_scss__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./Steps.scss */ "./node_modules/wpvibes-components/dist/components/Steps/Steps.scss");
+/* harmony import */ var _Steps_scss__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_Steps_scss__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var rc_steps_assets_index_css__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! rc-steps/assets/index.css */ "./node_modules/rc-steps/assets/index.css");
+/* harmony import */ var rc_steps_assets_index_css__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(rc_steps_assets_index_css__WEBPACK_IMPORTED_MODULE_4__);
+/* harmony import */ var rc_steps_assets_iconfont_css__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! rc-steps/assets/iconfont.css */ "./node_modules/rc-steps/assets/iconfont.css");
+/* harmony import */ var rc_steps_assets_iconfont_css__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(rc_steps_assets_iconfont_css__WEBPACK_IMPORTED_MODULE_5__);
+/* eslint-disable react/jsx-props-no-spreading */
+
+/* eslint-disable no-unused-vars */
+
+
+
+
+
+
+
+function Steps(props) {
+  var className = props.className,
+      _props$steps = props.steps,
+      steps = _props$steps === void 0 ? [] : _props$steps,
+      progressDot = props.progressDot,
+      current = props.current,
+      status = props.status,
+      direction = props.direction,
+      type = props.type,
+      initial = props.initial,
+      size = props.size,
+      labelPlacement = props.labelPlacement,
+      _onChange = props.onChange;
+  console.log({
+    steps: steps
+  });
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wpvibes-stepper-wrapper ".concat(className, " ").concat(direction)
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(rc_steps__WEBPACK_IMPORTED_MODULE_2__["default"], {
+    progressDot: progressDot,
+    current: current - 1,
+    status: status,
+    direction: direction,
+    type: type,
+    initial: initial - 1,
+    size: size,
+    labelPlacement: labelPlacement,
+    onChange: function onChange(currentTab) {
+      _onChange({
+        currentTab: currentTab
+      });
+    }
+  }, steps.map(function (step) {
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(rc_steps__WEBPACK_IMPORTED_MODULE_2__["default"].Step, Object.assign({}, step, {
+      key: step.title
+    }));
+  })));
+}
+
+Steps.defaultProps = {
+  // test: () => {},
+  // onChange: () => {},
+  labelPlacement: 'horizontal',
+  size: 'medium',
+  initial: 1,
+  type: 'default',
+  steps: [{
+    title: 'Title 1',
+    description: 'Title 1 Description',
+    subTitle: 'sub Title'
+  }, {
+    title: 'Title 2',
+    description: 'Title 2 Description'
+  }, {
+    title: 'Title 3',
+    description: 'Title 3 Description'
+  }, {
+    title: 'Title 4',
+    description: 'Title 4 Description'
+  }],
+  progressDot: false,
+  current: 1,
+  status: 'process',
+  direction: 'horizontal',
+  className: ''
+};
+/* harmony default export */ __webpack_exports__["default"] = (Steps);
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/Steps/Steps.scss":
+/*!**************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/Steps/Steps.scss ***!
+  \**************************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/Tabs/Tabs.js":
+/*!**********************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/Tabs/Tabs.js ***!
+  \**********************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/slicedToArray */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/slicedToArray.js");
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutProperties */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/objectWithoutProperties.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _bumaga_tabs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @bumaga/tabs */ "./node_modules/@bumaga/tabs/dist/index.js");
+/* harmony import */ var _Button_Button__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../Button/Button */ "./node_modules/wpvibes-components/dist/components/Button/Button.js");
+/* harmony import */ var _Tabs_scss__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./Tabs.scss */ "./node_modules/wpvibes-components/dist/components/Tabs/Tabs.scss");
+/* harmony import */ var _Tabs_scss__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(_Tabs_scss__WEBPACK_IMPORTED_MODULE_5__);
+
+
+
+/* eslint-disable react/jsx-props-no-spreading */
+
+
+
+
+
+function Tabs(props) {
+  var className = props.className,
+      currentTabIndex = props.currentTabIndex,
+      _props$tabs = props.tabs,
+      tabs = _props$tabs === void 0 ? [] : _props$tabs,
+      direction = props.direction,
+      size = props.size,
+      rest = Object(_babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_1__["default"])(props, ["className", "currentTabIndex", "tabs", "direction", "size"]);
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_2__["useState"])(currentTabIndex),
+      _useState2 = Object(_babel_runtime_helpers_esm_slicedToArray__WEBPACK_IMPORTED_MODULE_0__["default"])(_useState, 2),
+      activeTabIndex = _useState2[0],
+      setActiveTabIndex = _useState2[1];
+
+  Object(react__WEBPACK_IMPORTED_MODULE_2__["useEffect"])(function () {
+    setActiveTabIndex(currentTabIndex);
+  }, [currentTabIndex]);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", Object.assign({
+    className: "wpvibes-tabs-wrapper ".concat(className, " ").concat(direction)
+  }, rest), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(_bumaga_tabs__WEBPACK_IMPORTED_MODULE_3__["Tabs"], null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", {
+    className: "wpvibes-tabs"
+  }, tabs.map(function (tab) {
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(Tab, {
+      tabCount: tabs.length,
+      key: tab,
+      activeTabIndex: activeTabIndex,
+      size: size
+    }, tab.title);
+  })), tabs.map(function (tab) {
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_2___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(Panel, null, tab.content));
+  })));
+} // eslint-disable-next-line react/prop-types
+
+
+var Tab = function Tab(_ref) {
+  var children = _ref.children,
+      activeTabIndex = _ref.activeTabIndex,
+      size = _ref.size,
+      tabCount = _ref.tabCount;
+
+  var _useTabState = Object(_bumaga_tabs__WEBPACK_IMPORTED_MODULE_3__["useTabState"])(),
+      onClick = _useTabState.onClick,
+      isActive = _useTabState.isActive; // eslint-disable-next-line react/button-has-type
+
+
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(_Button_Button__WEBPACK_IMPORTED_MODULE_4__["default"], {
+    style: {
+      width: "".concat(100 / tabCount, "%")
+    },
+    className: isActive ? "wpvibes-active-tab-".concat(activeTabIndex) : '',
+    size: size,
+    variant: isActive ? 'primary' : 'default',
+    onClick: onClick
+  }, children);
+}; // eslint-disable-next-line react/prop-types
+
+
+var Panel = function Panel(_ref2) {
+  var children = _ref2.children;
+  var isActive = Object(_bumaga_tabs__WEBPACK_IMPORTED_MODULE_3__["usePanelState"])();
+  return isActive ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", {
+    className: "wpvibes-tabs-content-wrapper"
+  }, children) : null;
+};
+
+Tabs.defaultProps = {
+  size: 'large',
+  direction: 'vertical',
+  currentTabIndex: 0,
+  className: ''
+};
+/* harmony default export */ __webpack_exports__["default"] = (Tabs);
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/Tabs/Tabs.scss":
+/*!************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/Tabs/Tabs.scss ***!
+  \************************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
+/***/ "./node_modules/wpvibes-components/dist/components/Toast/Toast.js":
+/*!************************************************************************!*\
+  !*** ./node_modules/wpvibes-components/dist/components/Toast/Toast.js ***!
+  \************************************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @babel/runtime/helpers/esm/objectWithoutProperties */ "./node_modules/wpvibes-components/node_modules/@babel/runtime/helpers/esm/objectWithoutProperties.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var light_toast__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! light-toast */ "./node_modules/light-toast/dist/index.es.js");
+
+
+/* eslint-disable react/jsx-props-no-spreading */
+
+
+
+function Toast(props) {
+  var className = props.className,
+      variant = props.variant,
+      message = props.message,
+      title = props.title,
+      timeToClose = props.timeToClose,
+      callback = props.callback,
+      isLoadingCompleted = props.isLoadingCompleted,
+      rest = Object(_babel_runtime_helpers_esm_objectWithoutProperties__WEBPACK_IMPORTED_MODULE_0__["default"])(props, ["className", "variant", "message", "title", "timeToClose", "callback", "isLoadingCompleted"]);
+
+  var hideToast = function hideToast() {
+    light_toast__WEBPACK_IMPORTED_MODULE_2__["default"].hide();
+  };
+
+  Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {
+    if (isLoadingCompleted) {
+      hideToast();
+    }
+  }, [isLoadingCompleted]);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", Object.assign({
+    className: "wpvibes-toast-wrapper ".concat(className)
+  }, rest), variant === 'info' && light_toast__WEBPACK_IMPORTED_MODULE_2__["default"].info(message, timeToClose, function () {
+    callback();
+  }), variant === 'fail' && light_toast__WEBPACK_IMPORTED_MODULE_2__["default"].fail(message, timeToClose, function () {
+    callback();
+  }), variant === 'success' && light_toast__WEBPACK_IMPORTED_MODULE_2__["default"].success(message, timeToClose, function () {
+    callback();
+  }), variant === 'loading' && light_toast__WEBPACK_IMPORTED_MODULE_2__["default"].loading(message, function () {
+    callback();
+  }));
+}
+
+Toast.defaultProps = {
+  isLoadingCompleted: false,
+  callback: function callback() {},
+  timeToClose: 1000,
+  title: 'Title',
+  message: 'Default Message...',
+  variant: 'info',
+  className: ''
+};
+/* harmony default export */ __webpack_exports__["default"] = (Toast);
+
+/***/ }),
+
 /***/ "./node_modules/wpvibes-components/dist/components/Toggle/Toggle.js":
 /*!**************************************************************************!*\
   !*** ./node_modules/wpvibes-components/dist/components/Toggle/Toggle.js ***!
@@ -106562,7 +111601,7 @@ Toggle.defaultProps = {
 /*!*******************************************************!*\
   !*** ./node_modules/wpvibes-components/dist/index.js ***!
   \*******************************************************/
-/*! exports provided: Button, DatePicker, Select, ReactTable, Checkbox, Input, ModalPopup, Popover, Radio, Toggle */
+/*! exports provided: Button, DatePicker, Select, ReactTable, Checkbox, Input, ModalPopup, Popover, Radio, Toggle, Alert, Toast, ProgressBar, CircularProgressBar, Tabs, Steps */
 /***/ (function(module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -106597,6 +111636,23 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _components_Toggle_Toggle__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./components/Toggle/Toggle */ "./node_modules/wpvibes-components/dist/components/Toggle/Toggle.js");
 /* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "Toggle", function() { return _components_Toggle_Toggle__WEBPACK_IMPORTED_MODULE_9__["default"]; });
 
+/* harmony import */ var _components_Alert_Alert__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./components/Alert/Alert */ "./node_modules/wpvibes-components/dist/components/Alert/Alert.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "Alert", function() { return _components_Alert_Alert__WEBPACK_IMPORTED_MODULE_10__["default"]; });
+
+/* harmony import */ var _components_Toast_Toast__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./components/Toast/Toast */ "./node_modules/wpvibes-components/dist/components/Toast/Toast.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "Toast", function() { return _components_Toast_Toast__WEBPACK_IMPORTED_MODULE_11__["default"]; });
+
+/* harmony import */ var _components_ProgressBar_ProgressBar__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./components/ProgressBar/ProgressBar */ "./node_modules/wpvibes-components/dist/components/ProgressBar/ProgressBar.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "ProgressBar", function() { return _components_ProgressBar_ProgressBar__WEBPACK_IMPORTED_MODULE_12__["default"]; });
+
+/* harmony import */ var _components_CircularProgressBar_CircularProgressBar__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./components/CircularProgressBar/CircularProgressBar */ "./node_modules/wpvibes-components/dist/components/CircularProgressBar/CircularProgressBar.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "CircularProgressBar", function() { return _components_CircularProgressBar_CircularProgressBar__WEBPACK_IMPORTED_MODULE_13__["default"]; });
+
+/* harmony import */ var _components_Tabs_Tabs__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./components/Tabs/Tabs */ "./node_modules/wpvibes-components/dist/components/Tabs/Tabs.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "Tabs", function() { return _components_Tabs_Tabs__WEBPACK_IMPORTED_MODULE_14__["default"]; });
+
+/* harmony import */ var _components_Steps_Steps__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./components/Steps/Steps */ "./node_modules/wpvibes-components/dist/components/Steps/Steps.js");
+/* harmony reexport (safe) */ __webpack_require__.d(__webpack_exports__, "Steps", function() { return _components_Steps_Steps__WEBPACK_IMPORTED_MODULE_15__["default"]; });
 
 
 
@@ -106604,7 +111660,13 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
-//import Notification from './components/Notification/Notification';
+
+
+
+
+
+
+
 
 
 
@@ -107229,6 +112291,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _table_Table__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./table/Table */ "./src/apps/log/table/Table.jsx");
 /* harmony import */ var wpvibes_components__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! wpvibes-components */ "./node_modules/wpvibes-components/dist/index.js");
 /* harmony import */ var react_icons_ai__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! react-icons/ai */ "./node_modules/react-icons/ai/index.esm.js");
+/* harmony import */ var _index_scss__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./index.scss */ "./src/apps/log/index.scss");
+/* harmony import */ var _index_scss__WEBPACK_IMPORTED_MODULE_9___default = /*#__PURE__*/__webpack_require__.n(_index_scss__WEBPACK_IMPORTED_MODULE_9__);
 function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
 
 function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
@@ -107255,7 +112319,11 @@ function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 
 
+
 function Main() {
+  var now = new Date();
+  console.log("Now", now);
+
   var _useState = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(false),
       _useState2 = _slicedToArray(_useState, 2),
       noData = _useState2[0],
@@ -107276,12 +112344,12 @@ function Main() {
       pages = _useState8[0],
       setPage = _useState8[1];
 
-  var _useState9 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
+  var _useState9 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(new Date(now.setDate(now.getDate() - 30))),
       _useState10 = _slicedToArray(_useState9, 2),
       startDate = _useState10[0],
       setStartDate = _useState10[1];
 
-  var _useState11 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
+  var _useState11 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(new Date()),
       _useState12 = _slicedToArray(_useState11, 2),
       endDate = _useState12[0],
       setEndDate = _useState12[1];
@@ -107300,6 +112368,21 @@ function Main() {
       _useState18 = _slicedToArray(_useState17, 2),
       pageIndex = _useState18[0],
       setPageIndex = _useState18[1];
+
+  var _useState19 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])("Date Filter"),
+      _useState20 = _slicedToArray(_useState19, 2),
+      dfContent = _useState20[0],
+      setDfContent = _useState20[1];
+
+  var _useState21 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
+      _useState22 = _slicedToArray(_useState21, 2),
+      dateLabel = _useState22[0],
+      setDateLabel = _useState22[1];
+
+  var _useState23 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(0),
+      _useState24 = _slicedToArray(_useState23, 2),
+      activeTab = _useState24[0],
+      setActiveTab = _useState24[1];
 
   var getData = /*#__PURE__*/function () {
     var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
@@ -107332,6 +112415,7 @@ function Main() {
               entries = _context.sent;
               cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
               data.length <= 0 ? setNoData(true) : setNoData(false);
+              console.log("totalRows", totalRows);
               setColumns(cols.map(function (col) {
                 return {
                   key: col,
@@ -107343,7 +112427,7 @@ function Main() {
               setData(data);
               setPage(Math.ceil(totalRows / pageSize));
 
-            case 13:
+            case 14:
             case "end":
               return _context.stop();
           }
@@ -107356,7 +112440,8 @@ function Main() {
     };
   }();
 
-  var setDates = function setDates(range) {
+  var setDates = function setDates(range, label) {
+    console.log(label);
     var startDateString = range.selection.startDate;
     var endDateString = range.selection.endDate;
     var startDate = new Date(startDateString);
@@ -107366,9 +112451,8 @@ function Main() {
     endDate = endDate.toLocaleDateString();
     endDate = endDate.split("/").reverse().join("-");
     setStartDate(startDate);
-    setEndDate(endDate); // const dadfa = new Date(startDateMili);
-    // console.log("Start Date", dadfa.toLocaleDateString());
-    // console.log("End Date", Date.parse(endDate));
+    setEndDate(endDate);
+    setDateLabel(label);
   };
 
   var handleClick = function handleClick() {
@@ -107378,9 +112462,25 @@ function Main() {
   var handleApplyClick = function handleApplyClick() {
     setOpen(!isOpen);
     getData(pageIndex, pageSize);
+
+    if (dateLabel === "Today" || dateLabel === "Yesterday") {
+      setDfContent(dateLabel + " (" + startDate + ")");
+    } else {
+      setDfContent(dateLabel + " (" + startDate + " To " + endDate + ")");
+    }
+
+    if (dateLabel === "Custom") {
+      setActiveTab(1);
+    } else {
+      setActiveTab(0);
+    }
   };
 
   Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {}, [columns]);
+  console.log("startDate", startDate);
+  console.log("endDate", endDate); // console.log("pages", pages);
+
+  console.log("Active Tab", activeTab);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
@@ -107391,11 +112491,20 @@ function Main() {
     },
     isOpen: isOpen,
     trigger: ["click"],
-    text: "Date Filter",
+    text: dfContent,
     content: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["DatePicker"], {
-      onChange: function onChange(range) {
-        return setDates(range);
-      }
+      onChange: function onChange(range, label) {
+        return setDates(range, label);
+      } // onChange={(args, label) => {
+      //   const { selection } = args;
+      //   console.log({ args });
+      //   console.log("lab", label);
+      // }}
+      ,
+      variant: "tab",
+      startDate: new Date(startDate),
+      endDate: new Date(endDate) //activeTabIndex={1}
+
     }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
       className: "buttons-wrap",
       style: {
@@ -107428,6 +112537,11 @@ function Main() {
       var pageIndex = _ref2.pageIndex,
           pageSize = _ref2.pageSize;
       return getData(pageIndex, pageSize);
+    },
+    getCurrentRowDetails: function getCurrentRowDetails(rowDetail) {
+      console.log({
+        rowDetail: rowDetail
+      });
     },
     initialPageIndex: 0
   })) : /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
@@ -107470,6 +112584,17 @@ function Main() {
 }
 
 /* harmony default export */ __webpack_exports__["default"] = (Main);
+
+/***/ }),
+
+/***/ "./src/apps/log/index.scss":
+/*!*********************************!*\
+  !*** ./src/apps/log/index.scss ***!
+  \*********************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
 
 /***/ }),
 

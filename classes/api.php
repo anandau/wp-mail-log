@@ -97,11 +97,13 @@ class API extends WP_REST_Controller
         foreach ($wpdb->get_col("DESC " . $table_name, 0) as $column_name) {
             $cols[] = $column_name;
         }
-        $entry_count_query = "SELECT count(id) from " . $table_name;
+        $entry_count_query = "SELECT count(id) from " . $table_name . " WHERE " . implode(' and ', $where);
         //return $entry_count_query;
         $entry_result = $wpdb->get_var($entry_count_query);
+        $columns = ["id", "to_email", "subject", "message", "headers", "attachments",  "sent_date"];
         $res = [
-            'columns'   => $cols,
+            // 'columns'   => $cols,
+            'columns' => $columns,
             'data' => $sql,
             'totalRows' => $entry_result
         ];

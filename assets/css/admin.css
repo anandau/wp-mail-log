@@ -1,6 +1,6 @@
 .wml-topbar {
   margin: 0 0 0 -20px;
-  padding: 15px 20px 0px 20px;
+  padding: 0px 20px 0px 20px;
   background: #fff;
   border: 1px solid #ccd0d4;
   display: flex;
@@ -10,7 +10,6 @@
 .wml-branding {
   display: flex;
   align-items: center;
-  padding-bottom: 10px;
 }
 
 .wml-topbar .wml-branding h1 {

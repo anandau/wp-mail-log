@@ -1,0 +1,30 @@
+#wml-content {
+  .wml-control-wrapper {
+    .wpvibes-popover-wrapper {
+      .wpvibes-trigger {
+        min-width: 310px !important;
+        justify-content: center;
+        position: relative;
+        background-color: #1890ff;
+        color: #ffffff;
+        font-size: 15px;
+        padding: 10px;
+        svg {
+          position: absolute;
+          right: 10px;
+        }
+      }
+    }
+  }
+}
+#wpwrap {
+  .wml-topbar {
+    .wml-logo {
+      svg {
+        display: flex;
+        width: 50px;
+        height: 50px;
+      }
+    }
+  }
+}
