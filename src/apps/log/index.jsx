@@ -65,6 +65,7 @@ function Main() {
   const thisYear = getCurrentPreviousQuarter("year");
 
   const getData = async (pageIndex = 0, pageSize = 5) => {
+    setIsLoading(true);
     setPageSize(pageSize);
     setPageIndex(pageIndex);
 
@@ -81,6 +82,7 @@ function Main() {
 
     const entries = await fetchLogs(params);
     const { columns: cols, data, totalRows } = entries;
+    setIsLoading(false);
     data.length <= 0 ? setNoData(true) : setNoData(false);
     setColumns(
       cols.map((col) => {
@@ -158,6 +160,7 @@ function Main() {
 
   const handleApplyClick = () => {
     setOpen(!isOpen);
+    setIsLoading(true);
     const dateFilter = {
       startDate: startDate,
       endDate: endDate,
@@ -170,6 +173,7 @@ function Main() {
   };
 
   const setPopoverLabel = () => {
+    "Custom" === dateLabel ? setActiveTab(1) : setActiveTab(0);
     if (endDate === startDate) {
       setDfContent(`${dateLabel} (${startDate})`);
     } else {
@@ -259,7 +263,7 @@ function Main() {
             <ReactTable
               columns={columns}
               data={data}
-              isLoading={data.length <= 0}
+              isLoading={isLoading}
               isManualPagination={true}
               controlledPageCount={pages}
               fetchData={({ pageIndex, pageSize }) =>
@@ -272,13 +276,6 @@ function Main() {
               //     endDate: new Date(),
               //   },
               // ]}
-              customRange={[
-                {
-                  label: "Last 30 Days",
-                  startDate: new Date(now.getDate() - 30),
-                  endDate: new Date(),
-                },
-              ]}
               getCurrentRowDetails={(rowDetail) => {
                 console.log({ rowDetail });
               }}

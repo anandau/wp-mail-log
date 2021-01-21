@@ -112452,6 +112452,7 @@ function Main() {
             case 0:
               pageIndex = _args.length > 0 && _args[0] !== undefined ? _args[0] : 0;
               pageSize = _args.length > 1 && _args[1] !== undefined ? _args[1] : 5;
+              setIsLoading(true);
               setPageSize(pageSize);
               setPageIndex(pageIndex);
               dates = getDate();
@@ -112464,12 +112465,13 @@ function Main() {
                 startDate: dates.startDate,
                 endDate: dates.endDate
               };
-              _context.next = 9;
+              _context.next = 10;
               return Object(_fetch__WEBPACK_IMPORTED_MODULE_5__["fetchLogs"])(params);
 
-            case 9:
+            case 10:
               entries = _context.sent;
               cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
+              setIsLoading(false);
               data.length <= 0 ? setNoData(true) : setNoData(false);
               setColumns(cols.map(function (col) {
                 return {
@@ -112482,7 +112484,7 @@ function Main() {
               setData(data);
               setPage(Math.ceil(totalRows / pageSize));
 
-            case 15:
+            case 17:
             case "end":
               return _context.stop();
           }
@@ -112551,6 +112553,7 @@ function Main() {
 
   var handleApplyClick = function handleApplyClick() {
     setOpen(!isOpen);
+    setIsLoading(true);
     var dateFilter = {
       startDate: startDate,
       endDate: endDate,
@@ -112562,6 +112565,8 @@ function Main() {
   };
 
   var setPopoverLabel = function setPopoverLabel() {
+    "Custom" === dateLabel ? setActiveTab(1) : setActiveTab(0);
+
     if (endDate === startDate) {
       setDfContent("".concat(dateLabel, " (").concat(startDate, ")"));
     } else {
@@ -112639,7 +112644,7 @@ function Main() {
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["ReactTable"], {
     columns: columns,
     data: data,
-    isLoading: data.length <= 0,
+    isLoading: isLoading,
     isManualPagination: true,
     controlledPageCount: pages,
     fetchData: function fetchData(_ref2) {
@@ -112654,11 +112659,6 @@ function Main() {
     //   },
     // ]}
     ,
-    customRange: [{
-      label: "Last 30 Days",
-      startDate: new Date(now.getDate() - 30),
-      endDate: new Date()
-    }],
     getCurrentRowDetails: function getCurrentRowDetails(rowDetail) {
       console.log({
         rowDetail: rowDetail
