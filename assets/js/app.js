@@ -109281,8 +109281,7 @@ function DatePicker(props) {
       startDatePlaceholder = _props$startDatePlace === void 0 ? 'Start Date' : _props$startDatePlace,
       _props$endDatePlaceho = props.endDatePlaceholder,
       endDatePlaceholder = _props$endDatePlaceho === void 0 ? 'End Date' : _props$endDatePlaceho,
-      _props$customRange = props.customRange,
-      customRange = _props$customRange === void 0 ? null : _props$customRange,
+      customRange = props.customRange,
       _onChange = props.onChange,
       currentTabIndex = props.activeTabIndex,
       tabDirection = props.tabDirection,
@@ -109307,6 +109306,9 @@ function DatePicker(props) {
   Object(react__WEBPACK_IMPORTED_MODULE_3__["useEffect"])(function () {
     setActiveTabIndex(currentTabIndex);
   }, [currentTabIndex]);
+  console.log({
+    props: props
+  });
 
   if (customRange) {
     staticRanges = Object(react_date_range__WEBPACK_IMPORTED_MODULE_7__["createStaticRanges"])([].concat(Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_0__["default"])(react_date_range__WEBPACK_IMPORTED_MODULE_7__["defaultStaticRanges"]), Object(_babel_runtime_helpers_esm_toConsumableArray__WEBPACK_IMPORTED_MODULE_0__["default"])(customRange.map(function (cRange) {
@@ -109507,6 +109509,7 @@ const Panel = ({ children }) => {
 
 
 DatePicker.defaultProps = {
+  customRange: null,
   tabDirection: 'vertical',
   activeTabIndex: 0,
   variant: 'dateRangePicker',
@@ -111383,11 +111386,14 @@ function Tabs(props) {
       setActiveTabIndex = _useState2[1];
 
   Object(react__WEBPACK_IMPORTED_MODULE_2__["useEffect"])(function () {
+    // console.log({ currentTabIndex });
     setActiveTabIndex(currentTabIndex);
   }, [currentTabIndex]);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", Object.assign({
     className: "wpvibes-tabs-wrapper ".concat(className, " ").concat(direction)
-  }, rest), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(_bumaga_tabs__WEBPACK_IMPORTED_MODULE_3__["Tabs"], null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", {
+  }, rest), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(_bumaga_tabs__WEBPACK_IMPORTED_MODULE_3__["Tabs"], {
+    state: [activeTabIndex, setActiveTabIndex]
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", {
     className: "wpvibes-tabs"
   }, tabs.map(function (tab) {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement(Tab, {
@@ -112373,7 +112379,7 @@ function Main() {
       dfContent = _useState20[0],
       setDfContent = _useState20[1];
 
-  var _useState21 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(""),
+  var _useState21 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])("Last 30 Days"),
       _useState22 = _slicedToArray(_useState21, 2),
       dateLabel = _useState22[0],
       setDateLabel = _useState22[1];
@@ -112382,6 +112388,11 @@ function Main() {
       _useState24 = _slicedToArray(_useState23, 2),
       activeTab = _useState24[0],
       setActiveTab = _useState24[1];
+
+  var _useState25 = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(true),
+      _useState26 = _slicedToArray(_useState25, 2),
+      isLoading = _useState26[0],
+      setIsLoading = _useState26[1];
 
   function getCurrentPreviousQuarter(value) {
     var today = new Date();
@@ -112423,17 +112434,12 @@ function Main() {
   var thisQuarter = getCurrentPreviousQuarter("quarter");
   var lastYear = getCurrentPreviousQuarter("previousYear");
   var thisYear = getCurrentPreviousQuarter("year");
-  console.log({
-    thisYear: thisYear
-  });
-  console.log({
-    lastYear: lastYear
-  });
 
   var getData = /*#__PURE__*/function () {
     var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
       var pageIndex,
           pageSize,
+          dates,
           params,
           entries,
           cols,
@@ -112448,16 +112454,20 @@ function Main() {
               pageSize = _args.length > 1 && _args[1] !== undefined ? _args[1] : 5;
               setPageSize(pageSize);
               setPageIndex(pageIndex);
+              dates = getDate();
+              console.log({
+                dates: dates
+              });
               params = {
                 pageSize: pageSize,
                 pageIndex: pageIndex,
-                startDate: startDate,
-                endDate: endDate
+                startDate: dates.startDate,
+                endDate: dates.endDate
               };
-              _context.next = 7;
+              _context.next = 9;
               return Object(_fetch__WEBPACK_IMPORTED_MODULE_5__["fetchLogs"])(params);
 
-            case 7:
+            case 9:
               entries = _context.sent;
               cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
               data.length <= 0 ? setNoData(true) : setNoData(false);
@@ -112472,7 +112482,7 @@ function Main() {
               setData(data);
               setPage(Math.ceil(totalRows / pageSize));
 
-            case 13:
+            case 15:
             case "end":
               return _context.stop();
           }
@@ -112485,7 +112495,27 @@ function Main() {
     };
   }();
 
-  var setDates = function setDates(range, label) {
+  var getDate = function getDate() {
+    // console.log({ localStorageData });
+    var localStorageData = JSON.parse(localStorage.getItem("dateFilter"));
+
+    if (localStorageData) {
+      setStartDate(localStorageData.startDate);
+      setEndDate(localStorageData.endDate);
+      setDateLabel(localStorageData.label);
+      return {
+        startDate: localStorageData.startDate,
+        endDate: localStorageData.endDate
+      };
+    }
+
+    return {
+      startDate: startDate,
+      endDate: endDate
+    };
+  };
+
+  var setDates = function setDates(range, label, update) {
     var startDateString = range.selection.startDate;
     var endDateString = range.selection.endDate;
     var startDate = new Date(startDateString);
@@ -112494,33 +112524,56 @@ function Main() {
     var endDate = new Date(endDateString);
     endDate = endDate.toLocaleDateString();
     endDate = endDate.split("/").reverse().join("-");
-    setStartDate(startDate);
-    setEndDate(endDate);
-    setDateLabel(label);
+
+    if (update) {
+      setStartDate(startDate);
+      setEndDate(endDate);
+      setDateLabel(label);
+    }
   };
+
+  Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {
+    setDates({
+      selection: {
+        startDate: startDate,
+        endDate: endDate
+      }
+    }, dateLabel, false);
+    setPopoverLabel();
+  }, [startDate, endDate, dateLabel]); // useEffect(() => {
+  //   setDateLabel(), dateLabel;
+  // });
 
   var handleClick = function handleClick() {
     setOpen(!isOpen);
+    setPopoverLabel();
   };
 
   var handleApplyClick = function handleApplyClick() {
     setOpen(!isOpen);
+    var dateFilter = {
+      startDate: startDate,
+      endDate: endDate,
+      label: dateLabel
+    };
+    localStorage.setItem("dateFilter", JSON.stringify(dateFilter));
     getData(pageIndex, pageSize);
-
-    if (dateLabel === "Today" || dateLabel === "Yesterday") {
-      setDfContent(dateLabel + " (" + startDate + ")");
-    } else {
-      setDfContent(dateLabel + " (" + startDate + " To " + endDate + ")");
-    }
-
-    if (dateLabel === "Custom") {
-      setActiveTab(1);
-    } else {
-      setActiveTab(0);
-    }
+    setPopoverLabel();
   };
 
-  Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {}, [columns]);
+  var setPopoverLabel = function setPopoverLabel() {
+    if (endDate === startDate) {
+      setDfContent("".concat(dateLabel, " (").concat(startDate, ")"));
+    } else {
+      setDfContent("".concat(dateLabel, " (").concat(startDate, " To ").concat(endDate, ")"));
+    }
+  }; //useEffect(() => {}, [columns]);
+
+
+  Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {}, []);
+  console.log("StartDate", startDate);
+  console.log("EndDate", endDate);
+  console.log("label", dateLabel);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
@@ -112534,7 +112587,7 @@ function Main() {
     text: dfContent,
     content: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["DatePicker"], {
       onChange: function onChange(range, label) {
-        return setDates(range, label);
+        return setDates(range, label, true);
       },
       customRange: [{
         label: "Last 30 Days",
@@ -112559,8 +112612,8 @@ function Main() {
       }],
       variant: "tab",
       startDate: new Date(startDate),
-      endDate: new Date(endDate) //activeTabIndex={1}
-
+      endDate: new Date(endDate),
+      activeTabIndex: activeTab
     }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
       className: "buttons-wrap",
       style: {

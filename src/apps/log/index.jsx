@@ -23,9 +23,9 @@ function Main() {
   const [pageSize, setPageSize] = useState(5);
   const [pageIndex, setPageIndex] = useState(0);
   const [dfContent, setDfContent] = useState("Date Filter");
-  const [dateLabel, setDateLabel] = useState("");
+  const [dateLabel, setDateLabel] = useState("Last 30 Days");
   const [activeTab, setActiveTab] = useState(0);
-
+  const [isLoading, setIsLoading] = useState(true);
   function getCurrentPreviousQuarter(value) {
     const today = new Date();
     const quarter = Math.floor(today.getMonth() / 3);
@@ -63,17 +63,22 @@ function Main() {
   const thisQuarter = getCurrentPreviousQuarter("quarter");
   const lastYear = getCurrentPreviousQuarter("previousYear");
   const thisYear = getCurrentPreviousQuarter("year");
-  console.log({ thisYear });
-  console.log({ lastYear });
+
   const getData = async (pageIndex = 0, pageSize = 5) => {
     setPageSize(pageSize);
     setPageIndex(pageIndex);
+
+    const dates = getDate();
+
+    console.log({ dates });
+
     const params = {
       pageSize: pageSize,
       pageIndex: pageIndex,
-      startDate: startDate,
-      endDate: endDate,
+      startDate: dates.startDate,
+      endDate: dates.endDate,
     };
+
     const entries = await fetchLogs(params);
     const { columns: cols, data, totalRows } = entries;
     data.length <= 0 ? setNoData(true) : setNoData(false);
@@ -93,7 +98,25 @@ function Main() {
     setPage(Math.ceil(totalRows / pageSize));
   };
 
-  const setDates = (range, label) => {
+  const getDate = () => {
+    // console.log({ localStorageData });
+    const localStorageData = JSON.parse(localStorage.getItem("dateFilter"));
+    if (localStorageData) {
+      setStartDate(localStorageData.startDate);
+      setEndDate(localStorageData.endDate);
+      setDateLabel(localStorageData.label);
+      return {
+        startDate: localStorageData.startDate,
+        endDate: localStorageData.endDate,
+      };
+    }
+    return {
+      startDate,
+      endDate,
+    };
+  };
+
+  const setDates = (range, label, update) => {
     const startDateString = range.selection.startDate;
     const endDateString = range.selection.endDate;
     let startDate = new Date(startDateString);
@@ -102,31 +125,63 @@ function Main() {
     let endDate = new Date(endDateString);
     endDate = endDate.toLocaleDateString();
     endDate = endDate.split("/").reverse().join("-");
-    setStartDate(startDate);
-    setEndDate(endDate);
-    setDateLabel(label);
+
+    if (update) {
+      setStartDate(startDate);
+      setEndDate(endDate);
+      setDateLabel(label);
+    }
   };
+
+  useEffect(() => {
+    setDates(
+      {
+        selection: {
+          startDate,
+          endDate,
+        },
+      },
+      dateLabel,
+      false
+    );
+    setPopoverLabel();
+  }, [startDate, endDate, dateLabel]);
+
+  // useEffect(() => {
+  //   setDateLabel(), dateLabel;
+  // });
 
   const handleClick = () => {
     setOpen(!isOpen);
+    setPopoverLabel();
   };
 
   const handleApplyClick = () => {
     setOpen(!isOpen);
+    const dateFilter = {
+      startDate: startDate,
+      endDate: endDate,
+      label: dateLabel,
+    };
+    localStorage.setItem("dateFilter", JSON.stringify(dateFilter));
+
     getData(pageIndex, pageSize);
-    if (dateLabel === "Today" || dateLabel === "Yesterday") {
-      setDfContent(dateLabel + " (" + startDate + ")");
+    setPopoverLabel();
+  };
+
+  const setPopoverLabel = () => {
+    if (endDate === startDate) {
+      setDfContent(`${dateLabel} (${startDate})`);
     } else {
-      setDfContent(dateLabel + " (" + startDate + " To " + endDate + ")");
-    }
-    if (dateLabel === "Custom") {
-      setActiveTab(1);
-    } else {
-      setActiveTab(0);
+      setDfContent(`${dateLabel} (${startDate} To ${endDate})`);
     }
   };
 
-  useEffect(() => {}, [columns]);
+  //useEffect(() => {}, [columns]);
+  useEffect(() => {}, []);
+  console.log("StartDate", startDate);
+  console.log("EndDate", endDate);
+  console.log("label", dateLabel);
   return (
     <>
       {/* Contorller Start */}
@@ -140,7 +195,7 @@ function Main() {
             content={
               <>
                 <DatePicker
-                  onChange={(range, label) => setDates(range, label)}
+                  onChange={(range, label) => setDates(range, label, true)}
                   customRange={[
                     {
                       label: "Last 30 Days",
@@ -173,7 +228,7 @@ function Main() {
                   variant="tab"
                   startDate={new Date(startDate)}
                   endDate={new Date(endDate)}
-                  //activeTabIndex={1}
+                  activeTabIndex={activeTab}
                 />
                 <div
                   className="buttons-wrap"

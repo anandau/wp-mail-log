@@ -61,7 +61,7 @@ class WP_MAIL_LOG
 			'dashicons-email-alt',
 			'5'
 		);
-		add_submenu_page('wp-mail-log', __('WP Mail Logs', 'wpv-wml'), __('Emails Logs', 'wpv-wml'), 'publish_posts', 'wp-mail-log', array($this, 'create_wp_mail_page'), 1);
+		add_submenu_page('wp-mail-log', __('WP Mail Logs', 'wpv-wml'), __('Emails Logs', 'wpv-wml'), 'manage_options', 'wp-mail-log', array($this, 'create_wp_mail_page'), 1);
 		//add_submenu_page('wp-mail-log', __('WP Mail Analytics', 'wpv-wml'), 'Emails Analytics', 'publish_posts', 'wp-mail-analytics', array($this, 'show_mail_analytics'), 2);
 	}
 
@@ -112,9 +112,9 @@ class WP_MAIL_LOG
 							$active = ($current_screen->id === $id) ? 'wml-nav-active' : '';
 							$target = $link['label'] === 'Get Support' ? 'target="_blank"' : '';
 					?>
-							<!-- <li class="<?php echo $active; ?>">
+							<li class="<?php echo $active; ?>">
 								<a <?php echo $target; ?> href="<?php echo $link['link']; ?>"><?php echo $link['label']; ?></a>
-							</li> -->
+							</li>
 					<?php
 						}
 					}

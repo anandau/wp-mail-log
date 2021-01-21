@@ -771,6 +771,7 @@
       border-color: #7e8993;
       box-shadow: none;
       border-radius: 3px;
+      padding: 0 8px 0 2px;
       min-height: 30px;
       max-width: 25rem; }
   .wpvibes-react-table-wrapper .wpvibes-react-table-pagination .wpvibes-react-table-navigation {
