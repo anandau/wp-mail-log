@@ -11,7 +11,6 @@ import "./index.scss";
 
 function Main() {
   let now = new Date();
-  console.log("Now", now);
   const [noData, setNoData] = useState(false);
   const [columns, setColumns] = useState([]);
   const [data, setData] = useState([]);
@@ -27,6 +26,45 @@ function Main() {
   const [dateLabel, setDateLabel] = useState("");
   const [activeTab, setActiveTab] = useState(0);
 
+  function getCurrentPreviousQuarter(value) {
+    const today = new Date();
+    const quarter = Math.floor(today.getMonth() / 3);
+    let fistDate;
+    let lastDate;
+
+    switch (value) {
+      case "previousQuarter":
+        fistDate = new Date(today.getFullYear(), quarter * 3 - 3, 1);
+        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
+        break;
+      case "quarter":
+        fistDate = new Date(today.getFullYear(), quarter * 3, 1);
+        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
+        break;
+      case "previousYear":
+        let ly = today.getFullYear() - 1;
+        fistDate = new Date(ly, 0, 1, 0, 0, 0);
+        lastDate = new Date(ly, 11, 31, 23, 59, 59);
+        break;
+      case "year":
+        let year = today.getFullYear();
+        fistDate = new Date(year, 0, 1, 0, 0, 0);
+        lastDate = new Date(year, 11, 31, 23, 59, 59);
+        break;
+    }
+
+    return {
+      StartDate: fistDate,
+      EndDate: lastDate,
+    };
+  }
+
+  const lastQuarter = getCurrentPreviousQuarter("previousQuarter");
+  const thisQuarter = getCurrentPreviousQuarter("quarter");
+  const lastYear = getCurrentPreviousQuarter("previousYear");
+  const thisYear = getCurrentPreviousQuarter("year");
+  console.log({ thisYear });
+  console.log({ lastYear });
   const getData = async (pageIndex = 0, pageSize = 5) => {
     setPageSize(pageSize);
     setPageIndex(pageIndex);
@@ -39,7 +77,6 @@ function Main() {
     const entries = await fetchLogs(params);
     const { columns: cols, data, totalRows } = entries;
     data.length <= 0 ? setNoData(true) : setNoData(false);
-    console.log("totalRows", totalRows);
     setColumns(
       cols.map((col) => {
         return {
@@ -57,7 +94,6 @@ function Main() {
   };
 
   const setDates = (range, label) => {
-    console.log(label);
     const startDateString = range.selection.startDate;
     const endDateString = range.selection.endDate;
     let startDate = new Date(startDateString);
@@ -91,10 +127,6 @@ function Main() {
   };
 
   useEffect(() => {}, [columns]);
-  console.log("startDate", startDate);
-  console.log("endDate", endDate);
-  // console.log("pages", pages);
-  console.log("Active Tab", activeTab);
   return (
     <>
       {/* Contorller Start */}
@@ -109,11 +141,35 @@ function Main() {
               <>
                 <DatePicker
                   onChange={(range, label) => setDates(range, label)}
-                  // onChange={(args, label) => {
-                  //   const { selection } = args;
-                  //   console.log({ args });
-                  //   console.log("lab", label);
-                  // }}
+                  customRange={[
+                    {
+                      label: "Last 30 Days",
+                      startDate: new Date(
+                        new Date().setDate(new Date().getDate() - 30)
+                      ),
+                      endDate: new Date(),
+                    },
+                    {
+                      label: "Last Quarter",
+                      startDate: lastQuarter.StartDate,
+                      endDate: lastQuarter.EndDate,
+                    },
+                    {
+                      label: "This Quarter",
+                      startDate: thisQuarter.StartDate,
+                      endDate: thisQuarter.EndDate,
+                    },
+                    {
+                      label: "Last Year",
+                      startDate: lastYear.StartDate,
+                      endDate: lastYear.EndDate,
+                    },
+                    {
+                      label: "This Year",
+                      startDate: thisYear.StartDate,
+                      endDate: thisYear.EndDate,
+                    },
+                  ]}
                   variant="tab"
                   startDate={new Date(startDate)}
                   endDate={new Date(endDate)}
@@ -154,6 +210,20 @@ function Main() {
               fetchData={({ pageIndex, pageSize }) =>
                 getData(pageIndex, pageSize)
               }
+              // customRange={[
+              //   {
+              //     label: " Custom Todat",
+              //     startDate: new Date(),
+              //     endDate: new Date(),
+              //   },
+              // ]}
+              customRange={[
+                {
+                  label: "Last 30 Days",
+                  startDate: new Date(now.getDate() - 30),
+                  endDate: new Date(),
+                },
+              ]}
               getCurrentRowDetails={(rowDetail) => {
                 console.log({ rowDetail });
               }}

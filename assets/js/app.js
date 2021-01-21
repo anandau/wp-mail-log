@@ -112322,7 +112322,6 @@ function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 function Main() {
   var now = new Date();
-  console.log("Now", now);
 
   var _useState = Object(react__WEBPACK_IMPORTED_MODULE_1__["useState"])(false),
       _useState2 = _slicedToArray(_useState, 2),
@@ -112384,6 +112383,53 @@ function Main() {
       activeTab = _useState24[0],
       setActiveTab = _useState24[1];
 
+  function getCurrentPreviousQuarter(value) {
+    var today = new Date();
+    var quarter = Math.floor(today.getMonth() / 3);
+    var fistDate;
+    var lastDate;
+
+    switch (value) {
+      case "previousQuarter":
+        fistDate = new Date(today.getFullYear(), quarter * 3 - 3, 1);
+        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
+        break;
+
+      case "quarter":
+        fistDate = new Date(today.getFullYear(), quarter * 3, 1);
+        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
+        break;
+
+      case "previousYear":
+        var ly = today.getFullYear() - 1;
+        fistDate = new Date(ly, 0, 1, 0, 0, 0);
+        lastDate = new Date(ly, 11, 31, 23, 59, 59);
+        break;
+
+      case "year":
+        var year = today.getFullYear();
+        fistDate = new Date(year, 0, 1, 0, 0, 0);
+        lastDate = new Date(year, 11, 31, 23, 59, 59);
+        break;
+    }
+
+    return {
+      StartDate: fistDate,
+      EndDate: lastDate
+    };
+  }
+
+  var lastQuarter = getCurrentPreviousQuarter("previousQuarter");
+  var thisQuarter = getCurrentPreviousQuarter("quarter");
+  var lastYear = getCurrentPreviousQuarter("previousYear");
+  var thisYear = getCurrentPreviousQuarter("year");
+  console.log({
+    thisYear: thisYear
+  });
+  console.log({
+    lastYear: lastYear
+  });
+
   var getData = /*#__PURE__*/function () {
     var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
       var pageIndex,
@@ -112415,7 +112461,6 @@ function Main() {
               entries = _context.sent;
               cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
               data.length <= 0 ? setNoData(true) : setNoData(false);
-              console.log("totalRows", totalRows);
               setColumns(cols.map(function (col) {
                 return {
                   key: col,
@@ -112427,7 +112472,7 @@ function Main() {
               setData(data);
               setPage(Math.ceil(totalRows / pageSize));
 
-            case 14:
+            case 13:
             case "end":
               return _context.stop();
           }
@@ -112441,7 +112486,6 @@ function Main() {
   }();
 
   var setDates = function setDates(range, label) {
-    console.log(label);
     var startDateString = range.selection.startDate;
     var endDateString = range.selection.endDate;
     var startDate = new Date(startDateString);
@@ -112477,10 +112521,6 @@ function Main() {
   };
 
   Object(react__WEBPACK_IMPORTED_MODULE_1__["useEffect"])(function () {}, [columns]);
-  console.log("startDate", startDate);
-  console.log("endDate", endDate); // console.log("pages", pages);
-
-  console.log("Active Tab", activeTab);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement("div", {
@@ -112495,12 +112535,28 @@ function Main() {
     content: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_1___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_7__["DatePicker"], {
       onChange: function onChange(range, label) {
         return setDates(range, label);
-      } // onChange={(args, label) => {
-      //   const { selection } = args;
-      //   console.log({ args });
-      //   console.log("lab", label);
-      // }}
-      ,
+      },
+      customRange: [{
+        label: "Last 30 Days",
+        startDate: new Date(new Date().setDate(new Date().getDate() - 30)),
+        endDate: new Date()
+      }, {
+        label: "Last Quarter",
+        startDate: lastQuarter.StartDate,
+        endDate: lastQuarter.EndDate
+      }, {
+        label: "This Quarter",
+        startDate: thisQuarter.StartDate,
+        endDate: thisQuarter.EndDate
+      }, {
+        label: "Last Year",
+        startDate: lastYear.StartDate,
+        endDate: lastYear.EndDate
+      }, {
+        label: "This Year",
+        startDate: thisYear.StartDate,
+        endDate: thisYear.EndDate
+      }],
       variant: "tab",
       startDate: new Date(startDate),
       endDate: new Date(endDate) //activeTabIndex={1}
@@ -112537,7 +112593,19 @@ function Main() {
       var pageIndex = _ref2.pageIndex,
           pageSize = _ref2.pageSize;
       return getData(pageIndex, pageSize);
-    },
+    } // customRange={[
+    //   {
+    //     label: " Custom Todat",
+    //     startDate: new Date(),
+    //     endDate: new Date(),
+    //   },
+    // ]}
+    ,
+    customRange: [{
+      label: "Last 30 Days",
+      startDate: new Date(now.getDate() - 30),
+      endDate: new Date()
+    }],
     getCurrentRowDetails: function getCurrentRowDetails(rowDetail) {
       console.log({
         rowDetail: rowDetail
