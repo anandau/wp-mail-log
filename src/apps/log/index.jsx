@@ -5,9 +5,16 @@ import FetchData from "./Fetchdata";
 import DisplayData from "./DisplayData";
 import { fetchLogs } from "./fetch";
 import Table from "./table/Table";
-import { ReactTable, DatePicker, Popover, Button } from "wpvibes-components";
+import {
+  ReactTable,
+  DatePicker,
+  Popover,
+  Button,
+  Toggle,
+} from "wpvibes-components";
 import { AiFillInfoCircle, AiFillWarning } from "react-icons/ai";
 import "./index.scss";
+import SubComponent from "./SubComponent";
 
 function Main() {
   let now = new Date();
@@ -26,6 +33,10 @@ function Main() {
   const [dateLabel, setDateLabel] = useState("Last 30 Days");
   const [activeTab, setActiveTab] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [rowDetails, setRowDetails] = useState([]);
+  const [subComponent, setSubComponent] = useState(null);
+  const [showRawHtml, setShowRawHtml] = useState(false);
+
   function getCurrentPreviousQuarter(value) {
     const today = new Date();
     const quarter = Math.floor(today.getMonth() / 3);
@@ -70,8 +81,6 @@ function Main() {
     setPageIndex(pageIndex);
 
     const dates = getDate();
-
-    console.log({ dates });
 
     const params = {
       pageSize: pageSize,
@@ -183,9 +192,44 @@ function Main() {
 
   //useEffect(() => {}, [columns]);
   useEffect(() => {}, []);
-  console.log("StartDate", startDate);
-  console.log("EndDate", endDate);
-  console.log("label", dateLabel);
+
+  const createSubComponent = (rowDetail) => {
+    console.log({ rowDetail });
+
+    const rowData = rowDetail.row.original;
+    const subComponentCols = Object.keys(rowData);
+    console.log({ subComponentCols });
+    const subComponentColumns = subComponentCols.map((col) => {
+      return col
+        .replace(/^./, (str) => str.toUpperCase())
+        .replace(/_{1,}/g, " ");
+    });
+    const subComponentValues = Object.values(rowData);
+    console.log({ subComponentValues });
+  };
+
+  const renderRowSubComponent = React.useCallback(
+    (row) => {
+      console.log({ showRawHtml });
+      return (
+        <SubComponent
+          rowDetails={row}
+          columns={columns}
+          showRawHtml={showRawHtml}
+        />
+      );
+    },
+    [showRawHtml, data]
+  );
+
+  useEffect(() => {
+    console.log("eff -> ", showRawHtml, columns);
+  }, [showRawHtml, columns]);
+
+  const getChecked = () => {
+    return showRawHtml;
+  };
+
   return (
     <>
       {/* Contorller Start */}
@@ -253,6 +297,13 @@ function Main() {
             }
           />
         </div>
+        <div className="wml-toggle-wrapper">
+          <span className="wml-raw-html-toggle">Show Raw HTML</span>
+          <Toggle
+            onChange={(checked) => setShowRawHtml(!showRawHtml)}
+            defaultChecked={false}
+          />
+        </div>
       </div>
       {/* Contorller End */}
 
@@ -261,6 +312,7 @@ function Main() {
         {!noData ? (
           <div className="wml-table-wrapper">
             <ReactTable
+              subComponentPosition="center"
               columns={columns}
               data={data}
               isLoading={isLoading}
@@ -269,17 +321,18 @@ function Main() {
               fetchData={({ pageIndex, pageSize }) =>
                 getData(pageIndex, pageSize)
               }
-              // customRange={[
-              //   {
-              //     label: " Custom Todat",
-              //     startDate: new Date(),
-              //     endDate: new Date(),
-              //   },
-              // ]}
-              getCurrentRowDetails={(rowDetail) => {
-                console.log({ rowDetail });
-              }}
+              controlledSubComponent={(row) => (
+                <SubComponent
+                  rowDetails={row}
+                  columns={columns}
+                  showRawHtml={showRawHtml}
+                  getChecked={getChecked}
+                />
+              )}
+              subComponentDependencies={[setRawHmtl]}
+              // controlledSubComponent={renderRowSubComponent}
               initialPageIndex={0}
+              getCurrentRowDetails={() => {}}
             />
           </div>
         ) : (

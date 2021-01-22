@@ -666,20 +666,33 @@
 
 .wpvibes-react-table-wrapper .wpvibes-react-table {
   width: 100%;
-  overflow-x: auto; }
+  overflow-x: auto;
+  border: 1px solid #ccd0d4; }
   .wpvibes-react-table-wrapper .wpvibes-react-table table {
     width: 100%;
     border-collapse: collapse;
-    border: 1px solid #ccd0d4;
     background: #fff; }
+    .wpvibes-react-table-wrapper .wpvibes-react-table table .wpvibes-select-table-row {
+      left: 0px;
+      position: sticky;
+      position: -webkit-sticky;
+      background-color: white;
+      width: 24px; }
+    .wpvibes-react-table-wrapper .wpvibes-react-table table .row-expander.wpvibes-select-table-row {
+      left: 40px; }
     .wpvibes-react-table-wrapper .wpvibes-react-table table thead tr th {
       background: #f3f4f5;
       font-weight: bold;
       padding: 10px;
       text-align: left;
       border-bottom: 1px solid #e2e4e7; }
+      .wpvibes-react-table-wrapper .wpvibes-react-table table thead tr th.wpvibes-select-table-row {
+        background-color: #f3f4f5;
+        width: 24px; }
+        .wpvibes-react-table-wrapper .wpvibes-react-table table thead tr th.wpvibes-select-table-row.expander {
+          left: 40px; }
     .wpvibes-react-table-wrapper .wpvibes-react-table table tbody .wpvibes-react-table-sub-component div.wpvibes-react-table-sub-component {
-      transition: all 1s;
+      transition: all 0.2s;
       max-height: 400px;
       overflow-y: auto;
       display: flex;
@@ -721,6 +734,8 @@
         width: 20px; }
     .wpvibes-react-table-wrapper .wpvibes-react-table table tbody tr:hover {
       background: #f3f4f5; }
+      .wpvibes-react-table-wrapper .wpvibes-react-table table tbody tr:hover .wpvibes-select-table-row {
+        background-color: #f3f4f5; }
 
 .wpvibes-react-table-wrapper .wpvibes-react-table-pagination {
   padding: 10px 0;
@@ -2172,17 +2187,27 @@
 :root .rcicon-backward {
   filter: none; }
 
-#wml-content .wml-control-wrapper .wpvibes-popover-wrapper .wpvibes-trigger {
-  min-width: 310px !important;
-  justify-content: center;
-  position: relative;
-  background-color: #1890ff;
-  color: #ffffff;
-  font-size: 15px;
-  padding: 10px; }
-  #wml-content .wml-control-wrapper .wpvibes-popover-wrapper .wpvibes-trigger svg {
-    position: absolute;
-    right: 10px; }
+#wml-content .wml-control-wrapper {
+  justify-content: space-between; }
+  #wml-content .wml-control-wrapper .wpvibes-popover-wrapper .wpvibes-trigger {
+    min-width: 310px !important;
+    justify-content: center;
+    position: relative;
+    background-color: #1890ff;
+    color: #ffffff;
+    font-size: 15px;
+    padding: 10px; }
+    #wml-content .wml-control-wrapper .wpvibes-popover-wrapper .wpvibes-trigger svg {
+      position: absolute;
+      right: 10px; }
+
+#wml-content .wml-toggle-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center; }
+  #wml-content .wml-toggle-wrapper span {
+    margin: 0px 5px;
+    font-weight: bold; }
 
 #wpwrap .wml-topbar .wml-logo svg {
   display: flex;
