@@ -13,6 +13,10 @@ class Capture_Mail
      */
     function log_email($mail_info)
     {
+        echo '<pre>';
+        print_r($mail_info);
+        echo "</pre>";
+        die("-----Hello----");
         global $wpdb;
 
         $table_name = $wpdb->prefix . 'wml_entries';

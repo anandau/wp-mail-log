@@ -112265,6 +112265,7 @@ function SubComponent(_ref) {
 
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
     var original = rowDetails.row.original;
+    console.log(original);
     var row = [];
     var c = getChecked();
     console.log({
@@ -112279,7 +112280,9 @@ function SubComponent(_ref) {
         label: key.replace(/^./, function (str) {
           return str.toUpperCase();
         }).replace(/_{1,}/g, " "),
-        value: showRawHtml ? value : value.replace(/(<([^>]+)>)/gi, "")
+        value: value //value: showRawHtml ? value : value.replace(/(<([^>]+)>)/gi, ""),
+        // <div dangerouslySetInnerHTML={{ __html: '<h1>This text is set using dangerouslySetInnerHTML</h1>'}}>
+
       });
     });
     setData(row);
@@ -112292,14 +112295,33 @@ function SubComponent(_ref) {
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null);
   }
 
+  var renderValueCol = function renderValueCol(label, value) {
+    if ("Message" === label) {
+      if (!showRawHtml) {
+        return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
+          className: "wpvibes-sub-component-value",
+          dangerouslySetInnerHTML: {
+            __html: value
+          }
+        });
+      } else {
+        return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
+          className: "wpvibes-sub-component-value"
+        }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("pre", null, value));
+      }
+    } else {
+      return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
+        className: "wpvibes-sub-component-value"
+      }, value);
+    }
+  };
+
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("table", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("tbody", null, data.map(function (_ref4) {
     var label = _ref4.label,
         value = _ref4.value;
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("tr", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
       className: "wpvibes-sub-component-key"
-    }, label), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
-      className: "wpvibes-sub-component-value"
-    }, value));
+    }, label), renderValueCol(label, value));
   })));
 }
 
@@ -112582,7 +112604,7 @@ function Main() {
               setColumns(cols.map(function (col) {
                 return {
                   key: col,
-                  label: col.replace(/^./, function (str) {
+                  label: getColumnsKey(col).replace(/^./, function (str) {
                     return str.toUpperCase();
                   }).replace(/_{1,}/g, " ")
                 };
@@ -112602,6 +112624,25 @@ function Main() {
       return _ref.apply(this, arguments);
     };
   }();
+
+  var getColumnsKey = function getColumnsKey(col) {
+    switch (col) {
+      case "to_email":
+        // code block
+        col = "to";
+        break;
+
+      case "id":
+        col = "#";
+        break;
+
+      default:
+        col = col;
+      // code block
+    }
+
+    return col;
+  };
 
   var getDate = function getDate() {
     // console.log({ localStorageData });
@@ -112812,7 +112853,7 @@ function Main() {
         getChecked: getChecked
       });
     },
-    subComponentDependencies: [setRawHmtl] // controlledSubComponent={renderRowSubComponent}
+    subComponentDependencies: [showRawHtml] // controlledSubComponent={renderRowSubComponent}
     ,
     initialPageIndex: 0,
     getCurrentRowDetails: function getCurrentRowDetails() {}

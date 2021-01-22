@@ -97,7 +97,7 @@ function Main() {
       cols.map((col) => {
         return {
           key: col,
-          label: col
+          label: getColumnsKey(col)
             .replace(/^./, (str) => str.toUpperCase())
             .replace(/_{1,}/g, " "),
         };
@@ -107,6 +107,21 @@ function Main() {
     setData(data);
 
     setPage(Math.ceil(totalRows / pageSize));
+  };
+  const getColumnsKey = (col) => {
+    switch (col) {
+      case "to_email":
+        // code block
+        col = "to";
+        break;
+      case "id":
+        col = "#";
+        break;
+      default:
+        col = col;
+      // code block
+    }
+    return col;
   };
 
   const getDate = () => {
@@ -329,7 +344,7 @@ function Main() {
                   getChecked={getChecked}
                 />
               )}
-              subComponentDependencies={[setRawHmtl]}
+              subComponentDependencies={[showRawHtml]}
               // controlledSubComponent={renderRowSubComponent}
               initialPageIndex={0}
               getCurrentRowDetails={() => {}}

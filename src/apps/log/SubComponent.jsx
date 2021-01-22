@@ -6,6 +6,7 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
 
   useEffect(() => {
     const original = rowDetails.row.original;
+    console.log(original);
     const row = [];
     const c = getChecked();
     console.log({ c });
@@ -14,7 +15,9 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
         label: key
           .replace(/^./, (str) => str.toUpperCase())
           .replace(/_{1,}/g, " "),
-        value: showRawHtml ? value : value.replace(/(<([^>]+)>)/gi, ""),
+        value: value,
+        //value: showRawHtml ? value : value.replace(/(<([^>]+)>)/gi, ""),
+        // <div dangerouslySetInnerHTML={{ __html: '<h1>This text is set using dangerouslySetInnerHTML</h1>'}}>
       });
     });
     setData(row);
@@ -25,6 +28,26 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
   if (!data) {
     return <></>;
   }
+  const renderValueCol = (label, value) => {
+    if ("Message" === label) {
+      if (!showRawHtml) {
+        return (
+          <td
+            className="wpvibes-sub-component-value"
+            dangerouslySetInnerHTML={{ __html: value }}
+          ></td>
+        );
+      } else {
+        return (
+          <td className="wpvibes-sub-component-value">
+            <pre>{value}</pre>
+          </td>
+        );
+      }
+    } else {
+      return <td className="wpvibes-sub-component-value">{value}</td>;
+    }
+  };
   return (
     <table>
       <tbody>
@@ -32,7 +55,7 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
           return (
             <tr>
               <td className="wpvibes-sub-component-key">{label}</td>
-              <td className="wpvibes-sub-component-value">{value}</td>
+              {renderValueCol(label, value)}
             </tr>
           );
         })}

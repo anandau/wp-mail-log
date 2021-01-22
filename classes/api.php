@@ -100,14 +100,35 @@ class API extends WP_REST_Controller
         $entry_count_query = "SELECT count(id) from " . $table_name . " WHERE " . implode(' and ', $where);
         //return $entry_count_query;
         $entry_result = $wpdb->get_var($entry_count_query);
-        $columns = ["id", "to_email", "subject", "message", "headers", "attachments",  "sent_date"];
+        $columns = ["id", "to_email", "subject", "message", "headers",  "sent_date"];
+
+        foreach ($sql as $key => $row) {
+            $formatedTag =   wp_kses($row->message, $this->wml_kses_allowed_html('post'));
+            $row->message = $formatedTag;
+            // $row->message = "<pre>" . $row->message . "</pre>";
+        }
         $res = [
             // 'columns'   => $cols,
             'columns' => $columns,
             'data' => $sql,
             'totalRows' => $entry_result
         ];
+
         return rest_ensure_response($res);
+    }
+    protected function wml_kses_allowed_html($context = 'post')
+    {
+
+        $allowed_tags = wp_kses_allowed_html($context);
+
+        $allowed_tags['link'] = array(
+            'rel'   => true,
+            'href'  => true,
+            'type'  => true,
+            'media' => true,
+        );
+
+        return $allowed_tags;
     }
 
     // global $wpdb;
