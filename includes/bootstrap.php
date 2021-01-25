@@ -2,7 +2,7 @@
 
 namespace WML;
 
-use WML\Classes\Shortcode;
+
 
 class WP_MAIL_LOG
 {
@@ -23,11 +23,7 @@ class WP_MAIL_LOG
 
 	public function __construct()
 	{
-		$this->_includes();
 		$this->register_autoloader();
-
-		// for frontend scripts & styles
-		add_action('wp_enqueue_scripts', [$this, '_enqueue_scripts']);
 
 		//Register Rest API
 		add_action('rest_api_init', [$this, 'init_rest_api']);
@@ -43,7 +39,6 @@ class WP_MAIL_LOG
 
 		// Caputure Mail Register Filter
 		add_filter('wp_mail', ['WML\Classes\Capture_Mail', 'log_email']);
-		$shortcode = new Shortcode();
 
 		// for admin scripts & styles
 		add_action('admin_enqueue_scripts', [$this, '_admin_enqueue_scripts']);
@@ -153,16 +148,9 @@ class WP_MAIL_LOG
 		<div class="wml-content-section">
 			<div id="wml-content"></div>
 		</div>
-	<?php
+<?php
 	}
 
-	public function show_mail_analytics()
-	{
-	?>
-		<div class="wml-content-section">
-			<div id="wp-log wml-extra"></div>
-		</div>
-<?php	}
 
 	function _admin_enqueue_scripts()
 	{
@@ -194,13 +182,6 @@ class WP_MAIL_LOG
 	}
 
 
-	public function _includes()
-	{
-	}
-
-	public function _enqueue_scripts()
-	{
-	}
 
 	private function register_autoloader()
 	{

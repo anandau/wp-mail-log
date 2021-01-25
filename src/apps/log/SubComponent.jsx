@@ -6,10 +6,8 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
 
   useEffect(() => {
     const original = rowDetails.row.original;
-    console.log(original);
     const row = [];
     const c = getChecked();
-    console.log({ c });
     Object.entries(original).forEach(([key, value]) => {
       row.push({
         label: key
@@ -23,11 +21,25 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
     setData(row);
   }, [rowData]);
 
-  console.log({ data });
-
   if (!data) {
     return <></>;
   }
+
+  const getColumnsKey = (col) => {
+    switch (col) {
+      case "To email":
+        // code block
+        col = "To";
+        break;
+      case "Id":
+        col = "#";
+        break;
+      default:
+        col = col;
+      // code block
+    }
+    return col;
+  };
   const renderValueCol = (label, value) => {
     if ("Message" === label) {
       if (!showRawHtml) {
@@ -40,7 +52,7 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
       } else {
         return (
           <td className="wpvibes-sub-component-value">
-            <pre>{value}</pre>
+            <pre class="wml-raw-string">{value}</pre>
           </td>
         );
       }
@@ -54,7 +66,9 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
         {data.map(({ label, value }) => {
           return (
             <tr>
-              <td className="wpvibes-sub-component-key">{label}</td>
+              <td className="wpvibes-sub-component-key">
+                {getColumnsKey(label)}
+              </td>
               {renderValueCol(label, value)}
             </tr>
           );

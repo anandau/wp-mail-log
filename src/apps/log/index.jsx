@@ -1,10 +1,6 @@
-import { data } from "autoprefixer";
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
-import FetchData from "./Fetchdata";
-import DisplayData from "./DisplayData";
 import { fetchLogs } from "./fetch";
-import Table from "./table/Table";
 import {
   ReactTable,
   DatePicker,
@@ -18,14 +14,23 @@ import SubComponent from "./SubComponent";
 
 function Main() {
   let now = new Date();
+  const setIntialDates = (date) => {
+    let dateSting = new Date(date);
+    let conDate = dateSting.toLocaleDateString();
+    conDate = conDate.split("/").reverse().join("-");
+    return conDate;
+  };
+  const initalStartDate = setIntialDates(
+    new Date(now.setDate(now.getDate() - 30))
+  );
+  const initalEndDate = setIntialDates(new Date());
+
   const [noData, setNoData] = useState(false);
   const [columns, setColumns] = useState([]);
   const [data, setData] = useState([]);
   const [pages, setPage] = useState([]);
-  const [startDate, setStartDate] = useState(
-    new Date(now.setDate(now.getDate() - 30))
-  );
-  const [endDate, setEndDate] = useState(new Date());
+  const [startDate, setStartDate] = useState(initalStartDate);
+  const [endDate, setEndDate] = useState(initalEndDate);
   const [isOpen, setOpen] = useState(false);
   const [pageSize, setPageSize] = useState(5);
   const [pageIndex, setPageIndex] = useState(0);
@@ -125,7 +130,6 @@ function Main() {
   };
 
   const getDate = () => {
-    // console.log({ localStorageData });
     const localStorageData = JSON.parse(localStorage.getItem("dateFilter"));
     if (localStorageData) {
       setStartDate(localStorageData.startDate);
@@ -135,11 +139,12 @@ function Main() {
         startDate: localStorageData.startDate,
         endDate: localStorageData.endDate,
       };
+    } else {
+      return {
+        startDate,
+        endDate,
+      };
     }
-    return {
-      startDate,
-      endDate,
-    };
   };
 
   const setDates = (range, label, update) => {
@@ -209,23 +214,18 @@ function Main() {
   useEffect(() => {}, []);
 
   const createSubComponent = (rowDetail) => {
-    console.log({ rowDetail });
-
     const rowData = rowDetail.row.original;
     const subComponentCols = Object.keys(rowData);
-    console.log({ subComponentCols });
     const subComponentColumns = subComponentCols.map((col) => {
       return col
         .replace(/^./, (str) => str.toUpperCase())
         .replace(/_{1,}/g, " ");
     });
     const subComponentValues = Object.values(rowData);
-    console.log({ subComponentValues });
   };
 
   const renderRowSubComponent = React.useCallback(
     (row) => {
-      console.log({ showRawHtml });
       return (
         <SubComponent
           rowDetails={row}
@@ -237,9 +237,7 @@ function Main() {
     [showRawHtml, data]
   );
 
-  useEffect(() => {
-    console.log("eff -> ", showRawHtml, columns);
-  }, [showRawHtml, columns]);
+  useEffect(() => {}, [showRawHtml, columns]);
 
   const getChecked = () => {
     return showRawHtml;
@@ -261,11 +259,9 @@ function Main() {
                   onChange={(range, label) => setDates(range, label, true)}
                   customRange={[
                     {
-                      label: "Last 30 Days",
-                      startDate: new Date(
-                        new Date().setDate(new Date().getDate() - 30)
-                      ),
-                      endDate: new Date(),
+                      label: "This Quarter",
+                      startDate: thisQuarter.StartDate,
+                      endDate: thisQuarter.EndDate,
                     },
                     {
                       label: "Last Quarter",
@@ -273,19 +269,22 @@ function Main() {
                       endDate: lastQuarter.EndDate,
                     },
                     {
-                      label: "This Quarter",
-                      startDate: thisQuarter.StartDate,
-                      endDate: thisQuarter.EndDate,
+                      label: "This Year",
+                      startDate: thisYear.StartDate,
+                      endDate: thisYear.EndDate,
                     },
                     {
                       label: "Last Year",
                       startDate: lastYear.StartDate,
                       endDate: lastYear.EndDate,
                     },
+
                     {
-                      label: "This Year",
-                      startDate: thisYear.StartDate,
-                      endDate: thisYear.EndDate,
+                      label: "Last 30 Days",
+                      startDate: new Date(
+                        new Date().setDate(new Date().getDate() - 30)
+                      ),
+                      endDate: new Date(),
                     },
                   ]}
                   variant="tab"
@@ -295,7 +294,12 @@ function Main() {
                 />
                 <div
                   className="buttons-wrap"
-                  style={{ display: "flex", justifyContent: "center" }}
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    padding: "5px 0px",
+                    justifyContent: "space-around",
+                  }}
                 >
                   <Button
                     onClick={() => handleApplyClick()}
