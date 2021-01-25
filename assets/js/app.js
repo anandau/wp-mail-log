@@ -81618,12 +81618,14 @@ function Main() {
       setDateLabel(localStorageData.label);
       return {
         startDate: localStorageData.startDate,
-        endDate: localStorageData.endDate
+        endDate: localStorageData.endDate,
+        isLocalStorage: true
       };
     } else {
       return {
         startDate: startDate,
-        endDate: endDate
+        endDate: endDate,
+        isLocalStorage: false
       };
     }
   };
@@ -81658,8 +81660,22 @@ function Main() {
   // });
 
   var handleClick = function handleClick() {
+    var _getDate = getDate(),
+        startDate = _getDate.startDate,
+        endDate = _getDate.endDate,
+        isLocalStorage = _getDate.isLocalStorage;
+
+    if (isLocalStorage) {
+      setStartDate(startDate);
+      setEndDate(endDate);
+    } else {
+      setStartDate(initalStartDate);
+      setEndDate(initalEndDate);
+      setDateLabel("Last 30 Days");
+    } // setPopoverLabel();
+
+
     setOpen(!isOpen);
-    setPopoverLabel();
   };
 
   var handleApplyClick = function handleApplyClick() {
@@ -81785,6 +81801,7 @@ function Main() {
   }, !noData ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-table-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["ReactTable"], {
+    isRowSelection: false,
     subComponentPosition: "center",
     columns: columns,
     data: data,

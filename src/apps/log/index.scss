@@ -49,18 +49,22 @@
       width: 200px;
     }
 
-    .wpvibes-react-table-wrapper
-      .wpvibes-react-table
-      table
-      tbody
-      .wpvibes-react-table-sub-component
-      table
-      tbody
-      tr
-      td.wpvibes-sub-component-value
-      pre.wml-raw-string {
-      white-space: break-spaces !important;
+    .wpvibes-react-table-wrapper {
+      .wpvibes-react-table {
+        table {
+          tbody {
+            tr {
+              td.wpvibes-sub-component-value {
+                pre.wml-raw-string {
+                  white-space: break-spaces !important;
+                }
+              }
+            }
+          }
+        }
+      }
     }
+
     .wpvibes-react-table-wrapper
       .wpvibes-react-table-pagination
       .wpvibes-react-table-page-limit

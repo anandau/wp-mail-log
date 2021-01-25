@@ -2207,16 +2207,7 @@
 #wml-content .wml-result-section .wpvibes-sub-component-key {
   width: 200px; }
 
-#wml-content .wml-result-section .wpvibes-react-table-wrapper
-.wpvibes-react-table
-table
-tbody
-.wpvibes-react-table-sub-component
-table
-tbody
-tr
-td.wpvibes-sub-component-value
-pre.wml-raw-string {
+#wml-content .wml-result-section .wpvibes-react-table-wrapper .wpvibes-react-table table tbody tr td.wpvibes-sub-component-value pre.wml-raw-string {
   white-space: break-spaces !important; }
 
 #wml-content .wml-result-section .wpvibes-react-table-wrapper

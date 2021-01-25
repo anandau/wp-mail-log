@@ -138,11 +138,13 @@ function Main() {
       return {
         startDate: localStorageData.startDate,
         endDate: localStorageData.endDate,
+        isLocalStorage: true,
       };
     } else {
       return {
         startDate,
         endDate,
+        isLocalStorage: false,
       };
     }
   };
@@ -183,8 +185,17 @@ function Main() {
   // });
 
   const handleClick = () => {
+    const { startDate, endDate, isLocalStorage } = getDate();
+    if (isLocalStorage) {
+      setStartDate(startDate);
+      setEndDate(endDate);
+    } else {
+      setStartDate(initalStartDate);
+      setEndDate(initalEndDate);
+      setDateLabel("Last 30 Days");
+    }
+    // setPopoverLabel();
     setOpen(!isOpen);
-    setPopoverLabel();
   };
 
   const handleApplyClick = () => {
@@ -331,6 +342,7 @@ function Main() {
         {!noData ? (
           <div className="wml-table-wrapper">
             <ReactTable
+              isRowSelection={false}
               subComponentPosition="center"
               columns={columns}
               data={data}
