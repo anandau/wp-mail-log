@@ -41,6 +41,7 @@ function Main() {
   const [rowDetails, setRowDetails] = useState([]);
   const [subComponent, setSubComponent] = useState(null);
   const [showRawHtml, setShowRawHtml] = useState(false);
+  const [selectedRows, setSelectedRows] = useState([]);
 
   function getCurrentPreviousQuarter(value) {
     const today = new Date();
@@ -221,6 +222,15 @@ function Main() {
     }
   };
 
+  const handleDeleteClick = () => {
+    let selectedIds = [];
+    selectedRows.forEach((row, index) => {
+      selectedIds.push(row.original.id);
+    });
+    console.log(selectedIds);
+    console.log({ selectedIds });
+  };
+
   //useEffect(() => {}, [columns]);
   useEffect(() => {}, []);
 
@@ -253,6 +263,8 @@ function Main() {
   const getChecked = () => {
     return showRawHtml;
   };
+
+  console.log(selectedRows);
 
   return (
     <>
@@ -327,6 +339,18 @@ function Main() {
             }
           />
         </div>
+        {selectedRows.length > 0 && (
+          <div className="wml-action-wrapper">
+            <span className="wml-action-label">Action</span>
+            <Button
+              onClick={() => handleDeleteClick()}
+              size="medium"
+              variant="danger"
+            >
+              Delete
+            </Button>
+          </div>
+        )}
         <div className="wml-toggle-wrapper">
           <span className="wml-raw-html-toggle">Show Raw HTML</span>
           <Toggle
@@ -342,7 +366,6 @@ function Main() {
         {!noData ? (
           <div className="wml-table-wrapper">
             <ReactTable
-              isRowSelection={false}
               subComponentPosition="center"
               columns={columns}
               data={data}
@@ -363,7 +386,10 @@ function Main() {
               subComponentDependencies={[showRawHtml]}
               // controlledSubComponent={renderRowSubComponent}
               initialPageIndex={0}
-              getCurrentRowDetails={() => {}}
+              getCurrentRowDetails={(row) => {}}
+              onRowSelected={({ selectedRowIds, selectedRows } = row) => {
+                setSelectedRows(selectedRows);
+              }}
             />
           </div>
         ) : (

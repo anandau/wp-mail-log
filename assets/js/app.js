@@ -81490,6 +81490,11 @@ function Main() {
       showRawHtml = _useState32[0],
       setShowRawHtml = _useState32[1];
 
+  var _useState33 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])([]),
+      _useState34 = _slicedToArray(_useState33, 2),
+      selectedRows = _useState34[0],
+      setSelectedRows = _useState34[1];
+
   function getCurrentPreviousQuarter(value) {
     var today = new Date();
     var quarter = Math.floor(today.getMonth() / 3);
@@ -81699,6 +81704,17 @@ function Main() {
     } else {
       setDfContent("".concat(dateLabel, " (").concat(startDate, " To ").concat(endDate, ")"));
     }
+  };
+
+  var handleDeleteClick = function handleDeleteClick() {
+    var selectedIds = [];
+    selectedRows.forEach(function (row, index) {
+      selectedIds.push(row.original.id);
+    });
+    console.log(selectedIds);
+    console.log({
+      selectedIds: selectedIds
+    });
   }; //useEffect(() => {}, [columns]);
 
 
@@ -81728,6 +81744,7 @@ function Main() {
     return showRawHtml;
   };
 
+  console.log(selectedRows);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
@@ -81787,7 +81804,17 @@ function Main() {
       },
       size: "medium"
     }, "Cancel")))
-  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+  })), selectedRows.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-action-wrapper"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+    className: "wml-action-label"
+  }, "Action"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
+    onClick: function onClick() {
+      return handleDeleteClick();
+    },
+    size: "medium",
+    variant: "danger"
+  }, "Delete")), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-toggle-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
     className: "wml-raw-html-toggle"
@@ -81801,7 +81828,6 @@ function Main() {
   }, !noData ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-table-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["ReactTable"], {
-    isRowSelection: false,
     subComponentPosition: "center",
     columns: columns,
     data: data,
@@ -81824,7 +81850,14 @@ function Main() {
     subComponentDependencies: [showRawHtml] // controlledSubComponent={renderRowSubComponent}
     ,
     initialPageIndex: 0,
-    getCurrentRowDetails: function getCurrentRowDetails() {}
+    getCurrentRowDetails: function getCurrentRowDetails(row) {},
+    onRowSelected: function onRowSelected() {
+      var _ref4 = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : row,
+          selectedRowIds = _ref4.selectedRowIds,
+          selectedRows = _ref4.selectedRows;
+
+      setSelectedRows(selectedRows);
+    }
   })) : /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-no-data-waring-section",
     style: {

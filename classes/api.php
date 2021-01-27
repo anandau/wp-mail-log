@@ -33,6 +33,12 @@ class API extends WP_REST_Controller
                     'callback'            => [$this, 'view_log'],
                     'permission_callback' => [$this, 'check_permission'],
                 ],
+                // Delete Log -> done
+                [
+                    'methods'             => WP_REST_Server::DELETABLE,
+                    'callback'            => [$this, 'delete_log'],
+                    'permission_callback' => [$this, 'check_permission'],
+                ],
             ]
         );
     }
@@ -115,6 +121,10 @@ class API extends WP_REST_Controller
         ];
 
         return rest_ensure_response($res);
+    }
+
+    public function delete_log(WP_REST_Request $request)
+    {
     }
     protected function wml_kses_allowed_html($context = 'post')
     {

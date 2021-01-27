@@ -2194,14 +2194,17 @@
       position: absolute;
       right: 10px; }
 
-#wml-content .wml-toggle-wrapper {
+#wml-content .wml-toggle-wrapper,
+#wml-content .wml-action-wrapper {
   display: flex;
   flex-direction: row;
   align-items: center; }
-  #wml-content .wml-toggle-wrapper span {
+  #wml-content .wml-toggle-wrapper span,
+  #wml-content .wml-action-wrapper span {
     margin: 0px 5px;
     font-weight: bold; }
-  #wml-content .wml-toggle-wrapper .wpvibes-toggle-wrapper .wpvibes-switch-container input[type="checkbox"].switch:checked + div {
+  #wml-content .wml-toggle-wrapper .wpvibes-toggle-wrapper .wpvibes-switch-container input[type="checkbox"].switch:checked + div,
+  #wml-content .wml-action-wrapper .wpvibes-toggle-wrapper .wpvibes-switch-container input[type="checkbox"].switch:checked + div {
     background-color: #0071a1; }
 
 #wml-content .wml-result-section .wpvibes-sub-component-key {
