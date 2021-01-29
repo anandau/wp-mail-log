@@ -106,6 +106,7 @@ class API extends WP_REST_Controller
         $entry_count_query = "SELECT count(id) from " . $table_name . " WHERE " . implode(' and ', $where);
         //return $entry_count_query;
         $entry_result = $wpdb->get_var($entry_count_query);
+        $rowcount = $wpdb->num_rows;
         $columns = ["id", "to_email", "subject", "message", "headers",  "sent_date"];
 
         foreach ($sql as $key => $row) {
@@ -117,7 +118,8 @@ class API extends WP_REST_Controller
             // 'columns'   => $cols,
             'columns' => $columns,
             'data' => $sql,
-            'totalRows' => $entry_result
+            'totalRows' => $entry_result,
+            'rowCount'  =>  $rowcount,
         ];
 
         return rest_ensure_response($res);
@@ -125,6 +127,21 @@ class API extends WP_REST_Controller
 
     public function delete_log(WP_REST_Request $request)
     {
+
+        global $wpdb;
+        $ids = $this->get_params($request);
+        $message = [];
+        $table_name  = $wpdb->prefix . 'wml_entries';
+        $deleteRow = "Delete from {$table_name} where id IN (" . implode(",", $ids) . ")";
+        $dl1 = $wpdb->query($deleteRow);
+        if ($dl1 == 0) {
+            $message['status'] = "failed";
+            $message['message'] = "Could not able to delete Entries";
+        } else {
+            $message['status'] = "passed";
+            $message['message'] = "Entries Deleted";
+        }
+        return rest_ensure_response($message);
     }
     protected function wml_kses_allowed_html($context = 'post')
     {

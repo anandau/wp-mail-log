@@ -81483,17 +81483,46 @@ function Main() {
   var _useState29 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(null),
       _useState30 = _slicedToArray(_useState29, 2),
       subComponent = _useState30[0],
-      setSubComponent = _useState30[1];
+      setSubComponent = _useState30[1]; //Show Raw HTML or Renderd HMTL In Expanded Section
+
 
   var _useState31 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
       _useState32 = _slicedToArray(_useState31, 2),
       showRawHtml = _useState32[0],
-      setShowRawHtml = _useState32[1];
+      setShowRawHtml = _useState32[1]; //Set Selected Rows On Select
+
 
   var _useState33 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])([]),
       _useState34 = _slicedToArray(_useState33, 2),
       selectedRows = _useState34[0],
-      setSelectedRows = _useState34[1];
+      setSelectedRows = _useState34[1]; //To Open Model Poup On Delete Click
+
+
+  var _useState35 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+      _useState36 = _slicedToArray(_useState35, 2),
+      showDeletePopup = _useState36[0],
+      setShowDeletePopup = _useState36[1];
+
+  var _useState37 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(),
+      _useState38 = _slicedToArray(_useState37, 2),
+      warningText = _useState38[0],
+      setWarningText = _useState38[1];
+
+  var _useState39 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+      _useState40 = _slicedToArray(_useState39, 2),
+      allRowsSelected = _useState40[0],
+      setAllRowsSelected = _useState40[1];
+
+  var _useState41 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+      _useState42 = _slicedToArray(_useState41, 2),
+      deleteLoading = _useState42[0],
+      setDeleteLoading = _useState42[1];
+
+  var _useState43 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(0),
+      _useState44 = _slicedToArray(_useState43, 2),
+      currentPageDataLength = _useState44[0],
+      setCurrentPageDataLength = _useState44[1]; //Preset Values
+
 
   function getCurrentPreviousQuarter(value) {
     var today = new Date();
@@ -81534,7 +81563,7 @@ function Main() {
   var lastQuarter = getCurrentPreviousQuarter("previousQuarter");
   var thisQuarter = getCurrentPreviousQuarter("quarter");
   var lastYear = getCurrentPreviousQuarter("previousYear");
-  var thisYear = getCurrentPreviousQuarter("year");
+  var thisYear = getCurrentPreviousQuarter("year"); //Get Data For React Table
 
   var getData = /*#__PURE__*/function () {
     var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee() {
@@ -81554,8 +81583,6 @@ function Main() {
               pageIndex = _args.length > 0 && _args[0] !== undefined ? _args[0] : 0;
               pageSize = _args.length > 1 && _args[1] !== undefined ? _args[1] : 5;
               setIsLoading(true);
-              setPageSize(pageSize);
-              setPageIndex(pageIndex);
               dates = getDate();
               params = {
                 pageSize: pageSize,
@@ -81563,14 +81590,15 @@ function Main() {
                 startDate: dates.startDate,
                 endDate: dates.endDate
               };
-              _context.next = 9;
+              _context.next = 7;
               return Object(_fetch__WEBPACK_IMPORTED_MODULE_2__["fetchLogs"])(params);
 
-            case 9:
+            case 7:
               entries = _context.sent;
               cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
               setIsLoading(false);
               data.length <= 0 ? setNoData(true) : setNoData(false);
+              data.length && setCurrentPageDataLength(data.length);
               setColumns(cols.map(function (col) {
                 return {
                   key: col,
@@ -81581,8 +81609,10 @@ function Main() {
               }));
               setData(data);
               setPage(Math.ceil(totalRows / pageSize));
+              setPageSize(pageSize);
+              setPageIndex(pageIndex);
 
-            case 16:
+            case 17:
             case "end":
               return _context.stop();
           }
@@ -81593,7 +81623,8 @@ function Main() {
     return function getData() {
       return _ref.apply(this, arguments);
     };
-  }();
+  }(); //Set Column Keys
+
 
   var getColumnsKey = function getColumnsKey(col) {
     switch (col) {
@@ -81612,7 +81643,8 @@ function Main() {
     }
 
     return col;
-  };
+  }; //Get Date From Date Picker
+
 
   var getDate = function getDate() {
     var localStorageData = JSON.parse(localStorage.getItem("dateFilter"));
@@ -81706,17 +81738,73 @@ function Main() {
     }
   };
 
-  var handleDeleteClick = function handleDeleteClick() {
+  var getSelectedRowIds = function getSelectedRowIds() {
     var selectedIds = [];
     selectedRows.forEach(function (row, index) {
       selectedIds.push(row.original.id);
     });
-    console.log(selectedIds);
-    console.log({
-      selectedIds: selectedIds
-    });
-  }; //useEffect(() => {}, [columns]);
+    return selectedIds;
+  };
 
+  var handleDeleteClick = function handleDeleteClick() {
+    setDeleteLoading(true);
+    setIsLoading(true);
+    var ids = getSelectedRowIds();
+    console.log({
+      ids: ids
+    });
+    var _WmlGlobalVar = WmlGlobalVar,
+        rest_url = _WmlGlobalVar.rest_url;
+    var wml_logs = fetch("".concat(rest_url, "wml/v1/wml_logs"), {
+      method: "DELETE",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-WP-Nonce": WmlGlobalVar.nonce
+      },
+      body: JSON.stringify(ids)
+    }).then(function (res) {
+      return res.json();
+    }).then(function (data) {
+      setDeleteLoading(false);
+      var status = data.status,
+          message = data.message;
+
+      if (status === "passed") {
+        console.log("Passed Called");
+        setWarningText("Entries Deleted");
+
+        if (allRowsSelected) {
+          console.log("All Entries Selected");
+          var newPage = pageIndex - 1;
+          setPageIndex(newPage);
+          setTimeout(function () {
+            console.log("Not All Entries");
+            setShowDeletePopup(false); //getData(pageIndex, pageSize);
+          }, 1000);
+        } else {
+          setTimeout(function () {
+            console.log("Not All Entries");
+            setShowDeletePopup(false);
+            getData(pageIndex, pageSize);
+          }, 1000);
+        }
+      } else {
+        setWarningText("Operation Failed. Entries Not Deleted");
+        setTimeout(function () {
+          console.log("value set");
+          setShowDeletePopup(false);
+          getData(pageIndex, pageSize);
+        }, 1000);
+      }
+    });
+    return wml_logs;
+  };
+
+  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
+    console.log(pageIndex);
+    getData(pageIndex, pageSize);
+  }, [pageIndex]); //useEffect(() => {}, [columns]);
 
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {}, []);
 
@@ -81744,8 +81832,44 @@ function Main() {
     return showRawHtml;
   };
 
-  console.log(selectedRows);
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+  var openPopup = function openPopup() {
+    console.log("Selected Rows Length", selectedRows.length);
+    console.log("Current Page Data Length", currentPageDataLength);
+
+    if (selectedRows.length == currentPageDataLength) {
+      setAllRowsSelected(true);
+    }
+
+    setWarningText("Are you Sure you want to delete " + selectedRows.length + " entries ?");
+    setShowDeletePopup(!showDeletePopup);
+  };
+
+  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
+    console.log({
+      allRowsSelected: allRowsSelected
+    });
+  }, [allRowsSelected]);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, showDeletePopup && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-delete-popup popup-overlay"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["ModalPopup"], {
+    afterClose: function noRefCheck() {},
+    footerAlign: "right",
+    onCancel: function onCancel() {
+      return openPopup();
+    },
+    onCloseable: function onCloseable() {
+      return openPopup();
+    },
+    onConfirm: function onConfirm() {
+      return handleDeleteClick();
+    },
+    primaryTextBtn: "Yes",
+    secondaryTextBtn: "Cancel",
+    variant: "warning",
+    warningText: warningText,
+    headingText: "Delete Entries",
+    isLoading: deleteLoading
+  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "fv-datePicker-wrapper"
@@ -81810,8 +81934,9 @@ function Main() {
     className: "wml-action-label"
   }, "Action"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
     onClick: function onClick() {
-      return handleDeleteClick();
-    },
+      return openPopup();
+    } //onClick={() => handleDeleteClick()}
+    ,
     size: "medium",
     variant: "danger"
   }, "Delete")), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {

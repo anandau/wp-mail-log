@@ -7,6 +7,7 @@ import {
   Popover,
   Button,
   Toggle,
+  ModalPopup,
 } from "wpvibes-components";
 import { AiFillInfoCircle, AiFillWarning } from "react-icons/ai";
 import "./index.scss";
@@ -40,9 +41,18 @@ function Main() {
   const [isLoading, setIsLoading] = useState(true);
   const [rowDetails, setRowDetails] = useState([]);
   const [subComponent, setSubComponent] = useState(null);
+  //Show Raw HTML or Renderd HMTL In Expanded Section
   const [showRawHtml, setShowRawHtml] = useState(false);
+  //Set Selected Rows On Select
   const [selectedRows, setSelectedRows] = useState([]);
+  //To Open Model Poup On Delete Click
+  const [showDeletePopup, setShowDeletePopup] = useState(false);
+  const [warningText, setWarningText] = useState();
+  const [allRowsSelected, setAllRowsSelected] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [currentPageDataLength, setCurrentPageDataLength] = useState(0);
 
+  //Preset Values
   function getCurrentPreviousQuarter(value) {
     const today = new Date();
     const quarter = Math.floor(today.getMonth() / 3);
@@ -81,10 +91,9 @@ function Main() {
   const lastYear = getCurrentPreviousQuarter("previousYear");
   const thisYear = getCurrentPreviousQuarter("year");
 
+  //Get Data For React Table
   const getData = async (pageIndex = 0, pageSize = 5) => {
     setIsLoading(true);
-    setPageSize(pageSize);
-    setPageIndex(pageIndex);
 
     const dates = getDate();
 
@@ -99,6 +108,9 @@ function Main() {
     const { columns: cols, data, totalRows } = entries;
     setIsLoading(false);
     data.length <= 0 ? setNoData(true) : setNoData(false);
+
+    data.length && setCurrentPageDataLength(data.length);
+
     setColumns(
       cols.map((col) => {
         return {
@@ -113,7 +125,12 @@ function Main() {
     setData(data);
 
     setPage(Math.ceil(totalRows / pageSize));
+
+    setPageSize(pageSize);
+    setPageIndex(pageIndex);
   };
+
+  //Set Column Keys
   const getColumnsKey = (col) => {
     switch (col) {
       case "to_email":
@@ -130,6 +147,7 @@ function Main() {
     return col;
   };
 
+  //Get Date From Date Picker
   const getDate = () => {
     const localStorageData = JSON.parse(localStorage.getItem("dateFilter"));
     if (localStorageData) {
@@ -221,16 +239,69 @@ function Main() {
       setDfContent(`${dateLabel} (${startDate} To ${endDate})`);
     }
   };
-
-  const handleDeleteClick = () => {
+  const getSelectedRowIds = () => {
     let selectedIds = [];
     selectedRows.forEach((row, index) => {
       selectedIds.push(row.original.id);
     });
-    console.log(selectedIds);
-    console.log({ selectedIds });
+    return selectedIds;
   };
 
+  const handleDeleteClick = () => {
+    setDeleteLoading(true);
+    setIsLoading(true);
+    const ids = getSelectedRowIds();
+    console.log({ ids });
+    const { rest_url } = WmlGlobalVar;
+    const wml_logs = fetch(`${rest_url}wml/v1/wml_logs`, {
+      method: "DELETE",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-WP-Nonce": WmlGlobalVar.nonce,
+      },
+      body: JSON.stringify(ids),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        setDeleteLoading(false);
+        const { status, message } = data;
+        if (status === "passed") {
+          console.log("Passed Called");
+          setWarningText("Entries Deleted");
+          if (allRowsSelected) {
+            console.log("All Entries Selected");
+            let newPage = pageIndex - 1;
+            setPageIndex(newPage);
+            setTimeout(() => {
+              console.log("Not All Entries");
+              setShowDeletePopup(false);
+              //getData(pageIndex, pageSize);
+            }, 1000);
+          } else {
+            setTimeout(() => {
+              console.log("Not All Entries");
+              setShowDeletePopup(false);
+              getData(pageIndex, pageSize);
+            }, 1000);
+          }
+        } else {
+          setWarningText("Operation Failed. Entries Not Deleted");
+          setTimeout(() => {
+            console.log("value set");
+            setShowDeletePopup(false);
+            getData(pageIndex, pageSize);
+          }, 1000);
+        }
+      });
+
+    return wml_logs;
+  };
+
+  useEffect(() => {
+    console.log(pageIndex);
+    getData(pageIndex, pageSize);
+  }, [pageIndex]);
   //useEffect(() => {}, [columns]);
   useEffect(() => {}, []);
 
@@ -264,11 +335,42 @@ function Main() {
     return showRawHtml;
   };
 
-  console.log(selectedRows);
+  const openPopup = () => {
+    console.log("Selected Rows Length", selectedRows.length);
+    console.log("Current Page Data Length", currentPageDataLength);
+    if (selectedRows.length == currentPageDataLength) {
+      setAllRowsSelected(true);
+    }
+    setWarningText(
+      `Are you Sure you want to delete ` + selectedRows.length + ` entries ?`
+    );
+    setShowDeletePopup(!showDeletePopup);
+  };
+  useEffect(() => {
+    console.log({ allRowsSelected });
+  }, [allRowsSelected]);
 
   return (
     <>
       {/* Contorller Start */}
+      {showDeletePopup && (
+        <div className="wml-delete-popup popup-overlay">
+          <ModalPopup
+            afterClose={function noRefCheck() {}}
+            footerAlign="right"
+            onCancel={() => openPopup()}
+            onCloseable={() => openPopup()}
+            onConfirm={() => handleDeleteClick()}
+            primaryTextBtn="Yes"
+            secondaryTextBtn="Cancel"
+            variant="warning"
+            warningText={warningText}
+            headingText="Delete Entries"
+            isLoading={deleteLoading}
+          />
+        </div>
+      )}
+
       <div className="wml-control-wrapper">
         <div className="fv-datePicker-wrapper">
           <Popover
@@ -343,7 +445,8 @@ function Main() {
           <div className="wml-action-wrapper">
             <span className="wml-action-label">Action</span>
             <Button
-              onClick={() => handleDeleteClick()}
+              onClick={() => openPopup()}
+              //onClick={() => handleDeleteClick()}
               size="medium"
               variant="danger"
             >
@@ -360,7 +463,6 @@ function Main() {
         </div>
       </div>
       {/* Contorller End */}
-
       {/* Table Senction Start */}
       <div className="wml-result-section">
         {!noData ? (
@@ -437,7 +539,6 @@ function Main() {
           </div>
         )}
       </div>
-
       {/* Table Senction End */}
     </>
   );
