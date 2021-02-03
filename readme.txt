@@ -21,9 +21,16 @@ WP Mail Log is a WordPress plugin that allows you to easily log and view all ema
 - If you have a question about the usage of the plugin or need help to troubleshoot, then post in [WordPress forums](https://wordpress.org/support/plugin/wp-mail-log/).
 
 
-### Normal WordPress installations
+== Installation ==
 
-Extract the zip file and just drop the contents in the wp-content/plugins/ directory of your WordPress installation and then activate the Plugin from the Plugins page.
+1. Upload the plugin files to the `/wp-content/plugins/plugin-name` directory, or install the plugin through the WordPress plugins screen directly.
+2. Activate the plugin through the 'Plugins' screen in WordPress
+
+== Frequently Asked Questions ==
+
+= Does it need any configuration =
+
+No, it is plug 'n' play plugin. Just install the plugin and it will start capturing and displaying emails. 
 
 ### Other Plugins
 ✅ [AnyWhere Elementor Pro](https://www.elementoraddons.com/anywhere-elementor-pro/)

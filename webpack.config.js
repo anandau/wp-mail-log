@@ -7,7 +7,8 @@ const TerserPlugin = require('terser-webpack-plugin');
 // const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 // const CompressionPlugin = require('compression-webpack-plugin');
 const ZipFilesPlugin = require('webpack-zip-files-plugin');
-
+const PACKAGE = require('./package.json');
+const { version } = PACKAGE;
 
 module.exports = (env, options) => {
     const { mode } = options;
@@ -95,34 +96,26 @@ module.exports = (env, options) => {
                         entries: [
                             {
                                 src: path.join(__dirname, 'assets'),
-                                dist: 'form-vibes/assets',
+                                dist: 'wp-mail-log/assets',
                             },
                             {
-                                src: path.join(__dirname, 'form-vibes.php'),
-                                dist: 'form-vibes/form-vibes.php',
+                                src: path.join(__dirname, 'wp-mail-log.php'),
+                                dist: 'wp-mail-log/wp-mail-log.php',
                             },
                             {
-                                src: path.join(__dirname, 'inc'),
-                                dist: 'form-vibes/inc',
+                                src: path.join(__dirname, 'includes'),
+                                dist: 'wp-mail-log/includes',
                             },
                             {
-                                src: path.join(__dirname, 'vendor'),
-                                dist: 'form-vibes/vendor',
+                                src: path.join(__dirname, 'classes'),
+                                dist: 'wp-mail-log/classes',
                             },
                             {
                                 src: path.join(__dirname, 'readme.txt'),
-                                dist: 'form-vibes/readme.txt',
-                            },
-                            {
-                                src: path.join(__dirname, 'lib'),
-                                dist: 'form-vibes/lib',
-                            },
-                            {
-                                src: path.join(__dirname, 'freemius'),
-                                dist: 'form-vibes/freemius',
+                                dist: 'wp-mail-log/readme.txt',
                             },
                         ],
-                        output: path.join(__dirname, `./zip/form-vibes-${version}`),
+                        output: path.join(__dirname, `./zip/wp-mail-log-${version}`),
                         format: 'zip',
                     }),
                 ]),
