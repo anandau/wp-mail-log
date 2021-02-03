@@ -304,7 +304,6 @@ function Main() {
   };
 
   useEffect(() => {
-    console.log({ pageIndex, pageSize });
     getData(pageIndex, pageSize);
   }, [pageIndex, pageSize]);
   // useEffect(() => {}, []);
