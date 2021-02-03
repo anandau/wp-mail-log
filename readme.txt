@@ -25,7 +25,7 @@ You can also delete logged emails selectively or in bulk.
 
 ### Support
 
-- If you have a question about the usage of the plugin or need help to troubleshoot, then post in [WordPress forums](https://wordpress.org/support/plugin/wp-mail-log).
+- If you have a question about the usage of the plugin or need help to troubleshoot, then post in [WordPress forums](https://wordpress.org/support/plugin/wp-mail-log/).
 
 
 ### Normal WordPress installations
