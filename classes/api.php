@@ -131,6 +131,7 @@ class API extends WP_REST_Controller
         global $wpdb;
         $ids = $this->get_params($request);
         $message = [];
+
         $table_name  = $wpdb->prefix . 'wml_entries';
         $deleteRow = "Delete from {$table_name} where id IN (" . implode(",", $ids) . ")";
         $dl1 = $wpdb->query($deleteRow);

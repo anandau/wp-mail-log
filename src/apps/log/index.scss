@@ -1,31 +1,54 @@
 #wml-content {
   .wml-control-wrapper {
     justify-content: space-between;
-    .wpvibes-popover-wrapper {
-      .wpvibes-trigger {
-        min-width: 310px !important;
-        justify-content: center;
-        position: relative;
-        background-color: #0071a1;
-        border-color: #0071a1;
-        width: 335px;
-        display: flex;
-        color: #fff;
-        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
-        padding: 2px 12px;
-        min-height: 30px;
-        font-weight: normal;
-        border-radius: 0.25em;
-        line-height: 2em;
-        align-items: center;
-        height: unset;
-        svg {
-          position: absolute;
-          right: 10px;
+    .fv-datePicker-wrapper {
+      display: flex;
+      .wpvibes-popover-wrapper {
+        .wpvibes-trigger {
+          min-width: 310px !important;
+          justify-content: center;
+          position: relative;
+          background-color: #0071a1;
+          border-color: #0071a1;
+          width: 335px;
+          display: flex;
+          color: #fff;
+          box-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
+          padding: 2px 12px;
+          min-height: 30px;
+          font-weight: normal;
+          border-radius: 0.25em;
+          line-height: 2em;
+          align-items: center;
+          height: unset;
+          svg {
+            position: absolute;
+            right: 10px;
+          }
+        }
+      }
+      .wml-action-wrapper {
+        margin-left: 10px;
+        button {
+          color: #0071a1;
+          border-color: #0071a1;
+          box-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
+          padding: 2px 12px;
+          min-height: 30px;
+          height: 36px;
+          font-weight: normal;
+          border-radius: 0.25em;
+          line-height: 2em;
+          font-size: 20px;
+          &:hover {
+            background-color: #0071a1;
+            color: #ffffff;
+          }
         }
       }
     }
   }
+
   .wml-toggle-wrapper,
   .wml-action-wrapper {
     display: flex;
@@ -83,6 +106,50 @@
         display: flex;
         width: 50px;
         height: 50px;
+      }
+    }
+  }
+}
+
+.wpvibes-modal-content {
+  .wpvibes-modal-body {
+    display: flex;
+    align-self: center;
+    height: 100px;
+    .modal-variant-warning {
+      span {
+        font-size: 16px;
+      }
+    }
+    .warning {
+      svg {
+        font-size: 60px;
+        color: #ff9800 !important;
+      }
+    }
+    .success {
+      svg {
+        font-size: 60px;
+        color: #00a108 !important;
+      }
+    }
+    .failed {
+      svg {
+        font-size: 60px;
+        color: #a10000 !important;
+      }
+    }
+    .confirm {
+      svg {
+        font-size: 60px;
+        color: #00bdf7 !important;
+      }
+    }
+    .processing {
+      svg {
+        font-size: 60px;
+        color: #006bf7 !important;
+        animation: 1s linear 0s infinite normal none running spinAround;
       }
     }
   }

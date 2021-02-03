@@ -81503,25 +81503,30 @@ function Main() {
       showDeletePopup = _useState36[0],
       setShowDeletePopup = _useState36[1];
 
-  var _useState37 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(),
+  var _useState37 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
       _useState38 = _slicedToArray(_useState37, 2),
-      warningText = _useState38[0],
-      setWarningText = _useState38[1];
+      allRowsSelected = _useState38[0],
+      setAllRowsSelected = _useState38[1];
 
   var _useState39 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
       _useState40 = _slicedToArray(_useState39, 2),
-      allRowsSelected = _useState40[0],
-      setAllRowsSelected = _useState40[1];
+      deleteLoading = _useState40[0],
+      setDeleteLoading = _useState40[1];
 
-  var _useState41 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+  var _useState41 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(0),
       _useState42 = _slicedToArray(_useState41, 2),
-      deleteLoading = _useState42[0],
-      setDeleteLoading = _useState42[1];
+      currentPageDataLength = _useState42[0],
+      setCurrentPageDataLength = _useState42[1];
 
-  var _useState43 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(0),
+  var _useState43 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(true),
       _useState44 = _slicedToArray(_useState43, 2),
-      currentPageDataLength = _useState44[0],
-      setCurrentPageDataLength = _useState44[1]; //Preset Values
+      showPopupFooter = _useState44[0],
+      setShowPopupFooter = _useState44[1];
+
+  var _useState45 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(""),
+      _useState46 = _slicedToArray(_useState45, 2),
+      queryStatus = _useState46[0],
+      setQueryStatus = _useState46[1]; //Preset Values
 
 
   function getCurrentPreviousQuarter(value) {
@@ -81747,12 +81752,10 @@ function Main() {
   };
 
   var handleDeleteClick = function handleDeleteClick() {
-    setDeleteLoading(true);
+    // setDeleteLoading(true);
+    setQueryStatus("processing");
     setIsLoading(true);
     var ids = getSelectedRowIds();
-    console.log({
-      ids: ids
-    });
     var _WmlGlobalVar = WmlGlobalVar,
         rest_url = _WmlGlobalVar.rest_url;
     var wml_logs = fetch("".concat(rest_url, "wml/v1/wml_logs"), {
@@ -81766,46 +81769,41 @@ function Main() {
     }).then(function (res) {
       return res.json();
     }).then(function (data) {
-      setDeleteLoading(false);
+      // setDeleteLoading(false);
       var status = data.status,
           message = data.message;
 
       if (status === "passed") {
-        console.log("Passed Called");
-        setWarningText("Entries Deleted");
+        setQueryStatus("success");
+        setShowPopupFooter(false);
 
         if (allRowsSelected) {
-          console.log("All Entries Selected");
           var newPage = pageIndex - 1;
           setPageIndex(newPage);
           setTimeout(function () {
-            console.log("Not All Entries");
             setShowDeletePopup(false); //getData(pageIndex, pageSize);
           }, 1000);
         } else {
           setTimeout(function () {
-            console.log("Not All Entries");
             setShowDeletePopup(false);
             getData(pageIndex, pageSize);
           }, 1000);
         }
       } else {
-        setWarningText("Operation Failed. Entries Not Deleted");
+        setQueryStatus("failed");
+        setShowPopupFooter(false);
         setTimeout(function () {
-          console.log("value set");
           setShowDeletePopup(false);
           getData(pageIndex, pageSize);
-        }, 1000);
+        }, 2000);
       }
     });
     return wml_logs;
   };
 
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
-    console.log(pageIndex);
     getData(pageIndex, pageSize);
-  }, [pageIndex]); //useEffect(() => {}, [columns]);
-
+  }, [pageIndex]);
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {}, []);
 
   var createSubComponent = function createSubComponent(rowDetail) {
@@ -81832,23 +81830,67 @@ function Main() {
     return showRawHtml;
   };
 
-  var openPopup = function openPopup() {
-    console.log("Selected Rows Length", selectedRows.length);
-    console.log("Current Page Data Length", currentPageDataLength);
+  var PopupBodyComponent = function PopupBodyComponent() {
+    var popupIcon = "";
+    var popupContent = "";
 
+    switch (queryStatus) {
+      case "warning":
+        // code block
+        popupIcon = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_4__["AiOutlineWarning"], null);
+        popupContent = "No Row selected. Please select row";
+        break;
+
+      case "failed":
+        popupIcon = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_4__["AiOutlineCloseCircle"], null);
+        popupContent = "Operation Failed. Entries Not Deleted";
+        break;
+
+      case "success":
+        popupIcon = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_4__["AiOutlineCheckCircle"], null);
+        popupContent = "Entries Deleted";
+        break;
+
+      case "processing":
+        popupIcon = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_4__["AiOutlineLoading"], null);
+        popupContent = "Deleteing.....";
+        break;
+
+      case "confirm":
+        popupIcon = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_4__["AiOutlineWarning"], null);
+
+        if (selectedRows.length > 1) {
+          popupContent = "Are you sure you want to delete ".concat(selectedRows.length, " entries ?");
+        } else {
+          popupContent = "Are you sure you want to delete ".concat(selectedRows.length, " entry ?");
+        }
+
+        break;
+      // code block
+    }
+
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+      className: "modal-variant-warning ".concat(queryStatus)
+    }, popupIcon, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", null, popupContent));
+  };
+
+  var openPopup = function openPopup() {
     if (selectedRows.length == currentPageDataLength) {
       setAllRowsSelected(true);
     }
 
-    setWarningText("Are you Sure you want to delete " + selectedRows.length + " entries ?");
-    setShowDeletePopup(!showDeletePopup);
+    if (selectedRows.length == 0) {
+      setQueryStatus("warning");
+      setShowPopupFooter(false);
+      setShowDeletePopup(!showDeletePopup); //setShowNoRowSelectedPopup(!showNoRowSelectedPopup);
+    } else {
+      setQueryStatus("confirm");
+      setShowPopupFooter(true);
+      setShowDeletePopup(!showDeletePopup);
+    }
   };
 
-  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
-    console.log({
-      allRowsSelected: allRowsSelected
-    });
-  }, [allRowsSelected]);
+  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {}, [allRowsSelected]);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, showDeletePopup && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-delete-popup popup-overlay"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["ModalPopup"], {
@@ -81865,10 +81907,12 @@ function Main() {
     },
     primaryTextBtn: "Yes",
     secondaryTextBtn: "Cancel",
-    variant: "warning",
-    warningText: warningText,
-    headingText: "Delete Entries",
-    isLoading: deleteLoading
+    variant: "simple",
+    isFooter: showPopupFooter //warningText={warningText}
+    ,
+    headingText: "Delete Entries" //isLoading={deleteLoading}
+    ,
+    bodyComponent: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(PopupBodyComponent, null)
   })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
@@ -81928,18 +81972,16 @@ function Main() {
       },
       size: "medium"
     }, "Cancel")))
-  })), selectedRows.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-action-wrapper"
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
-    className: "wml-action-label"
-  }, "Action"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
     onClick: function onClick() {
       return openPopup();
     } //onClick={() => handleDeleteClick()}
     ,
     size: "medium",
-    variant: "danger"
-  }, "Delete")), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    variant: ""
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_4__["AiFillDelete"], null)))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-toggle-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
     className: "wml-raw-html-toggle"

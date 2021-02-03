@@ -2173,26 +2173,44 @@
 
 #wml-content .wml-control-wrapper {
   justify-content: space-between; }
-  #wml-content .wml-control-wrapper .wpvibes-popover-wrapper .wpvibes-trigger {
-    min-width: 310px !important;
-    justify-content: center;
-    position: relative;
-    background-color: #0071a1;
-    border-color: #0071a1;
-    width: 335px;
-    display: flex;
-    color: #fff;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
-    padding: 2px 12px;
-    min-height: 30px;
-    font-weight: normal;
-    border-radius: 0.25em;
-    line-height: 2em;
-    align-items: center;
-    height: unset; }
-    #wml-content .wml-control-wrapper .wpvibes-popover-wrapper .wpvibes-trigger svg {
-      position: absolute;
-      right: 10px; }
+  #wml-content .wml-control-wrapper .fv-datePicker-wrapper {
+    display: flex; }
+    #wml-content .wml-control-wrapper .fv-datePicker-wrapper .wpvibes-popover-wrapper .wpvibes-trigger {
+      min-width: 310px !important;
+      justify-content: center;
+      position: relative;
+      background-color: #0071a1;
+      border-color: #0071a1;
+      width: 335px;
+      display: flex;
+      color: #fff;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
+      padding: 2px 12px;
+      min-height: 30px;
+      font-weight: normal;
+      border-radius: 0.25em;
+      line-height: 2em;
+      align-items: center;
+      height: unset; }
+      #wml-content .wml-control-wrapper .fv-datePicker-wrapper .wpvibes-popover-wrapper .wpvibes-trigger svg {
+        position: absolute;
+        right: 10px; }
+    #wml-content .wml-control-wrapper .fv-datePicker-wrapper .wml-action-wrapper {
+      margin-left: 10px; }
+      #wml-content .wml-control-wrapper .fv-datePicker-wrapper .wml-action-wrapper button {
+        color: #0071a1;
+        border-color: #0071a1;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
+        padding: 2px 12px;
+        min-height: 30px;
+        height: 36px;
+        font-weight: normal;
+        border-radius: 0.25em;
+        line-height: 2em;
+        font-size: 20px; }
+        #wml-content .wml-control-wrapper .fv-datePicker-wrapper .wml-action-wrapper button:hover {
+          background-color: #0071a1;
+          color: #ffffff; }
 
 #wml-content .wml-toggle-wrapper,
 #wml-content .wml-action-wrapper {
@@ -2225,6 +2243,30 @@ select {
   display: flex;
   width: 50px;
   height: 50px; }
+
+.wpvibes-modal-content .wpvibes-modal-body {
+  display: flex;
+  align-self: center;
+  height: 100px; }
+  .wpvibes-modal-content .wpvibes-modal-body .modal-variant-warning span {
+    font-size: 16px; }
+  .wpvibes-modal-content .wpvibes-modal-body .warning svg {
+    font-size: 60px;
+    color: #ff9800 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .success svg {
+    font-size: 60px;
+    color: #00a108 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .failed svg {
+    font-size: 60px;
+    color: #a10000 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .confirm svg {
+    font-size: 60px;
+    color: #00bdf7 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .processing svg {
+    font-size: 60px;
+    color: #006bf7 !important;
+    -webkit-animation: 1s linear 0s infinite normal none running spinAround;
+            animation: 1s linear 0s infinite normal none running spinAround; }
 
 
 /*# sourceMappingURL=app.css.map*/

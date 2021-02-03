@@ -9,7 +9,15 @@ import {
   Toggle,
   ModalPopup,
 } from "wpvibes-components";
-import { AiFillInfoCircle, AiFillWarning } from "react-icons/ai";
+import {
+  AiFillInfoCircle,
+  AiFillWarning,
+  AiFillDelete,
+  AiOutlineWarning,
+  AiOutlineCloseCircle,
+  AiOutlineCheckCircle,
+  AiOutlineLoading,
+} from "react-icons/ai";
 import "./index.scss";
 import SubComponent from "./SubComponent";
 
@@ -47,10 +55,11 @@ function Main() {
   const [selectedRows, setSelectedRows] = useState([]);
   //To Open Model Poup On Delete Click
   const [showDeletePopup, setShowDeletePopup] = useState(false);
-  const [warningText, setWarningText] = useState();
   const [allRowsSelected, setAllRowsSelected] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [currentPageDataLength, setCurrentPageDataLength] = useState(0);
+  const [showPopupFooter, setShowPopupFooter] = useState(true);
+  const [queryStatus, setQueryStatus] = useState("");
 
   //Preset Values
   function getCurrentPreviousQuarter(value) {
@@ -108,7 +117,6 @@ function Main() {
     const { columns: cols, data, totalRows } = entries;
     setIsLoading(false);
     data.length <= 0 ? setNoData(true) : setNoData(false);
-
     data.length && setCurrentPageDataLength(data.length);
 
     setColumns(
@@ -248,10 +256,11 @@ function Main() {
   };
 
   const handleDeleteClick = () => {
-    setDeleteLoading(true);
+    // setDeleteLoading(true);
+    setQueryStatus("processing");
     setIsLoading(true);
     const ids = getSelectedRowIds();
-    console.log({ ids });
+
     const { rest_url } = WmlGlobalVar;
     const wml_logs = fetch(`${rest_url}wml/v1/wml_logs`, {
       method: "DELETE",
@@ -264,34 +273,31 @@ function Main() {
     })
       .then((res) => res.json())
       .then((data) => {
-        setDeleteLoading(false);
+        // setDeleteLoading(false);
         const { status, message } = data;
         if (status === "passed") {
-          console.log("Passed Called");
-          setWarningText("Entries Deleted");
+          setQueryStatus("success");
+          setShowPopupFooter(false);
           if (allRowsSelected) {
-            console.log("All Entries Selected");
             let newPage = pageIndex - 1;
             setPageIndex(newPage);
             setTimeout(() => {
-              console.log("Not All Entries");
               setShowDeletePopup(false);
               //getData(pageIndex, pageSize);
             }, 1000);
           } else {
             setTimeout(() => {
-              console.log("Not All Entries");
               setShowDeletePopup(false);
               getData(pageIndex, pageSize);
             }, 1000);
           }
         } else {
-          setWarningText("Operation Failed. Entries Not Deleted");
+          setQueryStatus("failed");
+          setShowPopupFooter(false);
           setTimeout(() => {
-            console.log("value set");
             setShowDeletePopup(false);
             getData(pageIndex, pageSize);
-          }, 1000);
+          }, 2000);
         }
       });
 
@@ -299,10 +305,8 @@ function Main() {
   };
 
   useEffect(() => {
-    console.log(pageIndex);
     getData(pageIndex, pageSize);
   }, [pageIndex]);
-  //useEffect(() => {}, [columns]);
   useEffect(() => {}, []);
 
   const createSubComponent = (rowDetail) => {
@@ -335,20 +339,63 @@ function Main() {
     return showRawHtml;
   };
 
+  const PopupBodyComponent = () => {
+    let popupIcon = "";
+    let popupContent = "";
+    switch (queryStatus) {
+      case "warning":
+        // code block
+        popupIcon = <AiOutlineWarning />;
+        popupContent = "No Row selected. Please select row";
+        break;
+      case "failed":
+        popupIcon = <AiOutlineCloseCircle />;
+        popupContent = "Operation Failed. Entries Not Deleted";
+        break;
+      case "success":
+        popupIcon = <AiOutlineCheckCircle />;
+        popupContent = "Entries Deleted";
+        break;
+      case "processing":
+        popupIcon = <AiOutlineLoading />;
+        popupContent = "Deleteing.....";
+        break;
+      case "confirm":
+        popupIcon = <AiOutlineWarning />;
+        if (selectedRows.length > 1) {
+          popupContent = `Are you sure you want to delete ${selectedRows.length} entries ?`;
+        } else {
+          popupContent = `Are you sure you want to delete ${selectedRows.length} entry ?`;
+        }
+        break;
+      // code block
+    }
+    return (
+      <div className={`modal-variant-warning ${queryStatus}`}>
+        {popupIcon}
+        <span>{popupContent}</span>
+      </div>
+    );
+  };
+
   const openPopup = () => {
-    console.log("Selected Rows Length", selectedRows.length);
-    console.log("Current Page Data Length", currentPageDataLength);
     if (selectedRows.length == currentPageDataLength) {
       setAllRowsSelected(true);
     }
-    setWarningText(
-      `Are you Sure you want to delete ` + selectedRows.length + ` entries ?`
-    );
-    setShowDeletePopup(!showDeletePopup);
+
+    if (selectedRows.length == 0) {
+      setQueryStatus("warning");
+      setShowPopupFooter(false);
+      setShowDeletePopup(!showDeletePopup);
+      //setShowNoRowSelectedPopup(!showNoRowSelectedPopup);
+    } else {
+      setQueryStatus("confirm");
+      setShowPopupFooter(true);
+      setShowDeletePopup(!showDeletePopup);
+    }
   };
-  useEffect(() => {
-    console.log({ allRowsSelected });
-  }, [allRowsSelected]);
+
+  useEffect(() => {}, [allRowsSelected]);
 
   return (
     <>
@@ -363,10 +410,12 @@ function Main() {
             onConfirm={() => handleDeleteClick()}
             primaryTextBtn="Yes"
             secondaryTextBtn="Cancel"
-            variant="warning"
-            warningText={warningText}
+            variant="simple"
+            isFooter={showPopupFooter}
+            //warningText={warningText}
             headingText="Delete Entries"
-            isLoading={deleteLoading}
+            //isLoading={deleteLoading}
+            bodyComponent={<PopupBodyComponent />}
           />
         </div>
       )}
@@ -440,20 +489,18 @@ function Main() {
               </>
             }
           />
-        </div>
-        {selectedRows.length > 0 && (
           <div className="wml-action-wrapper">
-            <span className="wml-action-label">Action</span>
             <Button
               onClick={() => openPopup()}
               //onClick={() => handleDeleteClick()}
               size="medium"
-              variant="danger"
+              variant=""
             >
-              Delete
+              <AiFillDelete />
             </Button>
           </div>
-        )}
+        </div>
+
         <div className="wml-toggle-wrapper">
           <span className="wml-raw-html-toggle">Show Raw HTML</span>
           <Toggle
