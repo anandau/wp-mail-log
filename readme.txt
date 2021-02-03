@@ -14,13 +14,6 @@ WP Mail Log helps you to Log and view all emails from WordPress. It is useful if
 
 WP Mail Log is a WordPress plugin that allows you to easily log and view all emails that were sent from WordPress. This would be very useful for debugging email related problems in your WordPress site or for storing sent emails for auditing purposes, especially on eCommerce sites.
 
-### Viewing logged emails
-
-The logged emails will be saved in a separate table and can be viewed from the WordPress dashboard. While viewing the logs, you can filter or sort mails based on dates. 
-
-### Deleting logged emails
-
-You can also delete logged emails selectively or in bulk. 
 
 
 ### Support
@@ -37,10 +30,7 @@ Extract the zip file and just drop the contents in the wp-content/plugins/ direc
 ✅ [Elementor Addon Elements](https://www.elementoraddons.com/elements-addon-elements/)
 ✅ [Form Vibes](https://www.elementoraddons.com/form-vibes/)
 
-== Screenshots ==
 
-1. This screen shot description corresponds to screenshot-1.(png|jpg|jpeg|gif).
-2. This is the second screen shot
 
 == Changelog ==
 
