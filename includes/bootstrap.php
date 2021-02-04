@@ -29,7 +29,7 @@ class WP_MAIL_LOG
 		add_action('rest_api_init', [$this, 'init_rest_api']);
 
 		//Add Adimn Menu Setting Page
-		add_action('admin_menu', [$this, 'admin_menu'], 9);
+		add_action('admin_menu', [$this, 'admin_menu']);
 
 		//Add Setting Page Header
 		add_action('in_admin_header',  array($this, 'in_admin_header'));
@@ -54,7 +54,7 @@ class WP_MAIL_LOG
 			array($this, 'create_wp_mail_page'),
 			// 'dashicons-chart-line',
 			'dashicons-email-alt',
-			'5'
+			25
 		);
 		add_submenu_page('wp-mail-log', __('WP Mail Logs', 'wpv-wml'), __('Emails Logs', 'wpv-wml'), 'manage_options', 'wp-mail-log', array($this, 'create_wp_mail_page'), 1);
 		//add_submenu_page('wp-mail-log', __('WP Mail Analytics', 'wpv-wml'), 'Emails Analytics', 'publish_posts', 'wp-mail-analytics', array($this, 'show_mail_analytics'), 2);
@@ -94,28 +94,6 @@ class WP_MAIL_LOG
 				<h1><?php echo $this->wml_title; ?></h1>
 				<span class="wml-version"><?php echo WML_VERSION; ?></span>
 			</div>
-			<nav class="wml-nav">
-				<ul>
-					<?php
-					if (isset($nav_links) && count($nav_links)) {
-						foreach ($nav_links as $id => $link) {
-
-							if ($link['top_nav'] === false) {
-								continue;
-							}
-
-							$active = ($current_screen->id === $id) ? 'wml-nav-active' : '';
-							$target = $link['label'] === 'Get Support' ? 'target="_blank"' : '';
-					?>
-							<li class="<?php echo $active; ?>">
-								<a <?php echo $target; ?> href="<?php echo $link['link']; ?>"><?php echo $link['label']; ?></a>
-							</li>
-					<?php
-						}
-					}
-					?>
-				</ul>
-			</nav>
 		</div>
 
 	<?php
