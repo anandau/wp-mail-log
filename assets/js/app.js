@@ -82056,9 +82056,12 @@ function Main() {
           var newPage = pageIndex - 1;
           setTimeout(function () {
             setShowDeletePopup(false);
-            setPageIndex(newPage); // getData(newPage, pageSize);
+            setPageIndex(newPage);
+            setAllRowsSelected(false); // getData(newPage, pageSize);
           }, 1000);
         } else {
+          console.log("All ROws", allRowsSelected);
+          console.log("Else Page Index", pageIndex);
           setTimeout(function () {
             setShowDeletePopup(false);
             getData(pageIndex, pageSize);

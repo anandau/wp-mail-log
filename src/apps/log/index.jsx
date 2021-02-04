@@ -291,9 +291,12 @@ function Main() {
             setTimeout(() => {
               setShowDeletePopup(false);
               setPageIndex(newPage);
+              setAllRowsSelected(false);
               // getData(newPage, pageSize);
             }, 1000);
           } else {
+            console.log("All ROws", allRowsSelected);
+            console.log("Else Page Index", pageIndex);
             setTimeout(() => {
               setShowDeletePopup(false);
               getData(pageIndex, pageSize);
