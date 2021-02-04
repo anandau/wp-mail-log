@@ -280,10 +280,10 @@ function Main() {
           setShowPopupFooter(false);
           if (allRowsSelected) {
             let newPage = pageIndex - 1;
-            setPageIndex(newPage);
             setTimeout(() => {
               setShowDeletePopup(false);
-              //getData(pageIndex, pageSize);
+              setPageIndex(newPage);
+              // getData(newPage, pageSize);
             }, 1000);
           } else {
             setTimeout(() => {
@@ -300,14 +300,14 @@ function Main() {
           }, 2000);
         }
       });
-
     return wml_logs;
   };
 
   useEffect(() => {
+    console.log({ pageIndex, pageSize });
     getData(pageIndex, pageSize);
-  }, [pageIndex]);
-  useEffect(() => {}, []);
+  }, [pageIndex, pageSize]);
+  // useEffect(() => {}, []);
 
   const createSubComponent = (rowDetail) => {
     const rowData = rowDetail.row.original;
@@ -515,15 +515,18 @@ function Main() {
         {!noData ? (
           <div className="wml-table-wrapper">
             <ReactTable
+              manualPageIndex={pageIndex}
               subComponentPosition="center"
               columns={columns}
               data={data}
               isLoading={isLoading}
               isManualPagination={true}
               controlledPageCount={pages}
-              fetchData={({ pageIndex, pageSize }) =>
-                getData(pageIndex, pageSize)
-              }
+              fetchData={({ pageIndex, pageSize }) => {
+                setPageIndex(pageIndex);
+                setPageSize(pageSize);
+                // getData(pageIndex, pageSize);
+              }}
               controlledSubComponent={(row) => (
                 <SubComponent
                   rowDetails={row}

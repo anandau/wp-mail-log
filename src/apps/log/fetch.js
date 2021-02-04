@@ -20,7 +20,7 @@ const fetchData = async (params) => {
 }
 
 export const fetchLogs = (params) => {
-  console.log('Called');
+  
   return fetchData(params);
 };
 
