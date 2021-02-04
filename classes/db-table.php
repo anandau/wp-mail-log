@@ -1,15 +1,18 @@
 <?php
+
 namespace WML\Classes;
 
-class DbTable{
+class DbTable
+{
 
 
-    public static function wml_plugin_activated() {
-//        $fv_db_version = "0.1";
-//        if ( get_option( 'wml_version' ) !== $fv_db_version) {
-//            self::create_db_table();
-//        }
-        self::create_db_table();
+    public static function wml_plugin_activated()
+    {
+        $wml_db_version = "0.3";
+        if (get_option('wml_db_version') !== $wml_db_version) {
+            self::create_db_table();
+        }
+        // self::create_db_table();
     }
 
     /**
@@ -18,13 +21,15 @@ class DbTable{
      * @global string $table_name
      */
 
-    public static function create_db_table(){
+    public static function create_db_table()
+    {
+        die("dffd");
         global $wpdb;
         $table_name = $wpdb->prefix . 'wml_entries';
 
         $wpdb_collate = $wpdb->collate;
-        $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) );
-        if($wpdb->get_var($query) != $table_name) {
+        $query = $wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table_name));
+        if ($wpdb->get_var($query) != $table_name) {
             $sql = "CREATE TABLE  {$table_name}  (
 			`id` int(11) PRIMARY KEY AUTO_INCREMENT NOT NULL,
 			`to_email` varchar(100) NOT NULL,
@@ -38,13 +43,16 @@ class DbTable{
             //echo $sql;
             require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
             dbDelta($sql, true);
-            add_option("wp-email-log-db", WML_VERSION);
-        }
+            // add_option("wp-email-log-db", WML_VERSION);
 
-//        $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) );
-//        if ( $wpdb->get_var( $query ) == $table_name ) {
-//            echo "Table Created";
-//        }
+        }
+        if ($wpdb->get_var("SHOW TABLES LIKE '" . $table_name . "'")) {
+            update_option('wml_db_version', WML_VERSION);
+        }
+        //        $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) );
+        //        if ( $wpdb->get_var( $query ) == $table_name ) {
+        //            echo "Table Created";
+        //        }
 
     }
 }

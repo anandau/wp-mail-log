@@ -2,7 +2,7 @@
 
 /**
  * Plugin Name: WP Mail Log
- * Description: WP Mail Log helps you to Log and view all emails from WordPress
+ * Description: WP Mail Log helps you to Log and view all emails from WordPress.
  * Plugin URI: https://wpvibes.com/
  * Author: WPVibes
  * Version: 0.3
@@ -20,5 +20,5 @@ define('WML_URL', plugins_url('/', __FILE__));
 define('WML_PATH', plugin_dir_path(__FILE__));
 define('WML_BASE', plugin_basename(__FILE__));
 define('WML_FILE', __FILE__);
-define('WML_VERSION', '0.1');
+define('WML_VERSION', '0.3');
 require(WML_PATH . 'includes/bootstrap.php');

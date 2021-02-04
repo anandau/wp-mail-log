@@ -140,7 +140,6 @@ class WP_MAIL_LOG
 			'ajax_url'        => admin_url('admin-ajax.php'),
 			'admin_url'       => admin_url(),
 			'rest_url'        => get_rest_url(),
-			'fv_version'      => WML_VERSION,
 			'nonce'           => wp_create_nonce('wp_rest'),
 			'ajax_nonce'      => wp_create_nonce('fv_ajax_nonce'),
 		]);
