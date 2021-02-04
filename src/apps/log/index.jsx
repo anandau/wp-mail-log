@@ -241,7 +241,7 @@ function Main() {
       label: dateLabel,
     };
     localStorage.setItem("dateFilter", JSON.stringify(dateFilter));
-    console.log({ pageIndex });
+
     if (pageIndex === 0) getData(0, pageSize);
     setPageIndex(0);
     setPopoverLabel();
@@ -295,8 +295,6 @@ function Main() {
               // getData(newPage, pageSize);
             }, 1000);
           } else {
-            console.log("All ROws", allRowsSelected);
-            console.log("Else Page Index", pageIndex);
             setTimeout(() => {
               setShowDeletePopup(false);
               getData(pageIndex, pageSize);
@@ -315,7 +313,6 @@ function Main() {
   };
 
   useEffect(() => {
-    console.log({ pageIndex, pageSize });
     getData(pageIndex, pageSize);
   }, [pageIndex, pageSize]);
   // useEffect(() => {}, []);
