@@ -21,7 +21,6 @@ class Capture_Mail
 
         $table_name = $wpdb->prefix . 'wml_entries';
         $attachment_present = (count($mail_info['attachments']) > 0) ? "true" : "false";
-        $mail_to = implode(",", $mail_info['to']);
         if (is_array($mail_info['to'])) {
             $mail_to = implode(", ", $mail_info['to']);
         } else {

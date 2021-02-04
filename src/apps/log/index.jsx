@@ -116,7 +116,14 @@ function Main() {
     const entries = await fetchLogs(params);
     const { columns: cols, data, totalRows } = entries;
     setIsLoading(false);
-    data.length <= 0 ? setNoData(true) : setNoData(false);
+
+    if (data.length <= 0) {
+      setNoData(true);
+      // setPageIndex(0);
+    } else {
+      setNoData(false);
+    }
+
     data.length && setCurrentPageDataLength(data.length);
 
     setColumns(
@@ -134,8 +141,8 @@ function Main() {
 
     setPage(Math.ceil(totalRows / pageSize));
 
-    setPageSize(pageSize);
-    setPageIndex(pageIndex);
+    // setPageSize(pageSize);
+    // setPageIndex(pageIndex);
   };
 
   //Set Column Keys
@@ -234,8 +241,9 @@ function Main() {
       label: dateLabel,
     };
     localStorage.setItem("dateFilter", JSON.stringify(dateFilter));
-
-    getData(pageIndex, pageSize);
+    console.log({ pageIndex });
+    if (pageIndex === 0) getData(0, pageSize);
+    setPageIndex(0);
     setPopoverLabel();
   };
 
@@ -304,6 +312,7 @@ function Main() {
   };
 
   useEffect(() => {
+    console.log({ pageIndex, pageSize });
     getData(pageIndex, pageSize);
   }, [pageIndex, pageSize]);
   // useEffect(() => {}, []);
@@ -514,6 +523,11 @@ function Main() {
         {!noData ? (
           <div className="wml-table-wrapper">
             <ReactTable
+              goToPage={({ gotoPage }) => {
+                if (pageIndex === 0) {
+                  gotoPage(0);
+                }
+              }}
               manualPageIndex={pageIndex}
               subComponentPosition="center"
               columns={columns}
