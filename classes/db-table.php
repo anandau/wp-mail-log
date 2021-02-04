@@ -45,13 +45,8 @@ class DbTable
             // add_option("wp-email-log-db", WML_VERSION);
 
         }
-        if ($wpdb->get_var("SHOW TABLES LIKE '" . $table_name . "'")) {
+        if ($wpdb->get_var("SHOW TABLES LIKE '" . $table_name . "'") == '') {
             update_option('wml_db_version', WML_VERSION);
         }
-        //        $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) );
-        //        if ( $wpdb->get_var( $query ) == $table_name ) {
-        //            echo "Table Created";
-        //        }
-
     }
 }
