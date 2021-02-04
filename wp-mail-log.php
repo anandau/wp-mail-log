@@ -2,11 +2,11 @@
 
 /**
  * Plugin Name: WP Mail Log
- * Description: Put the description of Plugin Here.
- * Plugin URI: https://webtechstreet.com/
- * Author: WebTechStreet
+ * Description: WP Mail Log helps you to Log and view all emails from WordPress
+ * Plugin URI: https://wpvibes.com/
+ * Author: WPVibes
  * Version: 0.3
- * Author URI: https://webtechstreet.com/
+ * Author URI: https://wpvibes.com/
  * License:      GNU General Public License v2 or later
  * License URI:  http://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wml-wts
