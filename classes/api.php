@@ -88,7 +88,7 @@ class API extends WP_REST_Controller
 
 
         // Order By
-        $orderby = " order by sent_date desc";
+        $orderby = " order by id desc";
 
         if ($params['pageIndex'] >= 1) {
             $limit = ' limit ' . $params['pageSize'] * $params['pageIndex'] . ',' . $params['pageSize'];

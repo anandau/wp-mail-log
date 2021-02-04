@@ -596,9 +596,7 @@ function Main() {
             <div
               className="wml-warning-extra"
               style={{ textAlign: "center", padding: "10px 0px" }}
-            >
-              <a href="#">Read More</a>
-            </div>
+            ></div>
           </div>
         )}
       </div>
