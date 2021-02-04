@@ -11,7 +11,7 @@ class Capture_Mail
      * @param array $mail_info Information about email
      * @return array Information about email
      */
-    function log_email($mail_info)
+    static function log_email($mail_info)
     {
         // echo '<pre>';
         // print_r($mail_info);
