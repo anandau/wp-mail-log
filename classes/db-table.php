@@ -23,7 +23,6 @@ class DbTable
 
     public static function create_db_table()
     {
-        die("dffd");
         global $wpdb;
         $table_name = $wpdb->prefix . 'wml_entries';
 
