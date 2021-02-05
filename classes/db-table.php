@@ -27,25 +27,23 @@ class DbTable
         $table_name = $wpdb->prefix . 'wml_entries';
 
         $wpdb_collate = $wpdb->collate;
-        $query = $wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table_name));
-        if ($wpdb->get_var($query) != $table_name) {
-            $sql = "CREATE TABLE  {$table_name}  (
-			`id` int(11) PRIMARY KEY AUTO_INCREMENT NOT NULL,
-			`to_email` varchar(100) NOT NULL,
-			`subject` varchar(250) NOT NULL,
-			`message` text NOT NULL,
-			`headers` text NOT NULL,
-			`attachments` text NOT NULL,
-			`sent_date` varchar(50) NOT NULL,
-			`captured_gmt` varchar(50) NOT NULL
-		  )collate {$wpdb_collate};";
-            //echo $sql;
-            require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
-            dbDelta($sql, true);
-            // add_option("wp-email-log-db", WML_VERSION);
 
-        }
-        if ($wpdb->get_var("SHOW TABLES LIKE '" . $table_name . "'") == '') {
+
+        $sql = "CREATE TABLE {$table_name} (
+            `id` int(11) PRIMARY KEY AUTO_INCREMENT NOT NULL,
+            `to_email` VARCHAR(100) NOT NULL,
+            `subject` VARCHAR(250) NOT NULL,
+            `message` TEXT NOT NULL,
+            `headers` TEXT NOT NULL,
+            `attachments` TEXT NOT NULL,
+            `sent_date` VARCHAR(50) NOT NULL,
+            `captured_gmt` VARCHAR(50) NOT NULL
+            ) collate {$wpdb_collate};";
+        //echo $sql;
+        require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+        dbDelta($sql, true);
+
+        if ($wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}wml_entries'") != '') {
             update_option('wml_db_version', WML_VERSION);
         }
     }
