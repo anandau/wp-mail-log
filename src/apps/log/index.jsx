@@ -23,7 +23,7 @@ import SubComponent from "../../components/SubComponent";
 import Header from "../../components/Header";
 import Popup from "../../components/Popup";
 import Table from "../../components/Table";
-
+import NoData from "../../components/NoData";
 function Main() {
   let now = new Date();
   const setIntialDates = (date) => {
@@ -430,46 +430,7 @@ function Main() {
             />
           </div>
         ) : (
-          <div
-            className="wml-no-data-waring-section"
-            style={{
-              height: "100%",
-              width: "100%",
-              minHeight: "500px",
-              background: "#fff",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              border: "1px solid #ccd0d4",
-              borderRadius: "3px",
-            }}
-          >
-            <div
-              className="wml-warning-icon"
-              style={{
-                textAlign: "center",
-                color: "#FAAD22",
-                fontSize: "50px",
-                padding: "10px 0px",
-              }}
-            >
-              {<AiFillWarning />}
-            </div>
-            <div
-              className="wml-warning-title"
-              style={{
-                textAlign: "center",
-                fontSize: "24px",
-                padding: "10px 0px",
-              }}
-            >
-              No Data Found
-            </div>
-            <div
-              className="wml-warning-extra"
-              style={{ textAlign: "center", padding: "10px 0px" }}
-            ></div>
-          </div>
+          <NoData />
         )}
       </div>
       {/* Table Senction End */}

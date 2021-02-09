@@ -7,12 +7,6 @@ const Table = (props) => {
   useEffect(() => {}, [props]);
   return (
     <>
-      <table>
-        <tr>
-          <td>hello</td>
-          <td>Column1</td>
-        </tr>
-      </table>
       <ReactTable
         goToPage={({ gotoPage }) => {
           if (props.tableSettingData.pageIndex === 0) {

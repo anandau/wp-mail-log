@@ -9,11 +9,11 @@ import {
   AiOutlineCheckCircle,
   AiOutlineLoading,
 } from "react-icons/ai";
+import "./popup.scss";
 
 const Popup = (props) => {
   const PopupBodyComponent = (props) => {
     let { queryStatus } = props;
-    console.log("PopubBody Component Called");
     let popupIcon = "";
     let popupContent = "";
     switch (queryStatus) {

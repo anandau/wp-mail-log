@@ -81520,6 +81520,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _components_Header__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../../components/Header */ "./src/components/Header.jsx");
 /* harmony import */ var _components_Popup__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ../../components/Popup */ "./src/components/Popup.jsx");
 /* harmony import */ var _components_Table__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../../components/Table */ "./src/components/Table.jsx");
+/* harmony import */ var _components_NoData__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../../components/NoData */ "./src/components/NoData.jsx");
 function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
 
 function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
@@ -81535,6 +81536,7 @@ function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len 
 function _iterableToArrayLimit(arr, i) { if (typeof Symbol === "undefined" || !(Symbol.iterator in Object(arr))) return; var _arr = []; var _n = true; var _d = false; var _e = undefined; try { for (var _i = arr[Symbol.iterator](), _s; !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
 
 function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+
 
 
 
@@ -82053,41 +82055,7 @@ function Main() {
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_components_Table__WEBPACK_IMPORTED_MODULE_9__["default"], {
     tableSettingData: tableSettingData,
     setInitialFetchData: setInitialFetchData
-  })) : /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
-    className: "wml-no-data-waring-section",
-    style: {
-      height: "100%",
-      width: "100%",
-      minHeight: "500px",
-      background: "#fff",
-      display: "flex",
-      flexDirection: "column",
-      justifyContent: "center",
-      border: "1px solid #ccd0d4",
-      borderRadius: "3px"
-    }
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
-    className: "wml-warning-icon",
-    style: {
-      textAlign: "center",
-      color: "#FAAD22",
-      fontSize: "50px",
-      padding: "10px 0px"
-    }
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_4__["AiFillWarning"], null)), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
-    className: "wml-warning-title",
-    style: {
-      textAlign: "center",
-      fontSize: "24px",
-      padding: "10px 0px"
-    }
-  }, "No Data Found"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
-    className: "wml-warning-extra",
-    style: {
-      textAlign: "center",
-      padding: "10px 0px"
-    }
-  }))));
+  })) : /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_components_NoData__WEBPACK_IMPORTED_MODULE_10__["default"], null)));
 }
 
 /* harmony default export */ __webpack_exports__["default"] = (Main);
@@ -82279,6 +82247,49 @@ var Header = function Header(props) {
 
 /***/ }),
 
+/***/ "./src/components/NoData.jsx":
+/*!***********************************!*\
+  !*** ./src/components/NoData.jsx ***!
+  \***********************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var react_icons_ai__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-icons/ai */ "./node_modules/react-icons/ai/index.esm.js");
+/* harmony import */ var _NoData_scss__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./NoData.scss */ "./src/components/NoData.scss");
+/* harmony import */ var _NoData_scss__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_NoData_scss__WEBPACK_IMPORTED_MODULE_2__);
+
+
+
+
+var NoData = function NoData() {
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-no-data-waring-section"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-warning-icon"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_1__["AiFillWarning"], null)), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-warning-title"
+  }, "No Data Found"));
+};
+
+/* harmony default export */ __webpack_exports__["default"] = (NoData);
+
+/***/ }),
+
+/***/ "./src/components/NoData.scss":
+/*!************************************!*\
+  !*** ./src/components/NoData.scss ***!
+  \************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
 /***/ "./src/components/Popup.jsx":
 /*!**********************************!*\
   !*** ./src/components/Popup.jsx ***!
@@ -82292,6 +82303,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var wpvibes_components__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! wpvibes-components */ "./node_modules/wpvibes-components/dist/index.js");
 /* harmony import */ var react_icons_ai__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react-icons/ai */ "./node_modules/react-icons/ai/index.esm.js");
+/* harmony import */ var _popup_scss__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./popup.scss */ "./src/components/popup.scss");
+/* harmony import */ var _popup_scss__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_popup_scss__WEBPACK_IMPORTED_MODULE_3__);
+
 
 
 
@@ -82299,7 +82313,6 @@ __webpack_require__.r(__webpack_exports__);
 var Popup = function Popup(props) {
   var PopupBodyComponent = function PopupBodyComponent(props) {
     var queryStatus = props.queryStatus;
-    console.log("PopubBody Component Called");
     var popupIcon = "";
     var popupContent = "";
 
@@ -82519,7 +82532,7 @@ var Table = function Table(props) {
 
   console.log(props.tableSettingData.getChecked);
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {}, [props]);
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("table", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("tr", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", null, "hello"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", null, "Column1"))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_2__["ReactTable"], (_React$createElement = {
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_2__["ReactTable"], (_React$createElement = {
     goToPage: function goToPage(_ref) {
       var gotoPage = _ref.gotoPage;
 
@@ -82565,6 +82578,17 @@ var Table = function Table(props) {
 /*!************************************!*\
   !*** ./src/components/header.scss ***!
   \************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
+/***/ "./src/components/popup.scss":
+/*!***********************************!*\
+  !*** ./src/components/popup.scss ***!
+  \***********************************/
 /*! no static exports found */
 /***/ (function(module, exports, __webpack_require__) {
 

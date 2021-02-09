@@ -1,0 +1,43 @@
+.wpvibes-modal-content {
+  .wpvibes-modal-body {
+    display: flex;
+    align-self: center;
+    height: 100px;
+    .modal-variant-warning {
+      span {
+        font-size: 16px;
+      }
+    }
+    .warning {
+      svg {
+        font-size: 60px;
+        color: #ff9800 !important;
+      }
+    }
+    .success {
+      svg {
+        font-size: 60px;
+        color: #00a108 !important;
+      }
+    }
+    .failed {
+      svg {
+        font-size: 60px;
+        color: #a10000 !important;
+      }
+    }
+    .confirm {
+      svg {
+        font-size: 60px;
+        color: #00bdf7 !important;
+      }
+    }
+    .processing {
+      svg {
+        font-size: 60px;
+        color: #006bf7 !important;
+        animation: 1s linear 0s infinite normal none running spinAround;
+      }
+    }
+  }
+}

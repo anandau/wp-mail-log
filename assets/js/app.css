@@ -2352,8 +2352,52 @@ select {
   background: #0071a1;
   border-color: #0071a1; }
 
+.wpvibes-modal-content .wpvibes-modal-body {
+  display: flex;
+  align-self: center;
+  height: 100px; }
+  .wpvibes-modal-content .wpvibes-modal-body .modal-variant-warning span {
+    font-size: 16px; }
+  .wpvibes-modal-content .wpvibes-modal-body .warning svg {
+    font-size: 60px;
+    color: #ff9800 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .success svg {
+    font-size: 60px;
+    color: #00a108 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .failed svg {
+    font-size: 60px;
+    color: #a10000 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .confirm svg {
+    font-size: 60px;
+    color: #00bdf7 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .processing svg {
+    font-size: 60px;
+    color: #006bf7 !important;
+    -webkit-animation: 1s linear 0s infinite normal none running spinAround;
+            animation: 1s linear 0s infinite normal none running spinAround; }
+
 .table {
   color: red; }
+
+.wml-no-data-waring-section {
+  height: 100%;
+  width: 100%;
+  min-height: 500px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: 1px solid #ccd0d4;
+  border-radius: 3px; }
+  .wml-no-data-waring-section .wml-warning-icon {
+    text-align: center;
+    color: #ff9800;
+    font-size: 80px;
+    padding: 10px 0px; }
+  .wml-no-data-waring-section .wml-warning-title {
+    text-align: center;
+    font-size: 24px;
+    padding: 10px 0px; }
 
 
 /*# sourceMappingURL=app.css.map*/
