@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from "react";
 
-function SubComponent({ rowDetails, showRawHtml, getChecked }) {
+function SubComponent({ rowDetails, showRawHtml }) {
   const [rowData, setRowData] = useState(rowDetails);
   const [data, setData] = useState();
 
   useEffect(() => {
     const original = rowDetails.row.original;
     const row = [];
-    const c = getChecked();
     Object.entries(original).forEach(([key, value]) => {
       row.push({
         label: key
@@ -52,7 +51,7 @@ function SubComponent({ rowDetails, showRawHtml, getChecked }) {
       } else {
         return (
           <td className="wpvibes-sub-component-value">
-            <pre class="wml-raw-string">{value}</pre>
+            <pre className="wml-raw-string">{value}</pre>
           </td>
         );
       }

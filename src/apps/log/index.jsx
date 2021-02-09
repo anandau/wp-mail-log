@@ -19,7 +19,10 @@ import {
   AiOutlineLoading,
 } from "react-icons/ai";
 import "./index.scss";
-import SubComponent from "./SubComponent";
+import SubComponent from "../../components/SubComponent";
+import Header from "../../components/Header";
+import Popup from "../../components/Popup";
+import Table from "../../components/Table";
 
 function Main() {
   let now = new Date();
@@ -233,7 +236,7 @@ function Main() {
   };
 
   const handleApplyClick = () => {
-    setOpen(!isOpen);
+    noData && setNoData(false);
     setIsLoading(true);
     const dateFilter = {
       startDate: startDate,
@@ -347,45 +350,6 @@ function Main() {
     return showRawHtml;
   };
 
-  const PopupBodyComponent = () => {
-    let popupIcon = "";
-    let popupContent = "";
-    switch (queryStatus) {
-      case "warning":
-        // code block
-        popupIcon = <AiOutlineWarning />;
-        popupContent = "No Row selected. Please select row";
-        break;
-      case "failed":
-        popupIcon = <AiOutlineCloseCircle />;
-        popupContent = "Operation Failed. Entries Not Deleted";
-        break;
-      case "success":
-        popupIcon = <AiOutlineCheckCircle />;
-        popupContent = "Entries Deleted";
-        break;
-      case "processing":
-        popupIcon = <AiOutlineLoading />;
-        popupContent = "Deleteing.....";
-        break;
-      case "confirm":
-        popupIcon = <AiOutlineWarning />;
-        if (selectedRows.length > 1) {
-          popupContent = `Are you sure you want to delete ${selectedRows.length} entries ?`;
-        } else {
-          popupContent = `Are you sure you want to delete ${selectedRows.length} entry ?`;
-        }
-        break;
-      // code block
-    }
-    return (
-      <div className={`modal-variant-warning ${queryStatus}`}>
-        {popupIcon}
-        <span>{popupContent}</span>
-      </div>
-    );
-  };
-
   const openPopup = () => {
     if (selectedRows.length == currentPageDataLength) {
       setAllRowsSelected(true);
@@ -403,158 +367,66 @@ function Main() {
     }
   };
 
-  useEffect(() => {}, [allRowsSelected]);
+  const setMessageFormat = () => {
+    setShowRawHtml(!showRawHtml);
+  };
 
+  const setInitialFetchData = (pI, pS) => {
+    setPageIndex(pI);
+    setPageSize(pS);
+  };
+  const addSelectedRow = (selectRows) => {
+    setSelectedRows(selectRows);
+  };
+
+  const tableSettingData = {
+    pageIndex: pageIndex,
+    pageSize: pageSize,
+    columns: columns,
+    data: data,
+    isLoading: isLoading,
+    controlledPageCount: pages,
+    setInitialFetchData: setInitialFetchData,
+    addSelectedRow: addSelectedRow,
+    showRawHtml: showRawHtml,
+    getChecked: getChecked,
+    renderRowSubComponent: renderRowSubComponent,
+  };
+
+  console.log({ tableSettingData });
+  useEffect(() => {}, [allRowsSelected]);
   return (
     <>
       {/* Contorller Start */}
       {showDeletePopup && (
-        <div className="wml-delete-popup popup-overlay">
-          <ModalPopup
-            afterClose={function noRefCheck() {}}
-            footerAlign="right"
-            onCancel={() => openPopup()}
-            onCloseable={() => openPopup()}
-            onConfirm={() => handleDeleteClick()}
-            primaryTextBtn="Yes"
-            secondaryTextBtn="Cancel"
-            variant="simple"
-            isFooter={showPopupFooter}
-            //warningText={warningText}
-            headingText="Delete Entries"
-            //isLoading={deleteLoading}
-            bodyComponent={<PopupBodyComponent />}
+        <>
+          <Popup
+            openPopup={openPopup}
+            showFooter={showPopupFooter}
+            queryStatus={queryStatus}
+            selectedRows={selectedRows}
+            handleDeleteClick={handleDeleteClick}
           />
-        </div>
+        </>
       )}
+      <Header
+        openPopup={openPopup}
+        messageFormat={setMessageFormat}
+        startDate={startDate}
+        endDate={endDate}
+        popoverLabel={dfContent}
+        setDates={setDates}
+        handleApplyClick={handleApplyClick}
+      />
 
-      <div className="wml-control-wrapper">
-        <div className="fv-datePicker-wrapper">
-          <Popover
-            onVisibilityChange={() => handleClick()}
-            isOpen={isOpen}
-            trigger={["click"]}
-            text={dfContent}
-            content={
-              <>
-                <DatePicker
-                  onChange={(range, label) => setDates(range, label, true)}
-                  customRange={[
-                    {
-                      label: "This Quarter",
-                      startDate: thisQuarter.StartDate,
-                      endDate: thisQuarter.EndDate,
-                    },
-                    {
-                      label: "Last Quarter",
-                      startDate: lastQuarter.StartDate,
-                      endDate: lastQuarter.EndDate,
-                    },
-                    {
-                      label: "This Year",
-                      startDate: thisYear.StartDate,
-                      endDate: thisYear.EndDate,
-                    },
-                    {
-                      label: "Last Year",
-                      startDate: lastYear.StartDate,
-                      endDate: lastYear.EndDate,
-                    },
-
-                    {
-                      label: "Last 30 Days",
-                      startDate: new Date(
-                        new Date().setDate(new Date().getDate() - 30)
-                      ),
-                      endDate: new Date(),
-                    },
-                  ]}
-                  variant="tab"
-                  startDate={new Date(startDate)}
-                  endDate={new Date(endDate)}
-                  activeTabIndex={activeTab}
-                />
-                <div
-                  className="buttons-wrap"
-                  style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    padding: "5px 0px",
-                    justifyContent: "space-around",
-                  }}
-                >
-                  <Button
-                    onClick={() => handleApplyClick()}
-                    size="medium"
-                    variant="primary"
-                  >
-                    Apply
-                  </Button>
-                  <Button onClick={() => handleClick()} size="medium">
-                    Cancel
-                  </Button>
-                </div>
-              </>
-            }
-          />
-          <div className="wml-action-wrapper">
-            <Button
-              onClick={() => openPopup()}
-              //onClick={() => handleDeleteClick()}
-              size="medium"
-              variant=""
-            >
-              <AiFillDelete />
-            </Button>
-          </div>
-        </div>
-
-        <div className="wml-toggle-wrapper">
-          <span className="wml-raw-html-toggle">Show Raw HTML</span>
-          <Toggle
-            onChange={(checked) => setShowRawHtml(!showRawHtml)}
-            defaultChecked={false}
-          />
-        </div>
-      </div>
       {/* Contorller End */}
       {/* Table Senction Start */}
       <div className="wml-result-section">
         {!noData ? (
           <div className="wml-table-wrapper">
-            <ReactTable
-              goToPage={({ gotoPage }) => {
-                if (pageIndex === 0) {
-                  gotoPage(0);
-                }
-              }}
-              manualPageIndex={pageIndex}
-              subComponentPosition="center"
-              columns={columns}
-              data={data}
-              isLoading={isLoading}
-              isManualPagination={true}
-              controlledPageCount={pages}
-              fetchData={({ pageIndex, pageSize }) => {
-                setPageIndex(pageIndex);
-                setPageSize(pageSize);
-                // getData(pageIndex, pageSize);
-              }}
-              controlledSubComponent={(row) => (
-                <SubComponent
-                  rowDetails={row}
-                  columns={columns}
-                  showRawHtml={showRawHtml}
-                  getChecked={getChecked}
-                />
-              )}
-              subComponentDependencies={[showRawHtml]}
-              // controlledSubComponent={renderRowSubComponent}
-              initialPageIndex={0}
-              getCurrentRowDetails={(row) => {}}
-              onRowSelected={({ selectedRowIds, selectedRows } = row) => {
-                setSelectedRows(selectedRows);
-              }}
+            <Table
+              tableSettingData={tableSettingData}
+              setInitialFetchData={setInitialFetchData}
             />
           </div>
         ) : (
