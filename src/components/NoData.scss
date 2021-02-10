@@ -1,0 +1,22 @@
+.wml-no-data-waring-section {
+  height: 100%;
+  width: 100%;
+  min-height: 500px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: 1px solid #ccd0d4;
+  border-radius: 3px;
+  .wml-warning-icon {
+    text-align: center;
+    color: #ff9800;
+    font-size: 80px;
+    padding: 10px 0px;
+  }
+  .wml-warning-title {
+    text-align: center;
+    font-size: 24px;
+    padding: 10px 0px;
+  }
+}
