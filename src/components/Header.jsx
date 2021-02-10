@@ -1,14 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Popover, Button, Toggle, DatePicker } from "wpvibes-components";
-import {
-  AiFillInfoCircle,
-  AiFillWarning,
-  AiFillDelete,
-  AiOutlineWarning,
-  AiOutlineCloseCircle,
-  AiOutlineCheckCircle,
-  AiOutlineLoading,
-} from "react-icons/ai";
+import { AiFillDelete, AiOutlineReload } from "react-icons/ai";
+import { BiRefresh } from "react-icons/bi";
+
 import "./header.scss";
 
 const Header = (props) => {
@@ -60,7 +54,7 @@ const Header = (props) => {
     setTogglePopover(!togglePopover);
     props.handleApplyClick();
   };
-  //console.log(props);
+
   return (
     <div className="wml-control-wrapper">
       <div className="fv-datePicker-wrapper">
@@ -108,7 +102,8 @@ const Header = (props) => {
                 variant="tab"
                 startDate={new Date(props.startDate)}
                 endDate={new Date(props.endDate)}
-                //activeTabIndex={activeTab}
+                activeTabIndex={props.activeTab}
+                rangeColors={["#0071a1"]}
               />
               <div
                 className="wml-dp-button-wrap"
@@ -148,6 +143,11 @@ const Header = (props) => {
           onChange={(checked) => props.messageFormat()}
           defaultChecked={false}
         />
+        <div className="wml-reload-wrapper">
+          <Button onClick={() => props.refreshData()} size="medium" variant="">
+            <BiRefresh />
+          </Button>
+        </div>
       </div>
     </div>
   );

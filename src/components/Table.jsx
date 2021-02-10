@@ -3,14 +3,18 @@ import "./table.scss";
 import { ReactTable } from "wpvibes-components";
 import SubComponent from "./SubComponent";
 const Table = (props) => {
-  console.log(props.tableSettingData.getChecked);
   useEffect(() => {}, [props]);
+  console.log(props.tableSettingData);
   return (
     <>
       <ReactTable
         goToPage={({ gotoPage }) => {
           if (props.tableSettingData.pageIndex === 0) {
             gotoPage(0);
+          }
+          if (props.tableSettingData.isRefresh) {
+            gotoPage(0);
+            props.tableSettingData.refreshData();
           }
         }}
         manualPageIndex={props.tableSettingData.pageIndex}

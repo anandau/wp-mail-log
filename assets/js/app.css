@@ -1,3 +1,46 @@
+#wml-content .wml-result-section .wpvibes-sub-component-key {
+  width: 200px; }
+
+#wml-content .wml-result-section .wpvibes-react-table-wrapper .wpvibes-react-table table tbody tr td.wpvibes-sub-component-value pre.wml-raw-string {
+  white-space: break-spaces !important; }
+
+#wml-content .wml-result-section .wpvibes-react-table-wrapper
+.wpvibes-react-table-pagination
+.wpvibes-react-table-page-limit
+select {
+  padding: 0 24px 0 8px !important;
+  color: #0071a1;
+  border-color: #0071a1; }
+
+#wpwrap .wml-topbar .wml-logo svg {
+  display: flex;
+  width: 50px;
+  height: 50px; }
+
+.wpvibes-modal-content .wpvibes-modal-body {
+  display: flex;
+  align-self: center;
+  height: 100px; }
+  .wpvibes-modal-content .wpvibes-modal-body .modal-variant-warning span {
+    font-size: 16px; }
+  .wpvibes-modal-content .wpvibes-modal-body .warning svg {
+    font-size: 60px;
+    color: #ff9800 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .success svg {
+    font-size: 60px;
+    color: #00a108 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .failed svg {
+    font-size: 60px;
+    color: #a10000 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .confirm svg {
+    font-size: 60px;
+    color: #00bdf7 !important; }
+  .wpvibes-modal-content .wpvibes-modal-body .processing svg {
+    font-size: 60px;
+    color: #006bf7 !important;
+    -webkit-animation: 1s linear 0s infinite normal none running spinAround;
+            animation: 1s linear 0s infinite normal none running spinAround; }
+
 .wpvibes-button {
   display: flex;
   justify-content: center;
@@ -2244,49 +2287,6 @@ html {
 :root .rcicon-backward {
   filter: none; }
 
-#wml-content .wml-result-section .wpvibes-sub-component-key {
-  width: 200px; }
-
-#wml-content .wml-result-section .wpvibes-react-table-wrapper .wpvibes-react-table table tbody tr td.wpvibes-sub-component-value pre.wml-raw-string {
-  white-space: break-spaces !important; }
-
-#wml-content .wml-result-section .wpvibes-react-table-wrapper
-.wpvibes-react-table-pagination
-.wpvibes-react-table-page-limit
-select {
-  padding: 0 24px 0 8px !important;
-  color: #0071a1;
-  border-color: #0071a1; }
-
-#wpwrap .wml-topbar .wml-logo svg {
-  display: flex;
-  width: 50px;
-  height: 50px; }
-
-.wpvibes-modal-content .wpvibes-modal-body {
-  display: flex;
-  align-self: center;
-  height: 100px; }
-  .wpvibes-modal-content .wpvibes-modal-body .modal-variant-warning span {
-    font-size: 16px; }
-  .wpvibes-modal-content .wpvibes-modal-body .warning svg {
-    font-size: 60px;
-    color: #ff9800 !important; }
-  .wpvibes-modal-content .wpvibes-modal-body .success svg {
-    font-size: 60px;
-    color: #00a108 !important; }
-  .wpvibes-modal-content .wpvibes-modal-body .failed svg {
-    font-size: 60px;
-    color: #a10000 !important; }
-  .wpvibes-modal-content .wpvibes-modal-body .confirm svg {
-    font-size: 60px;
-    color: #00bdf7 !important; }
-  .wpvibes-modal-content .wpvibes-modal-body .processing svg {
-    font-size: 60px;
-    color: #006bf7 !important;
-    -webkit-animation: 1s linear 0s infinite normal none running spinAround;
-            animation: 1s linear 0s infinite normal none running spinAround; }
-
 #wml-content .wml-control-wrapper {
   justify-content: space-between; }
   #wml-content .wml-control-wrapper .fv-datePicker-wrapper {
@@ -2333,6 +2333,28 @@ select {
   display: flex;
   flex-direction: row;
   align-items: center; }
+  #wml-content .wml-toggle-wrapper .wml-reload-wrapper,
+  #wml-content .wml-action-wrapper .wml-reload-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-left: 10px; }
+    #wml-content .wml-toggle-wrapper .wml-reload-wrapper button,
+    #wml-content .wml-action-wrapper .wml-reload-wrapper button {
+      color: #0071a1;
+      border-color: #0071a1;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.045);
+      padding: 2px 12px;
+      min-height: 30px;
+      height: 32px;
+      font-weight: normal;
+      border-radius: 0.25em;
+      line-height: 2em;
+      font-size: 20px; }
+      #wml-content .wml-toggle-wrapper .wml-reload-wrapper button:hover,
+      #wml-content .wml-action-wrapper .wml-reload-wrapper button:hover {
+        background-color: #0071a1;
+        color: #ffffff; }
   #wml-content .wml-toggle-wrapper span,
   #wml-content .wml-action-wrapper span {
     margin: 0px 5px;

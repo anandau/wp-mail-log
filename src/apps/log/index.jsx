@@ -1,31 +1,15 @@
 import React, { useEffect, useState } from "react";
-import ReactDOM from "react-dom";
 import { fetchLogs } from "./fetch";
-import {
-  ReactTable,
-  DatePicker,
-  Popover,
-  Button,
-  Toggle,
-  ModalPopup,
-} from "wpvibes-components";
-import {
-  AiFillInfoCircle,
-  AiFillWarning,
-  AiFillDelete,
-  AiOutlineWarning,
-  AiOutlineCloseCircle,
-  AiOutlineCheckCircle,
-  AiOutlineLoading,
-} from "react-icons/ai";
 import "./index.scss";
 import SubComponent from "../../components/SubComponent";
 import Header from "../../components/Header";
 import Popup from "../../components/Popup";
 import Table from "../../components/Table";
 import NoData from "../../components/NoData";
+
 function Main() {
   let now = new Date();
+  // States Start
   const setIntialDates = (date) => {
     let dateSting = new Date(date);
     let conDate = dateSting.toLocaleDateString();
@@ -63,45 +47,9 @@ function Main() {
   const [currentPageDataLength, setCurrentPageDataLength] = useState(0);
   const [showPopupFooter, setShowPopupFooter] = useState(true);
   const [queryStatus, setQueryStatus] = useState("");
-
-  //Preset Values
-  function getCurrentPreviousQuarter(value) {
-    const today = new Date();
-    const quarter = Math.floor(today.getMonth() / 3);
-    let fistDate;
-    let lastDate;
-
-    switch (value) {
-      case "previousQuarter":
-        fistDate = new Date(today.getFullYear(), quarter * 3 - 3, 1);
-        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
-        break;
-      case "quarter":
-        fistDate = new Date(today.getFullYear(), quarter * 3, 1);
-        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
-        break;
-      case "previousYear":
-        let ly = today.getFullYear() - 1;
-        fistDate = new Date(ly, 0, 1, 0, 0, 0);
-        lastDate = new Date(ly, 11, 31, 23, 59, 59);
-        break;
-      case "year":
-        let year = today.getFullYear();
-        fistDate = new Date(year, 0, 1, 0, 0, 0);
-        lastDate = new Date(year, 11, 31, 23, 59, 59);
-        break;
-    }
-
-    return {
-      StartDate: fistDate,
-      EndDate: lastDate,
-    };
-  }
-
-  const lastQuarter = getCurrentPreviousQuarter("previousQuarter");
-  const thisQuarter = getCurrentPreviousQuarter("quarter");
-  const lastYear = getCurrentPreviousQuarter("previousYear");
-  const thisYear = getCurrentPreviousQuarter("year");
+  const [rawHtmlLoading, setRawHtmlLoading] = useState(false);
+  const [isRefresh, setIsRefresh] = useState(false);
+  // States End
 
   //Get Data For React Table
   const getData = async (pageIndex = 0, pageSize = 5) => {
@@ -143,9 +91,6 @@ function Main() {
     setData(data);
 
     setPage(Math.ceil(totalRows / pageSize));
-
-    // setPageSize(pageSize);
-    // setPageIndex(pageIndex);
   };
 
   //Set Column Keys
@@ -369,6 +314,7 @@ function Main() {
 
   const setMessageFormat = () => {
     setShowRawHtml(!showRawHtml);
+    //setRawHtmlLoading(true);
   };
 
   const setInitialFetchData = (pI, pS) => {
@@ -379,6 +325,14 @@ function Main() {
     setSelectedRows(selectRows);
   };
 
+  const refreshData = () => {
+    setIsRefresh(!isRefresh);
+    if (isRefresh) {
+      getData();
+    }
+  };
+
+  // Object Created For Props
   const tableSettingData = {
     pageIndex: pageIndex,
     pageSize: pageSize,
@@ -391,8 +345,10 @@ function Main() {
     showRawHtml: showRawHtml,
     getChecked: getChecked,
     renderRowSubComponent: renderRowSubComponent,
+    isRefresh: isRefresh,
+    refreshData: refreshData,
   };
-
+  console.log(isRefresh);
   console.log({ tableSettingData });
   useEffect(() => {}, [allRowsSelected]);
   return (
@@ -417,6 +373,10 @@ function Main() {
         popoverLabel={dfContent}
         setDates={setDates}
         handleApplyClick={handleApplyClick}
+        activeTab={activeTab}
+        rawHtmlLoading={rawHtmlLoading}
+        getData={getData}
+        refreshData={refreshData}
       />
 
       {/* Contorller End */}
