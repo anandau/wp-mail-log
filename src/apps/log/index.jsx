@@ -29,10 +29,20 @@ function Main() {
     conDate = conDate.split("/").reverse().join("-");
     return conDate;
   };
-  const initalStartDate = setIntialDates(
-    new Date(now.setDate(now.getDate() - 30))
-  );
-  const initalEndDate = setIntialDates(new Date());
+  // const initalStartDate = setIntialDates(
+  //   new Date(now.setDate(now.getDate() - 30))
+  // );
+  // const initalEndDate = setIntialDates(new Date());
+  const temp = (dateString) => {
+    const year = dateString.getFullYear();
+    const month = `${dateString.getMonth() + 1}`.padStart(2, "0");
+    const day = `${dateString.getDate()}`.padStart(2, "0");
+    const stringDate = [year, month, day].join("-");
+
+    return stringDate;
+  };
+  const initalStartDate = temp(new Date(now.setDate(now.getDate() - 30)));
+  const initalEndDate = temp(new Date());
 
   const [noData, setNoData] = useState(false);
   const [columns, setColumns] = useState([]);
@@ -186,12 +196,14 @@ function Main() {
   const setDates = (range, label, update) => {
     const startDateString = range.selection.startDate;
     const endDateString = range.selection.endDate;
-    let startDate = new Date(startDateString);
-    startDate = startDate.toLocaleDateString();
-    startDate = startDate.split("/").reverse().join("-");
-    let endDate = new Date(endDateString);
-    endDate = endDate.toLocaleDateString();
-    endDate = endDate.split("/").reverse().join("-");
+    //let startDate = new Date(startDateString);
+    let startDate = temp(new Date(startDateString));
+
+    //startDate = startDate.split("/").reverse().join("-");
+    //let endDate = new Date(endDateString);
+    let endDate = temp(new Date(endDateString));
+
+    //endDate = endDate.split("/").reverse().join("-");
 
     if (update) {
       setStartDate(startDate);

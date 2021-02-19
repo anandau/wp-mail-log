@@ -54,6 +54,7 @@ class API extends WP_REST_Controller
     public function view_log(WP_REST_Request $request)
     {
 
+       
         global $wpdb;
         $params = $this->get_params($request);
         //print_r($params);
@@ -74,11 +75,15 @@ class API extends WP_REST_Controller
             //$params['startDate'] = str_replace('/', '-', $params['startDate']);
             // $date = date_create($params['startDate']);
             // $params['startDate'] = date_format($date, "Y-m-d");
+            $orignalStartDateTS = strtotime($params['startDate']);
+            $params['startDate'] = date('Y-m-d', $orignalStartDateTS);
             $where[] = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= '" . $params['startDate'] . "'";
         }
         if ($params['endDate'] !== '' && $params['endDate'] !== null) {
             // $date = date_create($params['endDate']);
             // $params['endDate'] = date_format($date, "Y-m-d");
+            $orignalEndDateTS = strtotime($params['endDate']);
+            $params['endDate'] = date('Y-m-d', $orignalEndDateTS);
             if ($params['startDate'] !== '') {
                 $where[] = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= '" . $params['endDate'] . "'";
             } else {
@@ -96,7 +101,7 @@ class API extends WP_REST_Controller
             $limit = ' limit ' . $params['pageSize'];
         }
         $entry_query .= " WHERE " . implode(' and ', $where) . $orderby . $limit;
-        // return $entry_query;
+        //return $entry_query;
         $sql = $wpdb->get_results($entry_query);
 
         $cols = [];

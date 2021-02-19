@@ -142,6 +142,9 @@ class WP_MAIL_LOG
 			'rest_url'        => get_rest_url(),
 			'nonce'           => wp_create_nonce('wp_rest'),
 			'ajax_nonce'      => wp_create_nonce('fv_ajax_nonce'),
+			'locale'		  => get_locale(),
+			'date-formate'	  => get_option('date_format'),	
+			'temp_date'		  => date(get_option('date_format'))	
 		]);
 	}
 
