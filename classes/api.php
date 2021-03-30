@@ -2,6 +2,7 @@
 
 namespace WML\Classes;
 
+use WML\Classes\Settings;
 
 use WP_REST_Controller;
 use WP_REST_Server;
@@ -41,6 +42,18 @@ class API extends WP_REST_Controller
                 ],
             ]
         );
+        register_rest_route(
+			$this->namespace,
+			'/settings',
+			// Save Settings done
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'save_settings' ),
+					'permission_callback' => [$this, 'check_permission'],
+				),
+			)
+		);
     }
 
     private function get_params($request)
@@ -183,4 +196,13 @@ class API extends WP_REST_Controller
         // This is a black-listing approach. You could alternatively do this via white-listing, by returning false here and changing the permissions check.
         return true;
     }
+
+    public function save_settings( WP_REST_Request $request ) {
+        
+		$params   = $this->get_params( $request );
+		$callback = $params['callback'];
+		$settings = new Settings();
+		$res      = $settings->$callback( $params );
+		wp_send_json( $res );
+	}
 }

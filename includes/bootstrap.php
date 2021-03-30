@@ -3,6 +3,7 @@
 namespace WML;
 
 use WML\Classes\Admin_Notice;
+use WML\Classes\Settings;
 
 class WP_MAIL_LOG
 {
@@ -12,7 +13,7 @@ class WP_MAIL_LOG
 	public static $instance;
 
 	public $helper;
-
+	private $current_tab = '';
 	public static function get_instance()
 	{
 		if (!isset(self::$instance)) {
@@ -72,10 +73,60 @@ class WP_MAIL_LOG
 			25
 		);
 		add_submenu_page('wp-mail-log', __('WP Mail Logs', 'wpv-wml'), __('Emails Logs', 'wpv-wml'), 'manage_options', 'wp-mail-log', array($this, 'create_wp_mail_page'), 1);
+		add_submenu_page( 'wp-mail-log', 'WP Mail Log Settings', 'Settings', 'manage_options', 'wpv-wpml-settings', array( $this, 'wpml_settings' ), 5 );
 		//add_submenu_page('wp-mail-log', __('WP Mail Analytics', 'wpv-wml'), 'Emails Analytics', 'publish_posts', 'wp-mail-analytics', array($this, 'show_mail_analytics'), 2);
 	}
+	
+	public function wpml_settings() {
+		// phpcs:ignore
+		if ( isset( $_GET['tab'] ) ) {
+			// phpcs:ignore
+			$this->current_tab = sanitize_text_field( wp_unslash( $_GET['tab'] ) );
+		}
 
+		$setting_pages = array(
+			'general' => __( 'General', 'wpv-fv' ),
+		);
+		?>
 
+		<div class="wml-settings-wrapper">
+
+			<div class="wml-data-wrapper">
+				<div class="wml-settings-content-wrapper">
+					<nav class="wml-nav-tab-wrapper">
+						<?php
+						foreach ( $setting_pages as $key => $label ) {
+							?>
+							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settingss&tab=<?php echo esc_html( $key ); ?>"><?php echo esc_html( $label ); ?></a>
+							<?php
+						}
+						?>
+					</nav>
+
+					<div class="wml-settings-tab-content-wrapper">
+
+						<?php
+						if ( '' === $this->current_tab || 'general' === $this->current_tab ) {
+							?>
+							<div id="wml-settings"></div>
+							<?php
+						}
+						?>
+
+					</div>
+
+				</div>
+
+				<?php $this->sidebar(); ?>
+			</div>
+
+		</div>
+	<?php
+	}
+
+	public function sidebar(){
+		echo "<div>Sidebar Content</div>";
+	}
 	public function in_admin_header()
 	{
 		$nav_links = $this->get_nav_links();
@@ -123,7 +174,11 @@ class WP_MAIL_LOG
 				'link'  => admin_url('admin.php?page=wp-mail-log'),
 				'top_nav' => true
 			],
-
+			'wp-mail-log_page_wpv-wpml-settings' => [
+				'label' => __('Settings', 'wpv-wml'),
+				'link'  => admin_url('admin.php?page=wpv-wml-settings'),
+				'top_nav' => true
+			]
 			// 'wp-mail-log_page_wp-mail-analytics' => [
 			// 	'label' => __('Email Analytics', 'wpv-wml'),
 			// 	'link'  => admin_url('admin.php?page=wp-mail-analytics'),
@@ -147,19 +202,24 @@ class WP_MAIL_LOG
 
 	function _admin_enqueue_scripts()
 	{
+		$settings     	= Settings::instance();
+		$settings		= $settings->get();
 		wp_enqueue_style('wml-admin-style', WML_URL . 'assets/css/admin.css', [], WML_VERSION);
 		wp_enqueue_style('log-style', WML_URL . 'assets/js/app.css', [], WML_VERSION);
 		wp_enqueue_script('log-js', WML_URL . 'assets/js/app.js', [], WML_VERSION,   true);
+		wp_enqueue_script('wpml-setting-js', WML_URL . 'assets/js/settings.js', [], WML_VERSION,   true);
+		wp_enqueue_style('wml-setting-style', WML_URL . 'assets/js/settings.css', [], WML_VERSION);
 		wp_localize_script('log-js', 'WmlGlobalVar', [
 			'site_url'        => site_url(),
 			'ajax_url'        => admin_url('admin-ajax.php'),
 			'admin_url'       => admin_url(),
 			'rest_url'        => get_rest_url(),
 			'nonce'           => wp_create_nonce('wp_rest'),
-			'ajax_nonce'      => wp_create_nonce('fv_ajax_nonce'),
+			'ajax_nonce'      => wp_create_nonce('wml_ajax_nonce'),
 			'locale'		  => get_locale(),
 			'date-formate'	  => get_option('date_format'),	
-			'temp_date'		  => date(get_option('date_format'))	
+			'temp_date'		  => date(get_option('date_format')),
+			'settings'		  => $settings
 		]);
 	}
 

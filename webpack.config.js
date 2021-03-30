@@ -25,6 +25,7 @@ module.exports = (env, options) => {
         devtool: mode === 'production' ? 'cheap-source-map' : 'source-map',
         entry: {
             'js/app': path.resolve(__dirname, 'src/apps/app'),
+            'js/settings': path.resolve(__dirname, 'src/apps/setting'),
         },
         output: {
             filename: '[name].js',

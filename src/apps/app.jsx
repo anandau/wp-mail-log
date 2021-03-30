@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom";
 // import FetchData from "./log/Fetchdata";
-import Main from "./log/index";
+import Main from "../components/log/index";
 
 document.addEventListener("DOMContentLoaded", function () {
   if (document.getElementById("wml-content") !== null) {
