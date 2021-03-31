@@ -2918,7 +2918,7 @@ html {
             justify-content: center; }
 
 .wml-settings-wrapper .wml-settings-content-wrapper {
-  width: 75%;
+  width: 100%;
   height: 100%;
   align-items: center;
   margin: 20px 20px 20px 0; }
@@ -2963,7 +2963,7 @@ html {
     margin: 20px 20px 20px 0;
     background-color: #ffffff; }
     .wml-data-wrapper .wpml-setting-wrapper .labels {
-      display: inline-block;
+      display: inline-flex;
       min-width: 150px; }
     .wml-data-wrapper .wpml-setting-wrapper .configuration-wrapper {
       position: relative; }
@@ -2973,11 +2973,13 @@ html {
       .wml-data-wrapper .wpml-setting-wrapper .configuration-wrapper .wml-control-wrapper {
         border-bottom: 1px solid #e8e8e8;
         position: relative;
-        display: block;
+        display: flex;
         align-items: center;
         margin: 10px 0;
         padding: 10px;
         background-color: white; }
+        .wml-data-wrapper .wpml-setting-wrapper .configuration-wrapper .wml-control-wrapper .wpvibes-toggle-wrapper {
+          display: inline-flex; }
       .wml-data-wrapper .wpml-setting-wrapper .configuration-wrapper .wml-setting-btn {
         display: inline-block;
         float: right; }

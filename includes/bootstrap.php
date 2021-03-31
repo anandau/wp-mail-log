@@ -26,6 +26,10 @@ class WP_MAIL_LOG
 	{
 		$this->register_autoloader();
 
+		register_activation_hook(WML_BASE, [$this, 'wml_activate']);
+		register_deactivation_hook(WML_BASE, [$this, 'wml_deactivate']);
+		
+		add_action('wpv/wml/delete_logs', [$this, 'wml_delete_entry']);
 		//Register Rest API
 		add_action('rest_api_init', [$this, 'init_rest_api']);
 
@@ -57,6 +61,8 @@ class WP_MAIL_LOG
 				add_action('admin_init',[$this, $wpv_notice[0] ],10);
 			}
 		}
+
+		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ) );
 		
 	}
 
@@ -97,7 +103,7 @@ class WP_MAIL_LOG
 						<?php
 						foreach ( $setting_pages as $key => $label ) {
 							?>
-							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settingss&tab=<?php echo esc_html( $key ); ?>"><?php echo esc_html( $label ); ?></a>
+							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settings&tab=<?php echo esc_html( $key ); ?>"><?php echo esc_html( $label ); ?></a>
 							<?php
 						}
 						?>
@@ -116,8 +122,6 @@ class WP_MAIL_LOG
 					</div>
 
 				</div>
-
-				<?php $this->sidebar(); ?>
 			</div>
 
 		</div>
@@ -318,6 +322,73 @@ class WP_MAIL_LOG
 		</div>
 	<?php
 	}
+
+	function wml_activate(){
+		wp_schedule_event( time(), 'daily', 'wpv/wml/delete_logs' );	
+	}
+
+	function wml_delete_entry(){
+		if ( ! function_exists( 'write_log' ) ) {
+			function write_log( $log ) {
+				if ( is_array( $log ) || is_object( $log ) ) {
+                    // phpcs:ignore
+                    error_log( print_r( $log, true ) );
+				} else {
+                 // phpcs:ignore
+                 error_log( $log );
+				}
+			}
+		}
+		global $wpdb;
+        
+        $message = [];
+        
+        $settings = get_option( 'wpv_wml_settings' );
+        $isDelete = $settings['deleteLogs'];
+        $days = $settings['deleteDays'];
+
+        if( ! $isDelete ){
+            return;
+        }
+        $date =  date('Y-m-d', strtotime('-'.$days.' days'));
+
+        $table_name  = $wpdb->prefix . 'wml_entries';
+        $deleteRow = "Delete from {$table_name} where DATE_FORMAT(captured_gmt,GET_FORMAT(DATE,'JIS')) <= '". $date. "'";
+		
+        $dl1 = $wpdb->query($deleteRow);
+		
+        if ($dl1 == 0) {
+			write_log('Delete Failed...!!!');
+        } else {
+			write_log('Delete Successfully...!!!');
+        }
+
+		//write_log( '============= Cron Job Executed Time WML ===================' . current_time( 'Y-m-d H:i:s', 0 ) );
+	}
+
+	function wml_deactivate(){
+		wp_clear_scheduled_hook( 'wpv/wml/delete_logs' );	
+	}
+	
+	public function admin_footer_text( $footer_text ) {
+		$screen = get_current_screen();
+		// Todo:: Show on plugin screens
+		$wml_screens = array(
+			'toplevel_page_wp-mail-log',
+			'wp-mail-log_page_wpv-wpml-settings',
+		);
+
+		if ( in_array( $screen->id, $wml_screens, true ) ) {
+			$footer_text = sprintf(
+				__( 'Enjoyed %1$s? Please leave us a %2$s rating. We really appreciate your support!', 'wpv-wml' ),
+				'<strong>' . __( 'WP Mail Log', 'wpv-wml' ) . '</strong>',
+				'<a href="https://wordpress.org/support/plugin/wp-mail-log/reviews/#new-post" target="_blank">&#9733;&#9733;&#9733;&#9733;&#9733;</a>'
+			);
+		}
+
+		return $footer_text;
+	}
+
 }
 
 WP_MAIL_LOG::get_instance();

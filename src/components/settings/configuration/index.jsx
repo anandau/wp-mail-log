@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button } from 'wpvibes-components';
+import { Button, Toggle, Switcher } from 'wpvibes-components';
 
 const Configuration = () => {
     const saveSettings = async () => {
@@ -15,6 +15,7 @@ const Configuration = () => {
                     'X-WP-Nonce': WmlGlobalVar.nonce,
                 },
                 body: JSON.stringify({
+                    deleteLogs,
                     deleteDays,
                     callback: 'wml_save_config',
                 }),
@@ -28,6 +29,7 @@ const Configuration = () => {
         }
     }
     const [deleteDays, setDeleteDays] = useState(WmlGlobalVar.settings.deleteDays);
+    const [deleteLogs, setDeleteLogs] = useState(WmlGlobalVar.settings.deleteLogs);
     const [loading, setLoading] = useState(false);
 
     return [
@@ -35,29 +37,44 @@ const Configuration = () => {
             <div className="configuration-wrapper">
                 <div className="wml-control-wrapper">
                     <span className="labels">
-                        Delete Entry
-						</span>
-                    <input
-                        onChange={(e) =>
-                            setDeleteDays(e.target.value)}
-                        onKeyPress={(e) =>
-                            e.key === 'Enter' &&
-                            e.preventDefault()
-                        }
-                        type="number"
-                        defaultValue={
-                            deleteDays
-                        }
+                        Auto Delete Logs
+					</span>
+                    <Toggle
+                        name="deleteLogs"
+                        defaultChecked={deleteLogs}
+                        onChange={(event) => setDeleteLogs(event.checked)}
                     />
-                    <span
-                        style={{
-                            color: 'grey',
-                            marginLeft: '4px',
-                        }}
-                    >
-                        in Days
-						</span>
                 </div>
+                {
+                    deleteLogs && (
+                        <div className="wml-control-wrapper">
+                            <span className="labels">
+                                Keep log for
+                                </span>
+                            <input
+                                onChange={(e) =>
+                                    setDeleteDays(e.target.value)}
+                                onKeyPress={(e) =>
+                                    e.key === 'Enter' &&
+                                    e.preventDefault()
+                                }
+                                type="number"
+                                defaultValue={
+                                    deleteDays
+                                }
+                            />
+                            <span
+                                style={{
+                                    color: 'grey',
+                                    marginLeft: '4px',
+                                }}
+                            >
+                                Days
+                                </span>
+                        </div>
+                    )
+                }
+
                 <div className="wml-control-wrapper">
                     <Button
                         text="Save Changes"

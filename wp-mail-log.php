@@ -21,4 +21,15 @@ define('WML_PATH', plugin_dir_path(__FILE__));
 define('WML_BASE', plugin_basename(__FILE__));
 define('WML_FILE', __FILE__);
 define('WML_VERSION', '0.3');
+
+function wml_activate(){
+    wp_schedule_event( time(), 'hourly', 'wpv/wml/delete_logs' );	
+}
+
+function wml_deactivate(){
+    wp_clear_scheduled_hook( 'wpv/wml/delete_logs' );	
+}
+//register_activation_hook(__FILE__, 'wml_activate');
+//register_deactivation_hook(__FILE__, 'wml_deactivate');
+
 require(WML_PATH . 'includes/bootstrap.php');

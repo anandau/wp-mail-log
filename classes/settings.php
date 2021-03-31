@@ -21,6 +21,7 @@ class Settings {
 	public function get() {
 		// set default array
 		$defaults = array(
+			'deleteLogs'               => false,
 			'deleteDays'               => 7,
 		);
 
@@ -39,6 +40,7 @@ class Settings {
 
 		$wpv_wml_settings = array();
 		$wpv_wml_settings['deleteDays'] = $data['deleteDays'];
+		$wpv_wml_settings['deleteLogs'] = $data['deleteLogs'];
 		
 		$message = array();
 		if ( current_user_can( 'manage_options' ) ) {

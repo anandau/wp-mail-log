@@ -9,6 +9,7 @@ import {
   Toggle,
   ModalPopup,
 } from "wpvibes-components";
+import { FiRefreshCcw } from 'react-icons/fi';
 import {
   AiFillInfoCircle,
   AiFillWarning,
@@ -259,6 +260,10 @@ function Main() {
     setPopoverLabel();
   };
 
+  const handleRefresh = () => {
+    if (pageIndex === 0) getData(0, pageSize);
+    setPageIndex(0);
+  }
   const setPopoverLabel = () => {
     "Custom" === dateLabel ? setActiveTab(1) : setActiveTab(0);
     if (endDate === startDate) {
@@ -353,7 +358,7 @@ function Main() {
     [showRawHtml, data]
   );
 
-  useEffect(() => {}, [showRawHtml, columns]);
+  useEffect(() => { }, [showRawHtml, columns]);
 
   const getChecked = () => {
     return showRawHtml;
@@ -415,7 +420,7 @@ function Main() {
     }
   };
 
-  useEffect(() => {}, [allRowsSelected]);
+  useEffect(() => { }, [allRowsSelected]);
 
   return (
     <>
@@ -423,7 +428,7 @@ function Main() {
       {showDeletePopup && (
         <div className="wml-delete-popup popup-overlay">
           <ModalPopup
-            afterClose={function noRefCheck() {}}
+            afterClose={function noRefCheck() { }}
             footerAlign="right"
             onCancel={() => openPopup()}
             onCloseable={() => openPopup()}
@@ -527,7 +532,15 @@ function Main() {
             onChange={(checked) => setShowRawHtml(!showRawHtml)}
             defaultChecked={false}
           />
+          <Button
+            onClick={() => handleRefresh()}
+            size="medium"
+            variant="text"
+          >
+            <FiRefreshCcw />
+          </Button>
         </div>
+
       </div>
       {/* Contorller End */}
       {/* Table Senction Start */}
@@ -547,6 +560,7 @@ function Main() {
               isLoading={isLoading}
               isManualPagination={true}
               controlledPageCount={pages}
+              loadingRows={pageSize}
               fetchData={({ pageIndex, pageSize }) => {
                 setPageIndex(pageIndex);
                 setPageSize(pageSize);
@@ -563,7 +577,7 @@ function Main() {
               subComponentDependencies={[showRawHtml]}
               // controlledSubComponent={renderRowSubComponent}
               initialPageIndex={0}
-              getCurrentRowDetails={(row) => {}}
+              getCurrentRowDetails={(row) => { }}
               onRowSelected={({ selectedRowIds, selectedRows } = row) => {
                 setSelectedRows(selectedRows);
               }}

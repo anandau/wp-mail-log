@@ -41,7 +41,7 @@
   text-decoration: none;
   font-size: 14px;
 }
-.wml-control-wrapper {
+#wml-content .wml-control-wrapper {
   position: relative;
   display: flex;
   align-items: center;

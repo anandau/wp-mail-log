@@ -137295,6 +137295,7 @@ var Configuration = function Configuration() {
                   'X-WP-Nonce': WmlGlobalVar.nonce
                 },
                 body: JSON.stringify({
+                  deleteLogs: deleteLogs,
                   deleteDays: deleteDays,
                   callback: 'wml_save_config'
                 })
@@ -137331,10 +137332,15 @@ var Configuration = function Configuration() {
       deleteDays = _useState2[0],
       setDeleteDays = _useState2[1];
 
-  var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+  var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(WmlGlobalVar.settings.deleteLogs),
       _useState4 = _slicedToArray(_useState3, 2),
-      loading = _useState4[0],
-      setLoading = _useState4[1];
+      deleteLogs = _useState4[0],
+      setDeleteLogs = _useState4[1];
+
+  var _useState5 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+      _useState6 = _slicedToArray(_useState5, 2),
+      loading = _useState6[0],
+      setLoading = _useState6[1];
 
   return [/*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("form", {
     method: "POST"
@@ -137344,7 +137350,17 @@ var Configuration = function Configuration() {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
     className: "labels"
-  }, "Delete Entry"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("input", {
+  }, "Auto Delete Logs"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_1__["Toggle"], {
+    name: "deleteLogs",
+    defaultChecked: deleteLogs,
+    onChange: function onChange(event) {
+      return setDeleteLogs(event.checked);
+    }
+  })), deleteLogs && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-control-wrapper"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+    className: "labels"
+  }, "Keep log for"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("input", {
     onChange: function onChange(e) {
       return setDeleteDays(e.target.value);
     },
@@ -137358,7 +137374,7 @@ var Configuration = function Configuration() {
       color: 'grey',
       marginLeft: '4px'
     }
-  }, "in Days")), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+  }, "Days")), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_1__["Button"], {
     text: "Save Changes" // iconBefore={<AiOutlineDelete />}
