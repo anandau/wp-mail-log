@@ -17,22 +17,22 @@ class Admin_Notice {
 	}
 
 	public function __construct() {
-		add_filter( 'wpv-mail/admin_notices', array( $this, 'review_notice' ) );
+		add_filter( 'wpv-mail/admin_notices', [ $this, 'review_notice' ] );
 	}
 
-	function review_notice( $notice ) {
-		
+	public function review_notice( $notice ) {
+
 		$download_later = get_transient( 'wml_remind_later' );
 
 		$wml_review = get_option( 'wml_review' );
-		
+
 		if ( $wml_review === 'done' || $download_later ) {
 			return $notice;
 		}
-		
+
 		global $wpdb;
-		$rowcount       = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wml_entries" );
-		
+		$rowcount = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wml_entries" );
+
 		if ( $rowcount > 10 ) {
 			$notice[] = 'wpv_mail_review';
 			return $notice;

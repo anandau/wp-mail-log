@@ -15,15 +15,15 @@ class Settings {
 	}
 
 	public function __construct() {
-		add_action( 'wp_ajax_fv_save_config', array( $this, 'fv_save_config' ) );
+		add_action( 'wp_ajax_fv_save_config', [ $this, 'fv_save_config' ] );
 	}
 
 	public function get() {
 		// set default array
-		$defaults = array(
-			'deleteLogs'               => false,
-			'deleteDays'               => 7,
-		);
+		$defaults = [
+			'deleteLogs' => false,
+			'deleteDays' => 7,
+		];
 
 		// fetch from db
 		$settings = get_option( 'wpv_wml_settings' );
@@ -36,13 +36,13 @@ class Settings {
 		return $settings;
 	}
 
-	public function wml_save_config($data) {
+	public function wml_save_config( $data ) {
 
-		$wpv_wml_settings = array();
+		$wpv_wml_settings               = [];
 		$wpv_wml_settings['deleteDays'] = $data['deleteDays'];
 		$wpv_wml_settings['deleteLogs'] = $data['deleteLogs'];
-		
-		$message = array();
+
+		$message = [];
 		if ( current_user_can( 'manage_options' ) ) {
 			// phpcs:ignore
 			$wpv_wml_settings     = update_option( 'wpv_wml_settings', $wpv_wml_settings, false );
