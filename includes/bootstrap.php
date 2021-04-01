@@ -5,84 +5,80 @@ namespace WML;
 use WML\Classes\Admin_Notice;
 use WML\Classes\Settings;
 
-class WP_MAIL_LOG
-{
+class WP_MAIL_LOG {
 
 
-	private $wml_title = "WP Mail Log";
+
+	private $wml_title = 'WP Mail Log';
 	public static $instance;
 
 	public $helper;
 	private $current_tab = '';
-	public static function get_instance()
-	{
-		if (!isset(self::$instance)) {
+	public static function get_instance() {
+		if ( ! isset( self::$instance ) ) {
 			self::$instance = new self();
 		}
 		return self::$instance;
 	}
 
-	public function __construct()
-	{
+	public function __construct() {
 		$this->register_autoloader();
 
-		register_activation_hook(WML_BASE, [$this, 'wml_activate']);
-		register_deactivation_hook(WML_BASE, [$this, 'wml_deactivate']);
-		
-		add_action('wpv/wml/delete_logs', [$this, 'wml_delete_entry']);
-		//Register Rest API
-		add_action('rest_api_init', [$this, 'init_rest_api']);
+		register_activation_hook( WML_BASE, array( $this, 'wml_activate' ) );
+		register_deactivation_hook( WML_BASE, array( $this, 'wml_deactivate' ) );
 
-		//Add Adimn Menu Setting Page
-		add_action('admin_menu', [$this, 'admin_menu']);
+		add_action( 'wpv/wml/delete_logs', array( $this, 'wml_delete_entry' ) );
+		// Register Rest API
+		add_action( 'rest_api_init', array( $this, 'init_rest_api' ) );
 
-		//Add Setting Page Header
-		add_action('in_admin_header',  array($this, 'in_admin_header'));
+		// Add Adimn Menu Setting Page
+		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
 
-		//Create Table
-		add_action('plugins_loaded', ['WML\Classes\DbTable', 'wml_plugin_activated']);
+		// Add Setting Page Header
+		add_action( 'in_admin_header', array( $this, 'in_admin_header' ) );
+
+		// Create Table
+		add_action( 'plugins_loaded', array( 'WML\Classes\DbTable', 'wml_plugin_activated' ) );
 
 		// Caputure Mail Register Filter
-		add_filter('wp_mail', ['WML\Classes\Capture_Mail', 'log_email']);
+		add_filter( 'wp_mail', array( 'WML\Classes\Capture_Mail', 'log_email' ) );
 
 		// for admin scripts & styles
-		add_action('admin_enqueue_scripts', [$this, '_admin_enqueue_scripts']);
-		
-		if (is_admin()) {
+		add_action( 'admin_enqueue_scripts', array( $this, '_admin_enqueue_scripts' ) );
+
+		if ( is_admin() ) {
 			require_once WML_PATH . 'classes/admin-notice.php';
-			
+
 			$admin_notice = new Admin_Notice();
 
-			$wpv_notice = [];
+			$wpv_notice = array();
 
-			$wpv_notice = apply_filters('wpv-mail/admin_notices', $wpv_notice);
-			
-			if($wpv_notice){
-				add_action('admin_init',[$this, $wpv_notice[0] ],10);
+			$wpv_notice = apply_filters( 'wpv-mail/admin_notices', $wpv_notice );
+
+			if ( $wpv_notice ) {
+				add_action( 'admin_init', array( $this, $wpv_notice[0] ), 10 );
 			}
 		}
 
 		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ) );
-		
 	}
 
-	public function admin_menu()
-	{
+	public function admin_menu() {
 		add_menu_page(
-			__('WP Mail Log', 'wpv-wml'),
-			__('WP Mail Log', 'wpv-wml'),
+			__( 'WP Mail Log', 'wpv-wml' ),
+			__( 'WP Mail Log', 'wpv-wml' ),
 			'manage_options',
 			'wp-mail-log',
-			array($this, 'create_wp_mail_page'),
+			array( $this, 'create_wp_mail_page' ),
 			// 'dashicons-chart-line',
 			'dashicons-email-alt',
 			25
 		);
-		add_submenu_page('wp-mail-log', __('WP Mail Logs', 'wpv-wml'), __('Emails Logs', 'wpv-wml'), 'manage_options', 'wp-mail-log', array($this, 'create_wp_mail_page'), 1);
+		add_submenu_page( 'wp-mail-log', __( 'WP Mail Logs', 'wpv-wml' ), __( 'Emails Logs', 'wpv-wml' ), 'manage_options', 'wp-mail-log', array( $this, 'create_wp_mail_page' ), 1 );
 		add_submenu_page( 'wp-mail-log', 'WP Mail Log Settings', 'Settings', 'manage_options', 'wpv-wpml-settings', array( $this, 'wpml_settings' ), 5 );
-		//add_submenu_page('wp-mail-log', __('WP Mail Analytics', 'wpv-wml'), 'Emails Analytics', 'publish_posts', 'wp-mail-analytics', array($this, 'show_mail_analytics'), 2);
+		// add_submenu_page('wp-mail-log', __('WP Mail Analytics', 'wpv-wml'), 'Emails Analytics', 'publish_posts', 'wp-mail-analytics', array($this, 'show_mail_analytics'), 2);
 	}
-	
+
 	public function wpml_settings() {
 		// phpcs:ignore
 		if ( isset( $_GET['tab'] ) ) {
@@ -125,19 +121,19 @@ class WP_MAIL_LOG
 			</div>
 
 		</div>
-	<?php
+		<?php
 	}
 
-	public function sidebar(){
-		echo "<div>Sidebar Content</div>";
+	public function sidebar() {
+		echo '<div>Sidebar Content</div>';
 	}
-	public function in_admin_header()
-	{
-		$nav_links = $this->get_nav_links();
+	public function in_admin_header() {
+		 $nav_links     = $this->get_nav_links();
 		$current_screen = get_current_screen();
-		if (!isset($nav_links[$current_screen->id])) {
+		if ( ! isset( $nav_links[ $current_screen->id ] ) ) {
 			return;
-		} ?>
+		}
+		?>
 		<div class="wml-topbar">
 			<div class="wml-branding">
 				<div class="wml-logo">
@@ -166,133 +162,128 @@ class WP_MAIL_LOG
 			</div>
 		</div>
 
-	<?php
+		<?php
 	}
 
-	function get_nav_links()
-	{
-
-		$nav = [
-			'toplevel_page_wp-mail-log' => [
-				'label' => __('Email Logs', 'wpv-wml'),
-				'link'  => admin_url('admin.php?page=wp-mail-log'),
-				'top_nav' => true
-			],
-			'wp-mail-log_page_wpv-wpml-settings' => [
-				'label' => __('Settings', 'wpv-wml'),
-				'link'  => admin_url('admin.php?page=wpv-wml-settings'),
-				'top_nav' => true
-			]
+	function get_nav_links() {
+		$nav = array(
+			'toplevel_page_wp-mail-log'          => array(
+				'label'   => __( 'Email Logs', 'wpv-wml' ),
+				'link'    => admin_url( 'admin.php?page=wp-mail-log' ),
+				'top_nav' => true,
+			),
+			'wp-mail-log_page_wpv-wpml-settings' => array(
+				'label'   => __( 'Settings', 'wpv-wml' ),
+				'link'    => admin_url( 'admin.php?page=wpv-wml-settings' ),
+				'top_nav' => true,
+			),
 			// 'wp-mail-log_page_wp-mail-analytics' => [
-			// 	'label' => __('Email Analytics', 'wpv-wml'),
-			// 	'link'  => admin_url('admin.php?page=wp-mail-analytics'),
-			// 	'top_nav' => true
+			// 'label' => __('Email Analytics', 'wpv-wml'),
+			// 'link'  => admin_url('admin.php?page=wp-mail-analytics'),
+			// 'top_nav' => true
 			// ],
-		];
+		);
 
-		$nav = apply_filters('wml/nav_links', $nav);
+		$nav = apply_filters( 'wml/nav_links', $nav );
 
 		return $nav;
 	}
 
-	public function create_wp_mail_page()
-	{ ?>
+	public function create_wp_mail_page() {
+		?>
 		<div class="wml-content-section">
 			<div id="wml-content"></div>
 		</div>
-<?php
+		<?php
 	}
 
 
-	function _admin_enqueue_scripts()
-	{
-		$settings     	= Settings::instance();
-		$settings		= $settings->get();
-		wp_enqueue_style('wml-admin-style', WML_URL . 'assets/css/admin.css', [], WML_VERSION);
-		wp_enqueue_style('log-style', WML_URL . 'assets/js/app.css', [], WML_VERSION);
-		wp_enqueue_script('log-js', WML_URL . 'assets/js/app.js', [], WML_VERSION,   true);
-		wp_enqueue_script('wpml-setting-js', WML_URL . 'assets/js/settings.js', [], WML_VERSION,   true);
-		wp_enqueue_style('wml-setting-style', WML_URL . 'assets/js/settings.css', [], WML_VERSION);
-		wp_localize_script('log-js', 'WmlGlobalVar', [
-			'site_url'        => site_url(),
-			'ajax_url'        => admin_url('admin-ajax.php'),
-			'admin_url'       => admin_url(),
-			'rest_url'        => get_rest_url(),
-			'nonce'           => wp_create_nonce('wp_rest'),
-			'ajax_nonce'      => wp_create_nonce('wml_ajax_nonce'),
-			'locale'		  => get_locale(),
-			'date-formate'	  => get_option('date_format'),	
-			'temp_date'		  => date(get_option('date_format')),
-			'settings'		  => $settings
-		]);
+	function _admin_enqueue_scripts() {
+		 $settings = Settings::instance();
+		$settings  = $settings->get();
+		wp_enqueue_style( 'wml-admin-style', WML_URL . 'assets/css/admin.css', array(), WML_VERSION );
+		wp_enqueue_style( 'log-style', WML_URL . 'assets/js/app.css', array(), WML_VERSION );
+		wp_enqueue_script( 'log-js', WML_URL . 'assets/js/app.js', array(), WML_VERSION, true );
+		wp_enqueue_script( 'wpml-setting-js', WML_URL . 'assets/js/settings.js', array(), WML_VERSION, true );
+		wp_enqueue_style( 'wml-setting-style', WML_URL . 'assets/js/settings.css', array(), WML_VERSION );
+		wp_localize_script(
+			'log-js',
+			'WmlGlobalVar',
+			array(
+				'site_url'     => site_url(),
+				'ajax_url'     => admin_url( 'admin-ajax.php' ),
+				'admin_url'    => admin_url(),
+				'rest_url'     => get_rest_url(),
+				'nonce'        => wp_create_nonce( 'wp_rest' ),
+				'ajax_nonce'   => wp_create_nonce( 'wml_ajax_nonce' ),
+				'locale'       => get_locale(),
+				'date-formate' => get_option( 'date_format' ),
+				'temp_date'    => date( get_option( 'date_format' ) ),
+				'settings'     => $settings,
+			)
+		);
 	}
 
-	function init_rest_api()
-	{
-		$controllers = [
-			new \WML\Classes\Api,
-		];
+	function init_rest_api() {
+		$controllers = array(
+			new \WML\Classes\Api(),
+		);
 		// echo "<pre>";
 		// print_r($controllers);
 		// echo "</pre>";
-		foreach ($controllers as $controller) {
+		foreach ( $controllers as $controller ) {
 			$controller->register_routes();
 		}
 	}
 
 
 
-	private function register_autoloader()
-	{
-		spl_autoload_register([__CLASS__, 'autoload']);
+	private function register_autoloader() {
+		spl_autoload_register( array( __CLASS__, 'autoload' ) );
 	}
 
-	public function autoload($class)
-	{
+	public function autoload( $class ) {
 
-		if (0 !== strpos($class, __NAMESPACE__)) {
+		if ( 0 !== strpos( $class, __NAMESPACE__ ) ) {
 			return;
 		}
-		
-		if (!class_exists($class)) {
-			
+
+		if ( ! class_exists( $class ) ) {
+
 			$filename = strtolower(
 				preg_replace(
-					['/^' . __NAMESPACE__ . '\\\/', '/([a-z])([A-Z])/', '/_/', '/\\\/'],
-					['', '$1-$2', '-', DIRECTORY_SEPARATOR],
+					array( '/^' . __NAMESPACE__ . '\\\/', '/([a-z])([A-Z])/', '/_/', '/\\\/' ),
+					array( '', '$1-$2', '-', DIRECTORY_SEPARATOR ),
 					$class
 				)
 			);
-			
+
 			$filename = WML_PATH . $filename . '.php';
-			
-			if (is_readable($filename)) {
+
+			if ( is_readable( $filename ) ) {
 				include $filename;
 			}
 		}
 	}
 
-	public function wpv_mail_review(){
-		if (isset($_GET['wml_remind_later'])) {
+	public function wpv_mail_review() {
+		if ( isset( $_GET['wml_remind_later'] ) ) {
 			$this->wml_remind_later();
-		} else if (isset($_GET['wml_review_done'])) {
+		} elseif ( isset( $_GET['wml_review_done'] ) ) {
 			$this->wml_review_done();
 		} else {
-			add_action('admin_notices', [$this, 'wml_review_box']);
+			add_action( 'admin_notices', array( $this, 'wml_review_box' ) );
 		}
 	}
-	function wml_remind_later()
-	{
-		set_transient('wml_remind_later', 'show again', WEEK_IN_SECONDS);
+	function wml_remind_later() {
+		set_transient( 'wml_remind_later', 'show again', WEEK_IN_SECONDS );
 	}
 
-	function wml_review_done()
-	{
-		update_option('wml_review', 'done', false);
+	function wml_review_done() {
+		update_option( 'wml_review', 'done', false );
 	}
-	function wml_review_box($review)
-	{
-	?>
+	function wml_review_box( $review ) {
+		?>
 		<div class="wml-review notice notice-success is-dismissible">
 			<div class="wml-logo">
 			<svg width="60px" height="60px" viewBox="0 0 831 775" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -320,14 +311,14 @@ class WP_MAIL_LOG
 				</span>
 			</div>
 		</div>
-	<?php
+		<?php
 	}
 
-	function wml_activate(){
-		wp_schedule_event( time(), 'daily', 'wpv/wml/delete_logs' );	
+	function wml_activate() {
+		wp_schedule_event( time(), 'daily', 'wpv/wml/delete_logs' );
 	}
 
-	function wml_delete_entry(){
+	function wml_delete_entry() {
 		if ( ! function_exists( 'write_log' ) ) {
 			function write_log( $log ) {
 				if ( is_array( $log ) || is_object( $log ) ) {
@@ -340,36 +331,36 @@ class WP_MAIL_LOG
 			}
 		}
 		global $wpdb;
-        
-        $message = [];
-        
-        $settings = get_option( 'wpv_wml_settings' );
-        $isDelete = $settings['deleteLogs'];
-        $days = $settings['deleteDays'];
 
-        if( ! $isDelete ){
-            return;
-        }
-        $date =  date('Y-m-d', strtotime('-'.$days.' days'));
+		$message = array();
 
-        $table_name  = $wpdb->prefix . 'wml_entries';
-        $deleteRow = "Delete from {$table_name} where DATE_FORMAT(captured_gmt,GET_FORMAT(DATE,'JIS')) <= '". $date. "'";
-		
-        $dl1 = $wpdb->query($deleteRow);
-		
-        if ($dl1 == 0) {
-			write_log('Delete Failed...!!!');
-        } else {
-			write_log('Delete Successfully...!!!');
-        }
+		$settings = get_option( 'wpv_wml_settings' );
+		$isDelete = $settings['deleteLogs'];
+		$days     = $settings['deleteDays'];
 
-		//write_log( '============= Cron Job Executed Time WML ===================' . current_time( 'Y-m-d H:i:s', 0 ) );
+		if ( ! $isDelete ) {
+			return;
+		}
+		$date = date( 'Y-m-d', strtotime( '-' . $days . ' days' ) );
+
+		$table_name = $wpdb->prefix . 'wml_entries';
+		$deleteRow  = "Delete from {$table_name} where DATE_FORMAT(captured_gmt,GET_FORMAT(DATE,'JIS')) <= '" . $date . "'";
+
+		$dl1 = $wpdb->query( $deleteRow );
+
+		if ( $dl1 == 0 ) {
+			write_log( 'Delete Failed...!!!' );
+		} else {
+			write_log( 'Delete Successfully...!!!' );
+		}
+
+		// write_log( '============= Cron Job Executed Time WML ===================' . current_time( 'Y-m-d H:i:s', 0 ) );
 	}
 
-	function wml_deactivate(){
-		wp_clear_scheduled_hook( 'wpv/wml/delete_logs' );	
+	function wml_deactivate() {
+		wp_clear_scheduled_hook( 'wpv/wml/delete_logs' );
 	}
-	
+
 	public function admin_footer_text( $footer_text ) {
 		$screen = get_current_screen();
 		// Todo:: Show on plugin screens

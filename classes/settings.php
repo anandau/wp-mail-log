@@ -21,8 +21,8 @@ class Settings {
 	public function get() {
 		// set default array
 		$defaults = array(
-			'deleteLogs'               => false,
-			'deleteDays'               => 7,
+			'deleteLogs' => false,
+			'deleteDays' => 7,
 		);
 
 		// fetch from db
@@ -36,16 +36,16 @@ class Settings {
 		return $settings;
 	}
 
-	public function wml_save_config($data) {
+	public function wml_save_config( $data ) {
 
-		$wpv_wml_settings = array();
+		$wpv_wml_settings               = array();
 		$wpv_wml_settings['deleteDays'] = $data['deleteDays'];
 		$wpv_wml_settings['deleteLogs'] = $data['deleteLogs'];
-		
+
 		$message = array();
 		if ( current_user_can( 'manage_options' ) ) {
 			// phpcs:ignore
-			$wpv_wml_settings     = update_option( 'wpv_wml_settings', $wpv_wml_settings, false );
+			$wpv_wml_settings      = update_option( 'wpv_wml_settings', $wpv_wml_settings, false );
 			$message['status']  = 'success';
 			$message['message'] = 'Settings Saved';
 			return $message;
