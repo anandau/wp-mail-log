@@ -1,5 +1,8 @@
 <?php
-
+// phpcs:disable WordPress.DateTime.RestrictedFunctions.date_date
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
+// phpcs:disable WordPress.PHP.DevelopmentFunctions.error_log_error_log
+// phpcs:disable WordPress.PHP.DevelopmentFunctions.error_log_print_r
 namespace WML;
 
 use WML\Classes\Admin_Notice;
@@ -79,9 +82,11 @@ class WP_MAIL_LOG {
 	}
 
 	public function wpml_settings() {
-		// phpcs:ignore
+		if ( isset( $_GET['nonce'] ) && ! wp_verify_nonce( $_GET['nonce'], 'wp_rest' ) ) {
+			die( 'Sorry, your nonce did not verify!' );
+		}
+
 		if ( isset( $_GET['tab'] ) ) {
-			// phpcs:ignore
 			$this->current_tab = sanitize_text_field( wp_unslash( $_GET['tab'] ) );
 		}
 
@@ -98,7 +103,7 @@ class WP_MAIL_LOG {
 						<?php
 						foreach ( $setting_pages as $key => $label ) {
 							?>
-							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settings&tab=<?php echo esc_html( $key ); ?>"><?php echo esc_html( $label ); ?></a>
+							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settings&tab=<?php echo esc_html( $key . add_query_arg( 'nonce', wp_create_nonce( 'wp_rest' ) ) ); ?>"><?php echo esc_html( $label ); ?></a>
 							<?php
 						}
 						?>
@@ -215,7 +220,6 @@ class WP_MAIL_LOG {
 				'ajax_nonce'   => wp_create_nonce( 'wml_ajax_nonce' ),
 				'locale'       => get_locale(),
 				'date-formate' => get_option( 'date_format' ),
-				// phpcs:ignore
 				'temp_date'    => date( get_option( 'date_format' ) ),
 				'settings'     => $settings,
 			]
@@ -260,11 +264,12 @@ class WP_MAIL_LOG {
 	}
 
 	public function wpv_mail_review() {
-		// phpcs:ignore
+		if ( isset( $_GET['nonce'] ) && ! wp_verify_nonce( $_GET['nonce'], 'wp_rest' ) ) {
+			die( 'Sorry, your nonce did not verify!' );
+		}
 		if ( isset( $_GET['wml_remind_later'] ) ) {
 			$this->wml_remind_later();
 		} elseif (
-			// phpcs:ignore 
 			isset( $_GET['wml_review_done'] ) ) {
 			$this->wml_review_done();
 		} else {
@@ -303,8 +308,8 @@ class WP_MAIL_LOG {
 				<p class="wml-review-desc"><?php echo 'WP Mail Log has already captured 10+ mail log. That’s awesome! Could you please do a BIG favor and give it a 5-star rating on WordPress? <br/> Just to help us spread the word and boost our motivation. <br/><b>~ Anand Upadhyay</b>'; ?></p>
 				<span class="wml-notic-link-wrapper">
 					<a class="wml-notice-link" target="_blank" href="https://wordpress.org/support/plugin/wp-mail-log/reviews/#new-post" class="button button-primary"><span class="dashicons dashicons-heart"></span><?php esc_html_e( 'Ok, you deserve it!', 'wpv-wml' ); ?></a>
-					<a class="wml-notice-link" href="<?php echo esc_html( add_query_arg( 'wml_remind_later', 'later' ) ); ?>"><span class="dashicons dashicons-schedule"></span><?php esc_html_e( 'May Be Later', 'wpv-wml' ); ?></a>
-					<a class="wml-notice-link" href="<?php echo esc_html( add_query_arg( 'wml_review_done', 'done' ) ); ?>"><span class="dashicons dashicons-smiley"></span><?php esc_html_e( 'Already Done', 'wpv-wml' ); ?></a>
+					<a class="wml-notice-link" href="<?php echo esc_html( add_query_arg( 'wml_remind_later', 'later' ) . add_query_arg( 'nonce', wp_create_nonce( 'wp_rest' ) ) ); ?>"><span class="dashicons dashicons-schedule"></span><?php esc_html_e( 'May Be Later', 'wpv-wml' ); ?></a>
+					<a class="wml-notice-link" href="<?php echo esc_html( add_query_arg( 'wml_review_done', 'done' ) . add_query_arg( 'nonce', wp_create_nonce( 'wp_rest' ) ) ); ?>"><span class="dashicons dashicons-smiley"></span><?php esc_html_e( 'Already Done', 'wpv-wml' ); ?></a>
 				</span>
 			</div>
 		</div>
@@ -316,20 +321,7 @@ class WP_MAIL_LOG {
 	}
 
 	public function wml_delete_entry() {
-		if ( ! function_exists( 'write_log' ) ) {
-			function write_log( $log ) {
-				if ( is_array( $log ) || is_object( $log ) ) {
-                    // phpcs:ignore
-                    error_log( print_r( $log, true ) );
-				} else {
-                 // phpcs:ignore
-                 error_log( $log );
-				}
-			}
-		}
 		global $wpdb;
-
-		$message = [];
 
 		$settings = get_option( 'wpv_wml_settings' );
 		$isDelete = $settings['deleteLogs'];
@@ -338,18 +330,23 @@ class WP_MAIL_LOG {
 		if ( ! $isDelete ) {
 			return;
 		}
-		// phpcs:ignore
+
 		$date = date( 'Y-m-d', strtotime( '-' . $days . ' days' ) );
 
 		$table_name = $wpdb->prefix . 'wml_entries';
-		$deleteRow  = "Delete from {$table_name} where DATE_FORMAT(captured_gmt,GET_FORMAT(DATE,'JIS')) <= '" . $date . "'";
-		// phpcs:ignore
-		$dl1 = $wpdb->query( $deleteRow );
+
+		$query = "DELETE FROM {$table_name} WHERE DATE_FORMAT(captured_gmt,GET_FORMAT(DATE,'JIS')) <= '" . $date . "'";
+
+		$dl1 = $wpdb->query( $query );
 
 		if ( $dl1 === 0 ) {
-			write_log( 'Delete Failed...!!!' );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG === true ) {
+				error_log( print_r( 'No rows deleted...!!!', true ) );
+			}
 		} else {
-			write_log( 'Delete Successfully...!!!' );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG === true ) {
+				error_log( print_r( 'Row Deleted...!!!', true ) );
+			}
 		}
 	}
 

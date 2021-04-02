@@ -44,8 +44,7 @@ class Settings {
 
 		$message = [];
 		if ( current_user_can( 'manage_options' ) ) {
-			// phpcs:ignore
-			$wpv_wml_settings     = update_option( 'wpv_wml_settings', $wpv_wml_settings, false );
+			$wpv_wml_settings   = update_option( 'wpv_wml_settings', $wpv_wml_settings, false );
 			$message['status']  = 'success';
 			$message['message'] = 'Settings Saved';
 			return $message;

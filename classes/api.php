@@ -1,5 +1,6 @@
 <?php
-
+// phpcs:disable WordPress.DateTime.RestrictedFunctions.date_date
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
 namespace WML\Classes;
 
 use WML\Classes\Settings;
@@ -71,22 +72,18 @@ class API extends WP_REST_Controller {
 		$where[]     = '1 = 1';
 
 		if ( empty( $params['startDate'] ) ) {
-			// phpcs:ignore
 			$params['startDate'] = date( 'Y-m-d H:i:s', strtotime( '-30 days' ) );
 		}
 		if ( empty( $params['endDate'] ) ) {
-            // phpcs:ignore
 			$params['endDate'] = date( 'Y-m-d H:i:s' );
 		}
 		if ( $params['startDate'] !== '' && $params['startDate'] !== null ) {
-			$orignalStartDateTS = strtotime( $params['startDate'] );
-            // phpcs:ignore
+			$orignalStartDateTS  = strtotime( $params['startDate'] );
 			$params['startDate'] = date( 'Y-m-d', $orignalStartDateTS );
 			$where[]             = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= '" . $params['startDate'] . "'";
 		}
 		if ( $params['endDate'] !== '' && $params['endDate'] !== null ) {
-			$orignalEndDateTS = strtotime( $params['endDate'] );
-            // phpcs:ignore
+			$orignalEndDateTS  = strtotime( $params['endDate'] );
 			$params['endDate'] = date( 'Y-m-d', $orignalEndDateTS );
 			if ( $params['startDate'] !== '' ) {
 				$where[] = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= '" . $params['endDate'] . "'";
@@ -104,16 +101,16 @@ class API extends WP_REST_Controller {
 			$limit = ' limit ' . $params['pageSize'];
 		}
 		$entry_query .= ' WHERE ' . implode( ' and ', $where ) . $orderby . $limit;
-        // phpcs:ignore
+
 		$sql = $wpdb->get_results( $entry_query );
 
 		$cols = [];
-        // phpcs:ignore
+
 		foreach ( $wpdb->get_col( 'DESC ' . $table_name, 0 ) as $column_name ) {
 			$cols[] = $column_name;
 		}
 		$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE ' . implode( ' and ', $where );
-		// phpcs:ignore
+
 		$entry_result = $wpdb->get_var( $entry_count_query );
 		$rowcount     = $wpdb->num_rows;
 		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date' ];
@@ -140,8 +137,8 @@ class API extends WP_REST_Controller {
 
 		$table_name = $wpdb->prefix . 'wml_entries';
 		$deleteRow  = "Delete from {$table_name} where id IN (" . implode( ',', $ids ) . ')';
-        // phpcs:ignore
-		$dl1        = $wpdb->query( $deleteRow );
+
+		$dl1 = $wpdb->query( $deleteRow );
 		if ( $dl1 === 0 ) {
 			$message['status']  = 'failed';
 			$message['message'] = 'Could not able to delete Entries';
