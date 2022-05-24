@@ -21,6 +21,7 @@ import {
 } from "react-icons/ai";
 import "./index.scss";
 import SubComponent from "./SubComponent";
+import './style.css';
 
 function Main() {
   let now = new Date();

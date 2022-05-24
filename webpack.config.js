@@ -57,27 +57,54 @@ module.exports = (env, options) => {
                         },
                     ],
                 },
+                // {
+                //     test: /\.(css|scss)$/,
+                //     use: [
+                //         {
+                //             loader: MiniCssExtractPlugin.loader,
+                //         },
+                //         'css-loader',
+                //         {
+                //             loader: 'postcss-loader',
+                //             options: {
+                //                 // plugins: [require('autoprefixer')],
+                //                 plugins: () => [autoprefixer()]
+                //             },
+                //         },
+                //         {
+                //             loader: 'sass-loader',
+                //             query: {
+                //                 outputStyle: mode === 'production' ? 'compressed' : 'nested',
+                //             },
+                //         },
+                //     ],
+                // },
                 {
-                    test: /\.(css|scss)$/,
-                    use: [
+                // Extract any SCSS content and minimize
+                    test: /\.scss$/,
+                    use: [                       
+                        MiniCssExtractPlugin.loader,
+                        { loader: 'css-loader', options: { importLoaders: 1 } },                    
                         {
-                            loader: MiniCssExtractPlugin.loader,
-                        },
-                        'css-loader',
-                        {
-                            loader: 'postcss-loader',
-                            options: {
-                                plugins: [require('autoprefixer')],
-                            },
-                        },
+                            loader: 'postcss-loader'                        
+                        },                    
                         {
                             loader: 'sass-loader',
-                            query: {
-                                outputStyle: mode === 'production' ? 'compressed' : 'nested',
-                            },
-                        },
-                    ],
+                            options: {                            
+                                plugins: () => [autoprefixer()]
+                            }
+                        }                    
+                    ]
                 },
+                {
+                    // Extract any CSS content and minimize
+                    test: /\.css$/,
+                    use: [
+                        MiniCssExtractPlugin.loader,
+                        { loader: 'css-loader', options: { importLoaders: 1 } },
+                        { loader: 'postcss-loader' }
+                    ]
+                }   
             ],
         },
         plugins: [
