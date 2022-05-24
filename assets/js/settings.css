@@ -3391,24 +3391,47 @@ Ensure the default browser behavior of the `hidden` attribute.
   --tw-backdrop-saturate:  ;
   --tw-backdrop-sepia:  ;
 }
-.block {
-  display: block;
-}
-.flex {
+.wml-flex {
   display: flex;
 }
-.table {
-  display: table;
+.wml-max-h-72 {
+  max-height: 18rem;
 }
-.border {
-  border-width: 1px;
+.wml-flex-col {
+  flex-direction: column;
+}
+.wml-gap-1 {
+  gap: 0.25rem;
+}
+.wml-overflow-y-scroll {
+  overflow-y: scroll;
+}
+.wml-border-0 {
+  border-width: 0px;
+}
+.wml-border-r {
+  border-right-width: 1px;
+}
+.wml-border-gray-300 {
+  --tw-border-opacity: 1;
+  border-color: rgb(209 213 219 / var(--tw-border-opacity));
+}
+.wml-bg-gray-50 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(249 250 251 / var(--tw-bg-opacity));
+}
+.wml-p-1 {
+  padding: 0.25rem;
+}
+.wml-pr-3 {
+  padding-right: 0.75rem;
+}
+.wml-shadow-md {
+  --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --tw-shadow-colored: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
-body {
-  /* background-color: red; */
-  --tw-bg-opacity: 1;
-  background-color: rgb(22 163 74 / var(--tw-bg-opacity));
-}
 
 
 /*# sourceMappingURL=settings.css.map*/

@@ -9,6 +9,7 @@ import {
   Toggle,
   ModalPopup,
 } from "wpvibes-components";
+import DatePickerCustom from '../Shared/DatePicker';
 import { FiRefreshCcw } from 'react-icons/fi';
 import {
   AiFillInfoCircle,
@@ -21,6 +22,7 @@ import {
 } from "react-icons/ai";
 import "./index.scss";
 import SubComponent from "./SubComponent";
+import { getPresets } from '../Shared/DatePicker/utils';
 
 function Main() {
   let now = new Date();
@@ -71,7 +73,30 @@ function Main() {
   const [currentPageDataLength, setCurrentPageDataLength] = useState(0);
   const [showPopupFooter, setShowPopupFooter] = useState(true);
   const [queryStatus, setQueryStatus] = useState("");
-
+  const [date, setDate] = useState(
+		dateLabel !== 'Custom'
+			? getPresets().filter((p) => p.text === dateLabel)[0]
+			: {
+					start: moment(startDate),
+					end: moment(endDate),
+			  }
+  );
+  console.log('date ', date);
+  const [presets, setPresets] = useState(
+		getPresets().map((p) => {
+			if (
+				p.text === dateLabel &&
+				dateLabel !== 'Custom'
+			) {
+				p.active = true;
+			} else {
+				p.active = false;
+			}
+			return p;
+		})
+	);
+  const [preset, setPreset] = useState(dateLabel);
+  
   //Preset Values
   function getCurrentPreviousQuarter(value) {
     const today = new Date();
@@ -120,9 +145,11 @@ function Main() {
     const params = {
       pageSize: pageSize,
       pageIndex: pageIndex,
-      startDate: dates.startDate,
-      endDate: dates.endDate,
+      startDate: date.start?.format("YYYY-MM-DD"),
+      endDate: date.end?.format("YYYY-MM-DD"),
     };
+
+    console.log('params ', params);
 
     const entries = await fetchLogs(params);
     const { columns: cols, data, totalRows } = entries;
@@ -147,7 +174,7 @@ function Main() {
         };
       })
     );
-
+    console.log('get data  ', data);
     setData(data);
 
     setPage(Math.ceil(totalRows / pageSize));
@@ -330,8 +357,9 @@ function Main() {
   };
 
   useEffect(() => {
+    console.log('page index ', pageIndex);
     getData(pageIndex, pageSize);
-  }, [pageIndex, pageSize]);
+  }, [pageIndex, pageSize, preset]);
   // useEffect(() => {}, []);
 
   const createSubComponent = (rowDetail) => {
@@ -422,6 +450,35 @@ function Main() {
 
   useEffect(() => { }, [allRowsSelected]);
 
+  const onDateChange = ({ endDate, startDate, preset, closePopup, index }) => {
+    setDate({
+      start: startDate,
+      end: endDate,
+    });
+
+    if (preset !== 'Custom') {
+      setPresets((prev) => {
+        const ps = [...prev].map((p) => ({
+          ...p,
+          active: false,
+        }));
+        ps[index].active = true;
+        return ps;
+      });
+    } else {
+      setPreset(
+        getPresets().map((d) => ({
+          ...d,
+          active: false,
+        }))
+      );
+    }
+    console.log('preset ', preset);
+    setPreset(preset);
+    closePopup && closePopup(null);
+    
+  }
+
   return (
     <>
       {/* Contorller Start */}
@@ -444,8 +501,16 @@ function Main() {
           />
         </div>
       )}
-
+      
       <div className="wml-control-wrapper">
+        <div>
+          <DatePickerCustom
+            presets={presets}
+            date={date}
+            onChange={onDateChange}
+            preset={preset}
+          />
+        </div>
         <div className="fv-datePicker-wrapper">
           <Popover
             onVisibilityChange={() => handleClick()}
