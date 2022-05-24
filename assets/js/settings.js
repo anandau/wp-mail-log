@@ -150409,8 +150409,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-dom */ "./node_modules/react-dom/index.js");
 /* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _components_settings_index__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../components/settings/index */ "./src/components/settings/index.jsx");
+/* harmony import */ var _style_css__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./style.css */ "./src/apps/style.css");
+/* harmony import */ var _style_css__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_style_css__WEBPACK_IMPORTED_MODULE_3__);
 
  // import FetchData from "./log/Fetchdata";
+
 
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -150418,6 +150421,17 @@ document.addEventListener("DOMContentLoaded", function () {
     react_dom__WEBPACK_IMPORTED_MODULE_1___default.a.render( /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_components_settings_index__WEBPACK_IMPORTED_MODULE_2__["default"], null), document.getElementById("wml-settings"));
   }
 });
+
+/***/ }),
+
+/***/ "./src/apps/style.css":
+/*!****************************!*\
+  !*** ./src/apps/style.css ***!
+  \****************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
 
 /***/ }),
 
