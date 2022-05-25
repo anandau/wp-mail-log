@@ -3391,45 +3391,231 @@ Ensure the default browser behavior of the `hidden` attribute.
   --tw-backdrop-saturate:  ;
   --tw-backdrop-sepia:  ;
 }
+.wml-visible {
+  visibility: visible;
+}
+.wml-invisible {
+  visibility: hidden;
+}
+.wml-fixed {
+  position: fixed;
+}
+.wml-absolute {
+  position: absolute;
+}
+.wml-relative {
+  position: relative;
+}
+.wml--left-4 {
+  left: -1rem;
+}
+.wml-top-2\/4 {
+  top: 50%;
+}
+.wml-top-0 {
+  top: 0px;
+}
+.wml-right-0 {
+  right: 0px;
+}
+.wml-col-span-3 {
+  grid-column: span 3 / span 3;
+}
+.wml-m-0 {
+  margin: 0px;
+}
+.wml-mt-8 {
+  margin-top: 2rem;
+}
+.wml-mt-4 {
+  margin-top: 1rem;
+}
+.wml-ml-4 {
+  margin-left: 1rem;
+}
 .wml-flex {
   display: flex;
+}
+.wml-grid {
+  display: grid;
+}
+.wml-h-full {
+  height: 100%;
 }
 .wml-max-h-72 {
   max-height: 18rem;
 }
+.wml-w-2\/4 {
+  width: 50%;
+}
+.wml-w-0 {
+  width: 0px;
+}
+.wml-min-w-full {
+  min-width: 100%;
+}
+.wml-flex-grow {
+  flex-grow: 1;
+}
+.wml-border-collapse {
+  border-collapse: collapse;
+}
+.wml-rotate-90 {
+  --tw-rotate: 90deg;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+}
+.wml-transform-gpu {
+  transform: translate3d(var(--tw-translate-x), var(--tw-translate-y), 0) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+}
+.wml-cursor-pointer {
+  cursor: pointer;
+}
+.wml-grid-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .wml-flex-col {
   flex-direction: column;
+}
+.wml-items-center {
+  align-items: center;
 }
 .wml-gap-1 {
   gap: 0.25rem;
 }
+.wml-gap-4 {
+  gap: 1rem;
+}
+.wml-divide-y > :not([hidden]) ~ :not([hidden]) {
+  --tw-divide-y-reverse: 0;
+  border-top-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
+  border-bottom-width: calc(1px * var(--tw-divide-y-reverse));
+}
+.wml-divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  --tw-divide-opacity: 1;
+  border-color: rgb(229 231 235 / var(--tw-divide-opacity));
+}
+.wml-overflow-hidden {
+  overflow: hidden;
+}
+.wml-overflow-scroll {
+  overflow: scroll;
+}
+.wml-overflow-x-scroll {
+  overflow-x: scroll;
+}
 .wml-overflow-y-scroll {
   overflow-y: scroll;
+}
+.wml-rounded {
+  border-radius: 0.25rem;
+}
+.wml-rounded-sm {
+  border-radius: 0.125rem;
 }
 .wml-border-0 {
   border-width: 0px;
 }
-.wml-border-r {
-  border-right-width: 1px;
+.wml-border-t {
+  border-top-width: 1px;
+}
+.wml-border-b {
+  border-bottom-width: 1px;
+}
+.wml-border-solid {
+  border-style: solid;
 }
 .wml-border-gray-300 {
   --tw-border-opacity: 1;
   border-color: rgb(209 213 219 / var(--tw-border-opacity));
 }
+.wml-border-gray-200 {
+  --tw-border-opacity: 1;
+  border-color: rgb(229 231 235 / var(--tw-border-opacity));
+}
 .wml-bg-gray-50 {
   --tw-bg-opacity: 1;
   background-color: rgb(249 250 251 / var(--tw-bg-opacity));
 }
+.wml-bg-gray-100 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(243 244 246 / var(--tw-bg-opacity));
+}
+.wml-bg-white {
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity));
+}
 .wml-p-1 {
   padding: 0.25rem;
 }
+.wml-p-5 {
+  padding: 1.25rem;
+}
+.wml-py-4 {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+.wml-px-3 {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
 .wml-pr-3 {
   padding-right: 0.75rem;
+}
+.wml-text-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.wml-text-2xl {
+  font-size: 1.5rem;
+  line-height: 2rem;
+}
+.wml-text-xl {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.wml-font-medium {
+  font-weight: 500;
+}
+.wml-text-gray-500 {
+  --tw-text-opacity: 1;
+  color: rgb(107 114 128 / var(--tw-text-opacity));
+}
+.wml-text-gray-900 {
+  --tw-text-opacity: 1;
+  color: rgb(17 24 39 / var(--tw-text-opacity));
+}
+.wml-text-gray-400 {
+  --tw-text-opacity: 1;
+  color: rgb(156 163 175 / var(--tw-text-opacity));
 }
 .wml-shadow-md {
   --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --tw-shadow-colored: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.wml-shadow-sm {
+  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.wml-transition-all {
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.wml-duration-500 {
+  transition-duration: 500ms;
+}
+.wml-ease-linear {
+  transition-timing-function: linear;
+}
+.hover\:wml-text-gray-500:hover {
+  --tw-text-opacity: 1;
+  color: rgb(107 114 128 / var(--tw-text-opacity));
+}
+.wml-group:hover .group-hover\:wml-bg-gray-100 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(243 244 246 / var(--tw-bg-opacity));
 }
 
 

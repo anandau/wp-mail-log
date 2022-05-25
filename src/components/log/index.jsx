@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
 import { fetchLogs } from "./fetch";
 import {
-  ReactTable,
   DatePicker,
   Popover,
   Button,
@@ -23,6 +22,7 @@ import {
 import "./index.scss";
 import SubComponent from "./SubComponent";
 import { getPresets } from '../Shared/DatePicker/utils';
+import ReactTable from "../shared/ReactTable";
 
 function Main() {
   let now = new Date();
@@ -81,7 +81,8 @@ function Main() {
 					end: moment(endDate),
 			  }
   );
-  console.log('date ', date);
+
+  console.log('selected rows ', selectedRows);
   const [presets, setPresets] = useState(
 		getPresets().map((p) => {
 			if (
@@ -149,8 +150,6 @@ function Main() {
       endDate: date.end?.format("YYYY-MM-DD"),
     };
 
-    console.log('params ', params);
-
     const entries = await fetchLogs(params);
     const { columns: cols, data, totalRows } = entries;
     setIsLoading(false);
@@ -167,14 +166,14 @@ function Main() {
     setColumns(
       cols.map((col) => {
         return {
-          key: col,
-          label: getColumnsKey(col)
+          accessor: col,
+          Header: getColumnsKey(col)
             .replace(/^./, (str) => str.toUpperCase())
             .replace(/_{1,}/g, " "),
         };
       })
     );
-    console.log('get data  ', data);
+
     setData(data);
 
     setPage(Math.ceil(totalRows / pageSize));
@@ -191,7 +190,7 @@ function Main() {
         col = "to";
         break;
       case "id":
-        col = "#";
+        col = "ID";
         break;
       default:
         col = col;
@@ -479,6 +478,10 @@ function Main() {
     
   }
 
+  const onRowSelected = (ids) => {
+    console.log('ids ', ids);
+	};
+
   return (
     <>
       {/* Contorller Start */}
@@ -613,6 +616,16 @@ function Main() {
         {!noData ? (
           <div className="wml-table-wrapper">
             <ReactTable
+              onRowSelected={onRowSelected}
+              data={data}
+              columns={columns}
+              totalPageCount={5}
+              onFetch={getData}
+              loading={isLoading}
+              resetError={false}
+              quickActions={[]}
+            />
+            {/* <ReactTable
               goToPage={({ gotoPage }) => {
                 if (pageIndex === 0) {
                   gotoPage(0);
@@ -646,7 +659,7 @@ function Main() {
               onRowSelected={({ selectedRowIds, selectedRows } = row) => {
                 setSelectedRows(selectedRows);
               }}
-            />
+            /> */}
           </div>
         ) : (
           <div
