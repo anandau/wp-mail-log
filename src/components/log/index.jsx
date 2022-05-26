@@ -82,7 +82,6 @@ function Main() {
 			  }
   );
 
-  console.log('selected rows ', selectedRows);
   const [presets, setPresets] = useState(
 		getPresets().map((p) => {
 			if (
@@ -140,7 +139,7 @@ function Main() {
   //Get Data For React Table
   const getData = async (pageIndex = 0, pageSize = 5) => {
     setIsLoading(true);
-
+    console.log('get data ', pageIndex, pageSize);
     const dates = getDate();
 
     const params = {
@@ -156,7 +155,7 @@ function Main() {
 
     if (data.length <= 0) {
       setNoData(true);
-      // setPageIndex(0);
+      setPageIndex(0);
     } else {
       setNoData(false);
     }
@@ -310,7 +309,8 @@ function Main() {
     // setDeleteLoading(true);
     setQueryStatus("processing");
     setIsLoading(true);
-    const ids = getSelectedRowIds();
+    // const ids = getSelectedRowIds();
+    const ids = selectedRows;
 
     const { rest_url } = WmlGlobalVar;
     const wml_logs = fetch(`${rest_url}wml/v1/wml_logs`, {
@@ -356,10 +356,8 @@ function Main() {
   };
 
   useEffect(() => {
-    console.log('page index ', pageIndex);
     getData(pageIndex, pageSize);
   }, [pageIndex, pageSize, preset]);
-  // useEffect(() => {}, []);
 
   const createSubComponent = (rowDetail) => {
     const rowData = rowDetail.row.original;
@@ -472,14 +470,14 @@ function Main() {
         }))
       );
     }
-    console.log('preset ', preset);
     setPreset(preset);
     closePopup && closePopup(null);
-    
+
+    // getData();
   }
 
   const onRowSelected = (ids) => {
-    console.log('ids ', ids);
+    setSelectedRows(ids);
 	};
 
   return (
@@ -613,13 +611,13 @@ function Main() {
       {/* Contorller End */}
       {/* Table Senction Start */}
       <div className="wml-result-section">
-        {!noData ? (
+        {
           <div className="wml-table-wrapper">
             <ReactTable
               onRowSelected={onRowSelected}
               data={data}
               columns={columns}
-              totalPageCount={5}
+              totalPageCount={pages}
               onFetch={getData}
               loading={isLoading}
               resetError={false}
@@ -661,48 +659,7 @@ function Main() {
               }}
             /> */}
           </div>
-        ) : (
-          <div
-            className="wml-no-data-waring-section"
-            style={{
-              height: "100%",
-              width: "100%",
-              minHeight: "500px",
-              background: "#fff",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              border: "1px solid #ccd0d4",
-              borderRadius: "3px",
-            }}
-          >
-            <div
-              className="wml-warning-icon"
-              style={{
-                textAlign: "center",
-                color: "#FAAD22",
-                fontSize: "50px",
-                padding: "10px 0px",
-              }}
-            >
-              {<AiFillWarning />}
-            </div>
-            <div
-              className="wml-warning-title"
-              style={{
-                textAlign: "center",
-                fontSize: "24px",
-                padding: "10px 0px",
-              }}
-            >
-              No Data Found
-            </div>
-            <div
-              className="wml-warning-extra"
-              style={{ textAlign: "center", padding: "10px 0px" }}
-            ></div>
-          </div>
-        )}
+        }
       </div>
       {/* Table Senction End */}
     </>

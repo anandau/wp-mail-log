@@ -65,10 +65,11 @@
     "webpack-zip-files-plugin": "^1.0.0"
   },
   "dependencies": {
+    "@headlessui/react": "^1.6.3",
+    "@react-icons/all-files": "^4.1.0",
     "react": "^17.0.1",
     "react-dates": "^21.8.0",
     "react-dom": "^17.0.1",
-    "@react-icons/all-files": "^4.1.0",
     "react-rnd": "^10.3.7",
     "react-table": "^7.7.0",
     "wpvibes-components": "0.0.30"

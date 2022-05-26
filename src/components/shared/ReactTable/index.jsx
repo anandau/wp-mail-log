@@ -15,6 +15,9 @@ import './index.scss';
 import {onRowClick} from './utils';
 import SidePanel from '../SidePanel';
 import ExpandedData from './expandedData';
+import ReactTablePagination from './react-table-pagination';
+import LoadingTable from '../Loader/table'
+import NoDataFound from '../NoDataFound'
 
 function ReactTable({
 	data,
@@ -30,9 +33,10 @@ function ReactTable({
 }) {
     const [columns, setColumns] = useState(cols);
     const [skipPageReset, setSkipPageReset] = useState(false);
-    const [defaultColumn, setDefaultColumn] = useState([]);
+
     console.log('cols ', cols);
-    console.log('data ', data);
+	console.log('data ', data);
+	
     const fetchData = useCallback(
 		({ pageSize, pageIndex }) => {
 			onFetch(pageIndex, pageSize);
@@ -40,12 +44,6 @@ function ReactTable({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[]
     );
-    useEffect(() => {
-		fetchData({
-			pageIndex,
-			pageSize,
-		});
-	}, [fetchData, pageIndex, pageSize]);
 	
     useEffect(() => {
 		setColumns(cols);
@@ -55,13 +53,6 @@ function ReactTable({
 		setSkipPageReset(false);
 	}, [data]);
 	
-	useEffect(() => {
-		console.log('selected rows ', selectedFlatRows);
-		onRowSelected &&
-			onRowSelected(selectedFlatRows.map((row) => row.original.id));
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [selectedFlatRows]);
-
     const IndeterminateCheckbox = forwardRef(
 		({ indeterminate, isAll, ...rest }, ref) => {
 			const defaultRef = useRef();
@@ -96,11 +87,12 @@ function ReactTable({
 			data,
 			// defaultColumn,
 			// autoResetPage: !skipPageReset,
-			// initialState: {
-			// 	pageIndex: 0,
-			// },
-			// manualPagination: true,
-			// pageCount: totalPageCount,
+			initialState: {
+				pageIndex: 0,
+				pageSize: 5,
+			},
+			manualPagination: true,
+			pageCount: totalPageCount,
 		},
 		useExpanded,
 		usePagination,
@@ -154,7 +146,7 @@ function ReactTable({
 		toggleAllRowsExpanded,
 		state: { pageIndex, pageSize, selectedRowIds },
 	} = tableInstance;
-	
+	console.log('table instance ', tableInstance);
 	// Create a function that will render our row sub components
 	const renderRowSubComponent = React.useCallback(
 		({ row, columns }) => (
@@ -172,13 +164,25 @@ function ReactTable({
 		[]
 	);
 
-    console.log('table instance ', tableInstance);
+	useEffect(() => {
+		console.log('page index r ', pageIndex);
+		fetchData({
+			pageIndex,
+			pageSize,
+		});
+	}, [fetchData, pageIndex, pageSize]);
+
+	useEffect(() => {
+		onRowSelected &&
+			onRowSelected(selectedFlatRows.map((row) => row.original.id));
+	}, [selectedFlatRows]);
+
     return (
 		<>
 			{loading ? (
-				'<LoadingTable />'
+				<LoadingTable />
 			) : totalPageCount <= 0 ? (
-				'<NoDataFound />'
+				<NoDataFound />
 			) : (
 				<>
 					<div
@@ -279,7 +283,7 @@ function ReactTable({
 						</table>
 					</div>
 
-					{/* <ReactTablePagination
+					<ReactTablePagination
 						gotoPage={gotoPage}
 						canPreviousPage={canPreviousPage}
 						previousPage={previousPage}
@@ -290,7 +294,7 @@ function ReactTable({
 						pageOptions={pageOptions}
 						pageSize={pageSize}
 						setPageSize={setPageSize}
-					/> */}
+					/>
 				</>
 			)}
 		</>
