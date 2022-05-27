@@ -8350,6 +8350,22 @@ module.exports.AiOutlineLeft = function AiOutlineLeft (props) {
 
 /***/ }),
 
+/***/ "./node_modules/@react-icons/all-files/ai/AiOutlineLoading3Quarters.js":
+/*!*****************************************************************************!*\
+  !*** ./node_modules/@react-icons/all-files/ai/AiOutlineLoading3Quarters.js ***!
+  \*****************************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// THIS FILE IS AUTO GENERATED
+var GenIcon = __webpack_require__(/*! ../lib */ "./node_modules/@react-icons/all-files/lib/esm/index.js").GenIcon
+module.exports.AiOutlineLoading3Quarters = function AiOutlineLoading3Quarters (props) {
+  return GenIcon({"tag":"svg","attr":{"viewBox":"0 0 1024 1024"},"child":[{"tag":"path","attr":{"d":"M512 1024c-69.1 0-136.2-13.5-199.3-40.2C251.7 958 197 921 150 874c-47-47-84-101.7-109.8-162.7C13.5 648.2 0 581.1 0 512c0-19.9 16.1-36 36-36s36 16.1 36 36c0 59.4 11.6 117 34.6 171.3 22.2 52.4 53.9 99.5 94.3 139.9 40.4 40.4 87.5 72.2 139.9 94.3C395 940.4 452.6 952 512 952c59.4 0 117-11.6 171.3-34.6 52.4-22.2 99.5-53.9 139.9-94.3 40.4-40.4 72.2-87.5 94.3-139.9C940.4 629 952 571.4 952 512c0-59.4-11.6-117-34.6-171.3a440.45 440.45 0 0 0-94.3-139.9 437.71 437.71 0 0 0-139.9-94.3C629 83.6 571.4 72 512 72c-19.9 0-36-16.1-36-36s16.1-36 36-36c69.1 0 136.2 13.5 199.3 40.2C772.3 66 827 103 874 150c47 47 83.9 101.8 109.7 162.7 26.7 63.1 40.2 130.2 40.2 199.3s-13.5 136.2-40.2 199.3C958 772.3 921 827 874 874c-47 47-101.8 83.9-162.7 109.7-63.1 26.8-130.2 40.3-199.3 40.3z"}}]})(props);
+};
+
+
+/***/ }),
+
 /***/ "./node_modules/@react-icons/all-files/ai/AiOutlineRight.js":
 /*!******************************************************************!*\
   !*** ./node_modules/@react-icons/all-files/ai/AiOutlineRight.js ***!
@@ -8377,6 +8393,22 @@ module.exports.AiOutlineRight = function AiOutlineRight (props) {
 var GenIcon = __webpack_require__(/*! ../lib */ "./node_modules/@react-icons/all-files/lib/esm/index.js").GenIcon
 module.exports.HiChevronDown = function HiChevronDown (props) {
   return GenIcon({"tag":"svg","attr":{"viewBox":"0 0 20 20","fill":"currentColor"},"child":[{"tag":"path","attr":{"fillRule":"evenodd","d":"M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z","clipRule":"evenodd"}}]})(props);
+};
+
+
+/***/ }),
+
+/***/ "./node_modules/@react-icons/all-files/hi/HiExclamation.js":
+/*!*****************************************************************!*\
+  !*** ./node_modules/@react-icons/all-files/hi/HiExclamation.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// THIS FILE IS AUTO GENERATED
+var GenIcon = __webpack_require__(/*! ../lib */ "./node_modules/@react-icons/all-files/lib/esm/index.js").GenIcon
+module.exports.HiExclamation = function HiExclamation (props) {
+  return GenIcon({"tag":"svg","attr":{"viewBox":"0 0 20 20","fill":"currentColor"},"child":[{"tag":"path","attr":{"fillRule":"evenodd","d":"M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z","clipRule":"evenodd"}}]})(props);
 };
 
 
@@ -176635,6 +176667,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _SubComponent__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./SubComponent */ "./src/components/log/SubComponent.jsx");
 /* harmony import */ var _Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../Shared/DatePicker/utils */ "./src/components/Shared/DatePicker/utils.js");
 /* harmony import */ var _shared_ReactTable__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../shared/ReactTable */ "./src/components/shared/ReactTable/index.jsx");
+/* harmony import */ var _shared_Modal__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ../shared/Modal */ "./src/components/shared/Modal/index.jsx");
 function _typeof(obj) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) { return typeof obj; } : function (obj) { return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }, _typeof(obj); }
 
 function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); enumerableOnly && (symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; })), keys.push.apply(keys, symbols); } return keys; }
@@ -176668,6 +176701,7 @@ function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len 
 function _iterableToArrayLimit(arr, i) { var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"]; if (_i == null) return; var _arr = []; var _n = true; var _d = false; var _s, _e; try { for (_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
 
 function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+
 
 
 
@@ -177209,8 +177243,12 @@ function Main() {
     }
 
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
-      className: "modal-variant-warning ".concat(queryStatus)
-    }, popupIcon, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", null, popupContent));
+      className: "wml-flex wml-items-center modal-variant-warning ".concat(queryStatus)
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+      className: "wml-pr-3.5 wml-text-4xl"
+    }, popupIcon), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+      className: "wml-text-lg"
+    }, popupContent));
   };
 
   var openPopup = function openPopup() {
@@ -177228,8 +177266,6 @@ function Main() {
       setShowDeletePopup(!showDeletePopup);
     }
   };
-
-  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {}, [allRowsSelected]);
 
   var onDateChange = function onDateChange(_ref2) {
     var endDate = _ref2.endDate,
@@ -177271,27 +177307,22 @@ function Main() {
 
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, showDeletePopup && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-delete-popup popup-overlay"
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["ModalPopup"], {
-    afterClose: function noRefCheck() {},
-    footerAlign: "right",
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Modal__WEBPACK_IMPORTED_MODULE_11__["default"], {
+    disabledOkButton: selectedRows.length > 0 ? false : true,
+    title: "Are You Sure want to delete?",
+    description: "Hello",
+    open: showDeletePopup,
+    setOpen: setOpen,
+    onOkClick: handleDeleteClick,
+    okBtnText: "Delete",
+    modalType: "confirm",
+    isLoading: deleteLoading,
+    loadingDescription: "Please wait white your setting are being saved...",
     onCancel: function onCancel() {
-      return openPopup();
-    },
-    onCloseable: function onCloseable() {
-      return openPopup();
-    },
-    onConfirm: function onConfirm() {
-      return handleDeleteClick();
-    },
-    primaryTextBtn: "Yes",
-    secondaryTextBtn: "Cancel",
-    variant: "simple",
-    isFooter: showPopupFooter //warningText={warningText}
-    ,
-    headingText: "Delete Entries" //isLoading={deleteLoading}
-    ,
-    bodyComponent: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(PopupBodyComponent, null)
-  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+      console.log('cancel ');
+      setShowDeletePopup(false);
+    }
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(PopupBodyComponent, null))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-control-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_Shared_DatePicker__WEBPACK_IMPORTED_MODULE_4__["default"], {
     presets: presets,
@@ -177300,62 +177331,7 @@ function Main() {
     preset: preset
   })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "fv-datePicker-wrapper"
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Popover"], {
-    onVisibilityChange: function onVisibilityChange() {
-      return handleClick();
-    },
-    isOpen: isOpen,
-    trigger: ["click"],
-    text: dfContent,
-    content: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["DatePicker"], {
-      onChange: function onChange(range, label) {
-        return setDates(range, label, true);
-      },
-      customRange: [{
-        label: "This Quarter",
-        startDate: thisQuarter.StartDate,
-        endDate: thisQuarter.EndDate
-      }, {
-        label: "Last Quarter",
-        startDate: lastQuarter.StartDate,
-        endDate: lastQuarter.EndDate
-      }, {
-        label: "This Year",
-        startDate: thisYear.StartDate,
-        endDate: thisYear.EndDate
-      }, {
-        label: "Last Year",
-        startDate: lastYear.StartDate,
-        endDate: lastYear.EndDate
-      }, {
-        label: "Last 30 Days",
-        startDate: new Date(new Date().setDate(new Date().getDate() - 30)),
-        endDate: new Date()
-      }],
-      variant: "tab",
-      startDate: new Date(startDate),
-      endDate: new Date(endDate),
-      activeTabIndex: activeTab
-    }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
-      className: "buttons-wrap",
-      style: _defineProperty({
-        display: "flex",
-        justifyContent: "center",
-        padding: "5px 0px"
-      }, "justifyContent", "space-around")
-    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
-      onClick: function onClick() {
-        return handleApplyClick();
-      },
-      size: "medium",
-      variant: "primary"
-    }, "Apply"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
-      onClick: function onClick() {
-        return handleClick();
-      },
-      size: "medium"
-    }, "Cancel")))
-  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-action-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
     onClick: function onClick() {
@@ -177403,6 +177379,173 @@ function Main() {
 /*!***************************************!*\
   !*** ./src/components/log/index.scss ***!
   \***************************************/
+/*! no static exports found */
+/***/ (function(module, exports, __webpack_require__) {
+
+// extracted by mini-css-extract-plugin
+
+/***/ }),
+
+/***/ "./src/components/shared/Buttons/icon-button.jsx":
+/*!*******************************************************!*\
+  !*** ./src/components/shared/Buttons/icon-button.jsx ***!
+  \*******************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _react_icons_all_files_ai_AiOutlineLoading3Quarters__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @react-icons/all-files/ai/AiOutlineLoading3Quarters */ "./node_modules/@react-icons/all-files/ai/AiOutlineLoading3Quarters.js");
+/* harmony import */ var _react_icons_all_files_ai_AiOutlineLoading3Quarters__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_react_icons_all_files_ai_AiOutlineLoading3Quarters__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _style_scss__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./style.scss */ "./src/components/shared/Buttons/style.scss");
+/* harmony import */ var _style_scss__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_style_scss__WEBPACK_IMPORTED_MODULE_2__);
+var _excluded = ["onClick", "className", "iconClassName", "loading", "type", "icon"];
+
+function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+
+function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
+
+function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; var sourceKeys = Object.keys(source); var key, i; for (i = 0; i < sourceKeys.length; i++) { key = sourceKeys[i]; if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } return target; }
+
+/* eslint-disable react/button-has-type */
+
+/* eslint-disable react/jsx-props-no-spreading */
+
+/* eslint-disable react/prop-types */
+
+
+
+
+function IconButton(_ref) {
+  var onClick = _ref.onClick,
+      _ref$className = _ref.className,
+      className = _ref$className === void 0 ? '' : _ref$className,
+      _ref$iconClassName = _ref.iconClassName,
+      iconClassName = _ref$iconClassName === void 0 ? '' : _ref$iconClassName,
+      loading = _ref.loading,
+      _ref$type = _ref.type,
+      type = _ref$type === void 0 ? 'button' : _ref$type,
+      Icon = _ref.icon,
+      rest = _objectWithoutProperties(_ref, _excluded);
+
+  if (Icon) {
+    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("button", _extends({
+      className: "wml-bg-transparent wml-border-0 wml-bg-white wml-cursor-pointer ".concat(className),
+      onClick: onClick,
+      type: type
+    }, rest), loading ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Loader, {
+      iconClassName: iconClassName
+    }) : /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Icon, {
+      className: "wml-h-5 wml-w-5 ".concat(iconClassName)
+    }));
+  }
+
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Loader, {
+    iconClassName: iconClassName
+  });
+}
+
+var Loader = function Loader(_ref2) {
+  var iconClassName = _ref2.iconClassName;
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_react_icons_all_files_ai_AiOutlineLoading3Quarters__WEBPACK_IMPORTED_MODULE_1__["AiOutlineLoading3Quarters"], {
+    className: "wml-animate-spin wml-h-5 wml-w-5 ".concat(iconClassName)
+  });
+};
+
+/* harmony default export */ __webpack_exports__["default"] = (IconButton);
+
+/***/ }),
+
+/***/ "./src/components/shared/Buttons/index.jsx":
+/*!*************************************************!*\
+  !*** ./src/components/shared/Buttons/index.jsx ***!
+  \*************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _Loader_icon__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../Loader/icon */ "./src/components/shared/Loader/icon.jsx");
+/* harmony import */ var _style_scss__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./style.scss */ "./src/components/shared/Buttons/style.scss");
+/* harmony import */ var _style_scss__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_style_scss__WEBPACK_IMPORTED_MODULE_2__);
+var _excluded = ["children", "loading", "onClick", "variant", "icon", "className", "iconClassName"];
+
+function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+
+function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
+
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+
+function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o === "string") return _arrayLikeToArray(o, minLen); var n = Object.prototype.toString.call(o).slice(8, -1); if (n === "Object" && o.constructor) n = o.constructor.name; if (n === "Map" || n === "Set") return Array.from(o); if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen); }
+
+function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) { arr2[i] = arr[i]; } return arr2; }
+
+function _iterableToArrayLimit(arr, i) { var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"]; if (_i == null) return; var _arr = []; var _n = true; var _d = false; var _s, _e; try { for (_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
+
+function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+
+function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
+
+function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; var sourceKeys = Object.keys(source); var key, i; for (i = 0; i < sourceKeys.length; i++) { key = sourceKeys[i]; if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } return target; }
+
+/* eslint-disable react/prop-types */
+
+/* eslint-disable react/jsx-props-no-spreading */
+
+
+
+
+function Button(_ref) {
+  var children = _ref.children,
+      _ref$loading = _ref.loading,
+      loading = _ref$loading === void 0 ? false : _ref$loading,
+      onClick = _ref.onClick,
+      _ref$variant = _ref.variant,
+      variant = _ref$variant === void 0 ? 'primary' : _ref$variant,
+      Icon = _ref.icon,
+      _ref$className = _ref.className,
+      cn = _ref$className === void 0 ? '' : _ref$className,
+      _ref$iconClassName = _ref.iconClassName,
+      iconClassName = _ref$iconClassName === void 0 ? 'wml-w-6 wml-h-6 wml-mr-1' : _ref$iconClassName,
+      rest = _objectWithoutProperties(_ref, _excluded);
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(''),
+      _useState2 = _slicedToArray(_useState, 2),
+      className = _useState2[0],
+      setClassName = _useState2[1];
+
+  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
+    if (variant === 'danger') {
+      setClassName('wml-btn-danger');
+    } else if (variant === 'primary') {
+      setClassName('wml-btn-primary wml-bg-indigo-600 ');
+    } else if (variant === 'secondary') {
+      setClassName('wml-cursor-pointer wml-inline-flex wml-justify-center wml-w-full wml-px-4 wml-py-2 wml-mt-3 wml-text-base wml-font-medium wml-text-gray-700 wml-bg-white wml-border wml-border-gray-300 wml-rounded-md wml-shadow-sm hover:wml-text-gray-500 focus:wml-outline-none focus:wml-ring-2 focus:wml-ring-offset-2 focus:wml-ring-indigo-500 sm:wml-mt-0 sm:wml-w-auto sm:wml-text-sm');
+    }
+  }, [variant]);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("button", _extends({
+    type: "button",
+    className: "".concat(cn, " ").concat(className),
+    onClick: onClick
+  }, rest), loading ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_Loader_icon__WEBPACK_IMPORTED_MODULE_1__["default"], {
+    className: "wml-mr-2"
+  }) : Icon && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(Icon, {
+    className: iconClassName
+  }), children);
+}
+
+/* harmony default export */ __webpack_exports__["default"] = (Button);
+
+/***/ }),
+
+/***/ "./src/components/shared/Buttons/style.scss":
+/*!**************************************************!*\
+  !*** ./src/components/shared/Buttons/style.scss ***!
+  \**************************************************/
 /*! no static exports found */
 /***/ (function(module, exports, __webpack_require__) {
 
@@ -177511,6 +177654,31 @@ function DropDown(_ref) {
 
 /***/ }),
 
+/***/ "./src/components/shared/Loader/icon.jsx":
+/*!***********************************************!*\
+  !*** ./src/components/shared/Loader/icon.jsx ***!
+  \***********************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _react_icons_all_files_ai_AiOutlineLoading3Quarters__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @react-icons/all-files/ai/AiOutlineLoading3Quarters */ "./node_modules/@react-icons/all-files/ai/AiOutlineLoading3Quarters.js");
+/* harmony import */ var _react_icons_all_files_ai_AiOutlineLoading3Quarters__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_react_icons_all_files_ai_AiOutlineLoading3Quarters__WEBPACK_IMPORTED_MODULE_0__);
+/* eslint-disable react/prop-types */
+
+
+var LoaderIcon = function LoaderIcon(_ref) {
+  var className = _ref.className;
+  return /*#__PURE__*/React.createElement(_react_icons_all_files_ai_AiOutlineLoading3Quarters__WEBPACK_IMPORTED_MODULE_0__["AiOutlineLoading3Quarters"], {
+    className: "wml-animate-spin wml-h-5 wml-w-5 ".concat(className)
+  });
+};
+
+/* harmony default export */ __webpack_exports__["default"] = (LoaderIcon);
+
+/***/ }),
+
 /***/ "./src/components/shared/Loader/table.jsx":
 /*!************************************************!*\
   !*** ./src/components/shared/Loader/table.jsx ***!
@@ -177557,6 +177725,173 @@ function LoadingTable(_ref) {
 }
 
 /* harmony default export */ __webpack_exports__["default"] = (LoadingTable);
+
+/***/ }),
+
+/***/ "./src/components/shared/Modal/index.jsx":
+/*!***********************************************!*\
+  !*** ./src/components/shared/Modal/index.jsx ***!
+  \***********************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "default", function() { return Modal; });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _headlessui_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @headlessui/react */ "./node_modules/@headlessui/react/dist/headlessui.esm.js");
+/* harmony import */ var _react_icons_all_files_hi_HiExclamation__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @react-icons/all-files/hi/HiExclamation */ "./node_modules/@react-icons/all-files/hi/HiExclamation.js");
+/* harmony import */ var _react_icons_all_files_hi_HiExclamation__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_react_icons_all_files_hi_HiExclamation__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _react_icons_all_files_hi_HiX__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @react-icons/all-files/hi/HiX */ "./node_modules/@react-icons/all-files/hi/HiX.js");
+/* harmony import */ var _react_icons_all_files_hi_HiX__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_react_icons_all_files_hi_HiX__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var _Buttons__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../Buttons */ "./src/components/shared/Buttons/index.jsx");
+/* harmony import */ var _Buttons_icon_button__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../Buttons/icon-button */ "./src/components/shared/Buttons/icon-button.jsx");
+function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
+
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+
+function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o === "string") return _arrayLikeToArray(o, minLen); var n = Object.prototype.toString.call(o).slice(8, -1); if (n === "Object" && o.constructor) n = o.constructor.name; if (n === "Map" || n === "Set") return Array.from(o); if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen); }
+
+function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) { arr2[i] = arr[i]; } return arr2; }
+
+function _iterableToArrayLimit(arr, i) { var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"]; if (_i == null) return; var _arr = []; var _n = true; var _d = false; var _s, _e; try { for (_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
+
+function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+
+/* eslint-disable no-unused-expressions */
+
+/* eslint-disable jsx-a11y/control-has-associated-label */
+
+/* eslint-disable react/prop-types */
+
+
+
+
+
+
+function Modal(_ref) {
+  var _ref$className = _ref.className,
+      className = _ref$className === void 0 ? 'sm:wml-w-full' : _ref$className,
+      children = _ref.children,
+      title = _ref.title,
+      description = _ref.description,
+      onOkClick = _ref.onOkClick,
+      modalType = _ref.modalType,
+      _ref$okBtnText = _ref.okBtnText,
+      okBtnText = _ref$okBtnText === void 0 ? 'OK' : _ref$okBtnText,
+      _ref$cancelBtnText = _ref.cancelBtnText,
+      cancelBtnText = _ref$cancelBtnText === void 0 ? 'Cancel' : _ref$cancelBtnText,
+      _ref$disabledOkButton = _ref.disabledOkButton,
+      disabledOkButton = _ref$disabledOkButton === void 0 ? false : _ref$disabledOkButton,
+      _ref$isFooter = _ref.isFooter,
+      isFooter = _ref$isFooter === void 0 ? true : _ref$isFooter,
+      _ref$isLoading = _ref.isLoading,
+      isLoading = _ref$isLoading === void 0 ? false : _ref$isLoading,
+      _ref$loadingDescripti = _ref.loadingDescription,
+      loadingDescription = _ref$loadingDescripti === void 0 ? 'please wait...' : _ref$loadingDescripti,
+      open = _ref.open,
+      setOpen = _ref.setOpen,
+      footerClassName = _ref.footerClassName,
+      onCancel = _ref.onCancel,
+      error = _ref.error;
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])('primary'),
+      _useState2 = _slicedToArray(_useState, 2),
+      btnVariant = _useState2[0],
+      setBtnVariant = _useState2[1];
+
+  console.log('open ', open);
+  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
+    if (modalType === 'danger') {
+      setBtnVariant('danger');
+    }
+  }, [modalType]);
+  console.log('children ', children);
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_headlessui_react__WEBPACK_IMPORTED_MODULE_1__["Transition"].Root, {
+    show: open,
+    as: react__WEBPACK_IMPORTED_MODULE_0__["Fragment"]
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_headlessui_react__WEBPACK_IMPORTED_MODULE_1__["Dialog"], {
+    as: "div",
+    "static": true,
+    className: "wml-fixed wml-inset-0 wml-z-10 wml-overflow-y-auto",
+    open: open,
+    onClose: function onClose(isOpen) {
+      if (!isLoading) {
+        setOpen(isOpen);
+      }
+    },
+    style: {
+      zIndex: '99999'
+    }
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-flex wml-items-end wml-justify-center wml-min-h-screen wml-px-4 wml-pt-4 wml-pb-20 wml-text-center sm:wml-block sm:wml-p-0"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_headlessui_react__WEBPACK_IMPORTED_MODULE_1__["Transition"].Child, {
+    as: react__WEBPACK_IMPORTED_MODULE_0__["Fragment"],
+    enter: "wml-ease-out wml-duration-300",
+    enterFrom: "wml-opacity-0",
+    enterTo: "wml-opacity-100",
+    leave: "wml-ease-in wml-duration-200",
+    leaveFrom: "wml-opacity-100",
+    leaveTo: "wml-opacity-0"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_headlessui_react__WEBPACK_IMPORTED_MODULE_1__["Dialog"].Overlay, {
+    className: "wml-fixed wml-inset-0 wml-transition-opacity wml-bg-gray-500 wml-bg-opacity-75"
+  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+    className: "wml-hidden sm:wml-inline-block sm:wml-align-middle sm:wml-h-screen",
+    "aria-hidden": "true"
+  }, "\u200B"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_headlessui_react__WEBPACK_IMPORTED_MODULE_1__["Transition"].Child, {
+    as: react__WEBPACK_IMPORTED_MODULE_0__["Fragment"],
+    enter: "wml-ease-out wml-duration-300",
+    enterFrom: "wml-opacity-0 wml-translate-y-4 sm:wml-translate-y-0 sm:wml-scale-95",
+    enterTo: "wml-opacity-100 wml-translate-y-0 sm:wml-scale-100",
+    leave: "wml-ease-in wml-duration-200",
+    leaveFrom: "wml-opacity-100 wml-translate-y-0 sm:wml-scale-100",
+    leaveTo: "wml-opacity-0 wml-translate-y-4 sm:wml-translate-y-0 sm:wml-scale-95"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-inline-block wml-px-4 wml-pt-5 wml-pb-4  wml-text-left wml-align-bottom wml-transition-all wml-transform wml-bg-white wml-rounded-sm wml-shadow-xl sm:wml-my-8 sm:wml-align-middle sm:wml-max-w-lg sm:wml-p-6 ".concat(className)
+  }, !isLoading && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-flex wml-font-bold wml-justify-between wml-text-lg wml-font-bold wml-mb-4 wml-border-b-2"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: ""
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("h3", null, title, " ")), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: ""
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("button", {
+    type: "button",
+    className: "wml-cursor-pointer wml-border-none wml-text-gray-400 wml-bg-white wml-rounded-md hover:wml-text-gray-500",
+    onClick: function onClick() {
+      setOpen(false);
+      onCancel && onCancel();
+    }
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+    className: "wml-sr-only"
+  }, "Close"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_react_icons_all_files_hi_HiX__WEBPACK_IMPORTED_MODULE_3__["HiX"], {
+    className: "wml-w-6 wml-h-6",
+    "aria-hidden": "true"
+  })))), isLoading ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-text-center"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_Buttons_icon_button__WEBPACK_IMPORTED_MODULE_5__["default"], {
+    iconClassName: "wml-h-16 wml-w-16",
+    loading: true,
+    disabled: true
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("p", {
+    className: "wml-m-0 wml-p-0"
+  }, loadingDescription), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("button", {
+    className: "wml-block wml-border-0 wml-h-0 wml-w-0",
+    type: "button"
+  })) : children, isFooter && !isLoading && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
+    className: "wml-mt-5 sm:wml-mt-4 sm:wml-flex sm:wml-flex-row-reverse wml-gap-2 ".concat(footerClassName)
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_Buttons__WEBPACK_IMPORTED_MODULE_4__["default"], {
+    disabled: disabledOkButton,
+    variant: btnVariant,
+    onClick: onOkClick
+  }, okBtnText), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_Buttons__WEBPACK_IMPORTED_MODULE_4__["default"], {
+    variant: "secondary",
+    onClick: function onClick() {
+      setOpen(false);
+      onCancel && onCancel();
+    }
+  }, cancelBtnText)))))));
+}
 
 /***/ }),
 

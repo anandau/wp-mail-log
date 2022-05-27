@@ -23,6 +23,7 @@ import "./index.scss";
 import SubComponent from "./SubComponent";
 import { getPresets } from '../Shared/DatePicker/utils';
 import ReactTable from "../shared/ReactTable";
+import Modal from "../shared/Modal";
 
 function Main() {
   let now = new Date();
@@ -421,9 +422,11 @@ function Main() {
       // code block
     }
     return (
-      <div className={`modal-variant-warning ${queryStatus}`}>
-        {popupIcon}
-        <span>{popupContent}</span>
+      <div className={`wml-flex wml-items-center modal-variant-warning ${queryStatus}`}>
+        <span className="wml-pr-3.5 wml-text-4xl">
+          {popupIcon}
+        </span>
+        <span className="wml-text-lg">{popupContent}</span>
       </div>
     );
   };
@@ -444,8 +447,6 @@ function Main() {
       setShowDeletePopup(!showDeletePopup);
     }
   };
-
-  useEffect(() => { }, [allRowsSelected]);
 
   const onDateChange = ({ endDate, startDate, preset, closePopup, index }) => {
     setDate({
@@ -485,7 +486,7 @@ function Main() {
       {/* Contorller Start */}
       {showDeletePopup && (
         <div className="wml-delete-popup popup-overlay">
-          <ModalPopup
+          {/* <ModalPopup
             afterClose={function noRefCheck() { }}
             footerAlign="right"
             onCancel={() => openPopup()}
@@ -499,7 +500,22 @@ function Main() {
             headingText="Delete Entries"
             //isLoading={deleteLoading}
             bodyComponent={<PopupBodyComponent />}
-          />
+          /> */}
+          <Modal
+            disabledOkButton={selectedRows.length > 0 ? false : true}
+            title="Are You Sure want to delete?"
+            description={"Hello"}
+            open={showDeletePopup}
+            setOpen={setOpen}
+            onOkClick={handleDeleteClick}
+            okBtnText="Delete"
+            modalType="confirm"
+            isLoading={deleteLoading}
+            loadingDescription="Please wait white your setting are being saved..."
+            onCancel={() => {console.log('cancel '); setShowDeletePopup(false)}}
+          >
+            <PopupBodyComponent />
+          </Modal>
         </div>
       )}
       
@@ -513,73 +529,6 @@ function Main() {
           />
         </div>
         <div className="fv-datePicker-wrapper">
-          <Popover
-            onVisibilityChange={() => handleClick()}
-            isOpen={isOpen}
-            trigger={["click"]}
-            text={dfContent}
-            content={
-              <>
-                <DatePicker
-                  onChange={(range, label) => setDates(range, label, true)}
-                  customRange={[
-                    {
-                      label: "This Quarter",
-                      startDate: thisQuarter.StartDate,
-                      endDate: thisQuarter.EndDate,
-                    },
-                    {
-                      label: "Last Quarter",
-                      startDate: lastQuarter.StartDate,
-                      endDate: lastQuarter.EndDate,
-                    },
-                    {
-                      label: "This Year",
-                      startDate: thisYear.StartDate,
-                      endDate: thisYear.EndDate,
-                    },
-                    {
-                      label: "Last Year",
-                      startDate: lastYear.StartDate,
-                      endDate: lastYear.EndDate,
-                    },
-
-                    {
-                      label: "Last 30 Days",
-                      startDate: new Date(
-                        new Date().setDate(new Date().getDate() - 30)
-                      ),
-                      endDate: new Date(),
-                    },
-                  ]}
-                  variant="tab"
-                  startDate={new Date(startDate)}
-                  endDate={new Date(endDate)}
-                  activeTabIndex={activeTab}
-                />
-                <div
-                  className="buttons-wrap"
-                  style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    padding: "5px 0px",
-                    justifyContent: "space-around",
-                  }}
-                >
-                  <Button
-                    onClick={() => handleApplyClick()}
-                    size="medium"
-                    variant="primary"
-                  >
-                    Apply
-                  </Button>
-                  <Button onClick={() => handleClick()} size="medium">
-                    Cancel
-                  </Button>
-                </div>
-              </>
-            }
-          />
           <div className="wml-action-wrapper">
             <Button
               onClick={() => openPopup()}
@@ -623,41 +572,6 @@ function Main() {
               resetError={false}
               quickActions={[]}
             />
-            {/* <ReactTable
-              goToPage={({ gotoPage }) => {
-                if (pageIndex === 0) {
-                  gotoPage(0);
-                }
-              }}
-              manualPageIndex={pageIndex}
-              subComponentPosition="center"
-              columns={columns}
-              data={data}
-              isLoading={isLoading}
-              isManualPagination={true}
-              controlledPageCount={pages}
-              loadingRows={pageSize}
-              fetchData={({ pageIndex, pageSize }) => {
-                setPageIndex(pageIndex);
-                setPageSize(pageSize);
-                // getData(pageIndex, pageSize);
-              }}
-              controlledSubComponent={(row) => (
-                <SubComponent
-                  rowDetails={row}
-                  columns={columns}
-                  showRawHtml={showRawHtml}
-                  getChecked={getChecked}
-                />
-              )}
-              subComponentDependencies={[showRawHtml]}
-              // controlledSubComponent={renderRowSubComponent}
-              initialPageIndex={0}
-              getCurrentRowDetails={(row) => { }}
-              onRowSelected={({ selectedRowIds, selectedRows } = row) => {
-                setSelectedRows(selectedRows);
-              }}
-            /> */}
           </div>
         }
       </div>
