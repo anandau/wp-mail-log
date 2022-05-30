@@ -28,14 +28,13 @@ export default function Modal({
 	error,
 }) {
 	const [btnVariant, setBtnVariant] = useState('primary');
-	console.log('open ', open);
+	
 	useEffect(() => {
 		if (modalType === 'danger') {
 			setBtnVariant('danger');
 		}
 	}, [modalType]);
 
-	console.log('children ', children);
 	return (
 		<Transition.Root show={open} as={Fragment}>
 			<Dialog

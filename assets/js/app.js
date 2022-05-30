@@ -176668,6 +176668,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../Shared/DatePicker/utils */ "./src/components/Shared/DatePicker/utils.js");
 /* harmony import */ var _shared_ReactTable__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../shared/ReactTable */ "./src/components/shared/ReactTable/index.jsx");
 /* harmony import */ var _shared_Modal__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ../shared/Modal */ "./src/components/shared/Modal/index.jsx");
+/* harmony import */ var _shared_Buttons__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ../shared/Buttons */ "./src/components/shared/Buttons/index.jsx");
+/* harmony import */ var _shared_Toggle__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ../shared/Toggle */ "./src/components/shared/Toggle/index.jsx");
 function _typeof(obj) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) { return typeof obj; } : function (obj) { return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }, _typeof(obj); }
 
 function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); enumerableOnly && (symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; })), keys.push.apply(keys, symbols); } return keys; }
@@ -176701,6 +176703,8 @@ function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len 
 function _iterableToArrayLimit(arr, i) { var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"]; if (_i == null) return; var _arr = []; var _n = true; var _d = false; var _s, _e; try { for (_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
 
 function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+
+
 
 
 
@@ -176948,7 +176952,6 @@ function Main() {
               pageIndex = _args.length > 0 && _args[0] !== undefined ? _args[0] : 0;
               pageSize = _args.length > 1 && _args[1] !== undefined ? _args[1] : 5;
               setIsLoading(true);
-              console.log('get data ', pageIndex, pageSize);
               dates = getDate();
               params = {
                 pageSize: pageSize,
@@ -176956,10 +176959,10 @@ function Main() {
                 startDate: (_date$start = date.start) === null || _date$start === void 0 ? void 0 : _date$start.format("YYYY-MM-DD"),
                 endDate: (_date$end = date.end) === null || _date$end === void 0 ? void 0 : _date$end.format("YYYY-MM-DD")
               };
-              _context.next = 8;
+              _context.next = 7;
               return Object(_fetch__WEBPACK_IMPORTED_MODULE_2__["fetchLogs"])(params);
 
-            case 8:
+            case 7:
               entries = _context.sent;
               cols = entries.columns, data = entries.data, totalRows = entries.totalRows;
               setIsLoading(false);
@@ -176984,7 +176987,7 @@ function Main() {
               setPage(Math.ceil(totalRows / pageSize)); // setPageSize(pageSize);
               // setPageIndex(pageIndex);
 
-            case 16:
+            case 15:
             case "end":
               return _context.stop();
           }
@@ -177319,7 +177322,6 @@ function Main() {
     isLoading: deleteLoading,
     loadingDescription: "Please wait white your setting are being saved...",
     onCancel: function onCancel() {
-      console.log('cancel ');
       setShowDeletePopup(false);
     }
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(PopupBodyComponent, null))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
@@ -177333,28 +177335,31 @@ function Main() {
     className: "fv-datePicker-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-action-wrapper"
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Buttons__WEBPACK_IMPORTED_MODULE_12__["default"], {
     onClick: function onClick() {
       return openPopup();
     } //onClick={() => handleDeleteClick()}
     ,
     size: "medium",
-    variant: ""
+    variant: "",
+    className: "wml-border wml-border-gray-300"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_ai__WEBPACK_IMPORTED_MODULE_6__["AiFillDelete"], null)))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
-    className: "wml-toggle-wrapper"
+    className: "wml-toggle-wrapper wml-flex wml-flex-row wml-items-center"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
-    className: "wml-raw-html-toggle"
-  }, "Show Raw HTML"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Toggle"], {
+    className: "wml-raw-html-toggle wml-pr-2"
+  }, "Show Raw HTML"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Toggle__WEBPACK_IMPORTED_MODULE_13__["default"], {
     onChange: function onChange(checked) {
       return setShowRawHtml(!showRawHtml);
     },
-    defaultChecked: false
-  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(wpvibes_components__WEBPACK_IMPORTED_MODULE_3__["Button"], {
+    defaultEnabled: false,
+    className: "wml-m-0"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Buttons__WEBPACK_IMPORTED_MODULE_12__["default"], {
     onClick: function onClick() {
       return handleRefresh();
     },
     size: "medium",
-    variant: "text"
+    variant: "text",
+    className: " wml-px-4 wml-py-2 "
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react_icons_fi__WEBPACK_IMPORTED_MODULE_5__["FiRefreshCcw"], null)))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-result-section"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
@@ -177801,13 +177806,11 @@ function Modal(_ref) {
       btnVariant = _useState2[0],
       setBtnVariant = _useState2[1];
 
-  console.log('open ', open);
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
     if (modalType === 'danger') {
       setBtnVariant('danger');
     }
   }, [modalType]);
-  console.log('children ', children);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_headlessui_react__WEBPACK_IMPORTED_MODULE_1__["Transition"].Root, {
     show: open,
     as: react__WEBPACK_IMPORTED_MODULE_0__["Fragment"]
@@ -178729,6 +178732,106 @@ function SidePanel(_ref) {
 }
 
 /* harmony default export */ __webpack_exports__["default"] = (SidePanel);
+
+/***/ }),
+
+/***/ "./src/components/shared/Toggle/index.jsx":
+/*!************************************************!*\
+  !*** ./src/components/shared/Toggle/index.jsx ***!
+  \************************************************/
+/*! exports provided: default */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "default", function() { return Toggle; });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _headlessui_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @headlessui/react */ "./node_modules/@headlessui/react/dist/headlessui.esm.js");
+function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
+
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+
+function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o === "string") return _arrayLikeToArray(o, minLen); var n = Object.prototype.toString.call(o).slice(8, -1); if (n === "Object" && o.constructor) n = o.constructor.name; if (n === "Map" || n === "Set") return Array.from(o); if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen); }
+
+function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) { arr2[i] = arr[i]; } return arr2; }
+
+function _iterableToArrayLimit(arr, i) { var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"]; if (_i == null) return; var _arr = []; var _n = true; var _d = false; var _s, _e; try { for (_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
+
+function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+
+/* eslint-disable no-unused-expressions */
+
+/* eslint-disable react/prop-types */
+
+
+
+function classNames() {
+  for (var _len = arguments.length, classes = new Array(_len), _key = 0; _key < _len; _key++) {
+    classes[_key] = arguments[_key];
+  }
+
+  return classes.filter(Boolean).join(' ');
+}
+
+function Toggle(_ref) {
+  var setting = _ref.setting,
+      onToggleChange = _ref.onChange,
+      _ref$defaultEnabled = _ref.defaultEnabled,
+      defaultEnabled = _ref$defaultEnabled === void 0 ? false : _ref$defaultEnabled,
+      _ref$disabled = _ref.disabled,
+      disabled = _ref$disabled === void 0 ? false : _ref$disabled;
+
+  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(defaultEnabled),
+      _useState2 = _slicedToArray(_useState, 2),
+      enabled = _useState2[0],
+      setEnabled = _useState2[1];
+
+  var onChange = function onChange(isEnabled) {
+    setEnabled(isEnabled);
+    onToggleChange && onToggleChange({
+      setting: setting,
+      value: isEnabled
+    });
+  };
+
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_headlessui_react__WEBPACK_IMPORTED_MODULE_1__["Switch"].Group, {
+    as: "div",
+    className: "wml-flex wml-items-center"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_headlessui_react__WEBPACK_IMPORTED_MODULE_1__["Switch"], {
+    disabled: disabled,
+    checked: enabled,
+    onChange: onChange,
+    className: "wml-p-0 wml-m-0 ".concat(classNames(enabled ? 'wml-bg-indigo-600' : 'wml-bg-gray-200', 'wml-relative wml-inline-flex fwml-lex-shrink-0 wml-h-6 wml-w-11 wml-border-2 wml-border-transparent wml-rounded-full wml-cursor-pointer wml-transition-colors wml-ease-in-out wml-duration-200 focus:wml-outline-none focus:wml-ring-2 focus:wml-ring-offset-2 focus:wml-ring-indigo-500'))
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+    className: "wml-sr-only"
+  }, "Use setting"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+    "aria-hidden": "true",
+    className: classNames(enabled ? 'wml-translate-x-5' : 'wml-translate-x-0', 'wml-pointer-events-none wml-inline-block wml-h-5 wml-w-5 wml-rounded-full wml-bg-white wml-shadow wml-transform wml-ring-0 wml-transition wml-ease-in-out wml-duration-200')
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+    className: classNames(enabled ? 'wml-opacity-0 wml-ease-out wml-duration-100' : 'wml-opacity-100 wml-ease-in duration-200', 'wml-absolute wml-inset-0 wml-h-full wml-w-full wml-flex wml-items-center wml-justify-center wml-transition-opacity'),
+    "aria-hidden": "true"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("svg", {
+    className: "wml-w-3 wml-h-3 wml-text-gray-400",
+    fill: "none",
+    viewBox: "0 0 12 12"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("path", {
+    d: "M4 8l2-2m0 0l2-2M6 6L4 4m2 2l2 2",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round"
+  }))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+    className: classNames(enabled ? 'wml-opacity-100 wml-ease-in wml-duration-200' : 'wml-opacity-0 wml-ease-out wml-duration-100', 'wml-absolute wml-inset-0 wml-h-full wml-w-full wml-flex wml-items-center wml-justify-center wml-transition-opacity'),
+    "aria-hidden": "true"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("svg", {
+    className: "wml-w-3 wml-h-3 wml-text-indigo-600",
+    fill: "currentColor",
+    viewBox: "0 0 12 12"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("path", {
+    d: "M3.707 5.293a1 1 0 00-1.414 1.414l1.414-1.414zM5 8l-.707.707a1 1 0 001.414 0L5 8zm4.707-3.293a1 1 0 00-1.414-1.414l1.414 1.414zm-7.414 2l2 2 1.414-1.414-2-2-1.414 1.414zm3.414 2l4-4-1.414-1.414-4 4 1.414 1.414z"
+  }))))));
+}
 
 /***/ }),
 

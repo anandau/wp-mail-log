@@ -4,8 +4,8 @@ import { fetchLogs } from "./fetch";
 import {
   DatePicker,
   Popover,
-  Button,
-  Toggle,
+  // Button,
+  // Toggle,
   ModalPopup,
 } from "wpvibes-components";
 import DatePickerCustom from '../Shared/DatePicker';
@@ -24,6 +24,8 @@ import SubComponent from "./SubComponent";
 import { getPresets } from '../Shared/DatePicker/utils';
 import ReactTable from "../shared/ReactTable";
 import Modal from "../shared/Modal";
+import Button from "../shared/Buttons";
+import Toggle from "../shared/Toggle";
 
 function Main() {
   let now = new Date();
@@ -140,7 +142,6 @@ function Main() {
   //Get Data For React Table
   const getData = async (pageIndex = 0, pageSize = 5) => {
     setIsLoading(true);
-    console.log('get data ', pageIndex, pageSize);
     const dates = getDate();
 
     const params = {
@@ -512,7 +513,7 @@ function Main() {
             modalType="confirm"
             isLoading={deleteLoading}
             loadingDescription="Please wait white your setting are being saved..."
-            onCancel={() => {console.log('cancel '); setShowDeletePopup(false)}}
+            onCancel={() => {setShowDeletePopup(false)}}
           >
             <PopupBodyComponent />
           </Modal>
@@ -535,22 +536,25 @@ function Main() {
               //onClick={() => handleDeleteClick()}
               size="medium"
               variant=""
+              className="wml-border wml-border-gray-300"
             >
               <AiFillDelete />
             </Button>
           </div>
         </div>
 
-        <div className="wml-toggle-wrapper">
-          <span className="wml-raw-html-toggle">Show Raw HTML</span>
+        <div className="wml-toggle-wrapper wml-flex wml-flex-row wml-items-center">
+          <span className="wml-raw-html-toggle wml-pr-2">Show Raw HTML</span>
           <Toggle
             onChange={(checked) => setShowRawHtml(!showRawHtml)}
-            defaultChecked={false}
+            defaultEnabled={false}
+            className="wml-m-0"
           />
           <Button
             onClick={() => handleRefresh()}
             size="medium"
             variant="text"
+            className=" wml-px-4 wml-py-2 "
           >
             <FiRefreshCcw />
           </Button>
