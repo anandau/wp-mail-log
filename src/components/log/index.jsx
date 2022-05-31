@@ -20,21 +20,21 @@ import {
   AiOutlineLoading,
 } from "react-icons/ai";
 import "./index.scss";
-import SubComponent from "./SubComponent";
 import { getPresets } from '../Shared/DatePicker/utils';
 import ReactTable from "../shared/ReactTable";
 import Modal from "../shared/Modal";
 import Button from "../shared/Buttons";
 import Toggle from "../shared/Toggle";
+import { getFromLocalStorage, setToLocalStorage } from "../shared/utils";
 
 function Main() {
   let now = new Date();
-  const setIntialDates = (date) => {
-    let dateSting = new Date(date);
-    let conDate = dateSting.toLocaleDateString();
-    conDate = conDate.split("/").reverse().join("-");
-    return conDate;
-  };
+  // const setIntialDates = (date) => {
+  //   let dateSting = new Date(date);
+  //   let conDate = dateSting.toLocaleDateString();
+  //   conDate = conDate.split("/").reverse().join("-");
+  //   return conDate;
+  // };
   // const initalStartDate = setIntialDates(
   //   new Date(now.setDate(now.getDate() - 30))
   // );
@@ -60,7 +60,6 @@ function Main() {
   const [pageSize, setPageSize] = useState(5);
   const [pageIndex, setPageIndex] = useState(0);
   const [dfContent, setDfContent] = useState("Date Filter");
-  const [dateLabel, setDateLabel] = useState("Last 30 Days");
   const [activeTab, setActiveTab] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [rowDetails, setRowDetails] = useState([]);
@@ -76,9 +75,14 @@ function Main() {
   const [currentPageDataLength, setCurrentPageDataLength] = useState(0);
   const [showPopupFooter, setShowPopupFooter] = useState(true);
   const [queryStatus, setQueryStatus] = useState("");
+  const [localData, setLocalDate] = useState(getFromLocalStorage("wmlDateFilter"));
+  const [dateLabel, setDateLabel] = useState(
+    localData ? localData.queryType : 'Last_30_Days'
+  );
+
   const [date, setDate] = useState(
 		dateLabel !== 'Custom'
-			? getPresets().filter((p) => p.text === dateLabel)[0]
+			? getPresets().filter((p) => p.key === dateLabel)[0]
 			: {
 					start: moment(startDate),
 					end: moment(endDate),
@@ -88,7 +92,7 @@ function Main() {
   const [presets, setPresets] = useState(
 		getPresets().map((p) => {
 			if (
-				p.text === dateLabel &&
+				p.key === dateLabel &&
 				dateLabel !== 'Custom'
 			) {
 				p.active = true;
@@ -100,44 +104,44 @@ function Main() {
 	);
   const [preset, setPreset] = useState(dateLabel);
   
-  //Preset Values
-  function getCurrentPreviousQuarter(value) {
-    const today = new Date();
-    const quarter = Math.floor(today.getMonth() / 3);
-    let fistDate;
-    let lastDate;
+  // //Preset Values
+  // function getCurrentPreviousQuarter(value) {
+  //   const today = new Date();
+  //   const quarter = Math.floor(today.getMonth() / 3);
+  //   let fistDate;
+  //   let lastDate;
 
-    switch (value) {
-      case "previousQuarter":
-        fistDate = new Date(today.getFullYear(), quarter * 3 - 3, 1);
-        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
-        break;
-      case "quarter":
-        fistDate = new Date(today.getFullYear(), quarter * 3, 1);
-        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
-        break;
-      case "previousYear":
-        let ly = today.getFullYear() - 1;
-        fistDate = new Date(ly, 0, 1, 0, 0, 0);
-        lastDate = new Date(ly, 11, 31, 23, 59, 59);
-        break;
-      case "year":
-        let year = today.getFullYear();
-        fistDate = new Date(year, 0, 1, 0, 0, 0);
-        lastDate = new Date(year, 11, 31, 23, 59, 59);
-        break;
-    }
+  //   switch (value) {
+  //     case "previousQuarter":
+  //       fistDate = new Date(today.getFullYear(), quarter * 3 - 3, 1);
+  //       lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
+  //       break;
+  //     case "quarter":
+  //       fistDate = new Date(today.getFullYear(), quarter * 3, 1);
+  //       lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
+  //       break;
+  //     case "previousYear":
+  //       let ly = today.getFullYear() - 1;
+  //       fistDate = new Date(ly, 0, 1, 0, 0, 0);
+  //       lastDate = new Date(ly, 11, 31, 23, 59, 59);
+  //       break;
+  //     case "year":
+  //       let year = today.getFullYear();
+  //       fistDate = new Date(year, 0, 1, 0, 0, 0);
+  //       lastDate = new Date(year, 11, 31, 23, 59, 59);
+  //       break;
+  //   }
 
-    return {
-      StartDate: fistDate,
-      EndDate: lastDate,
-    };
-  }
+  //   return {
+  //     StartDate: fistDate,
+  //     EndDate: lastDate,
+  //   };
+  // }
 
-  const lastQuarter = getCurrentPreviousQuarter("previousQuarter");
-  const thisQuarter = getCurrentPreviousQuarter("quarter");
-  const lastYear = getCurrentPreviousQuarter("previousYear");
-  const thisYear = getCurrentPreviousQuarter("year");
+  // const lastQuarter = getCurrentPreviousQuarter("previousQuarter");
+  // const thisQuarter = getCurrentPreviousQuarter("quarter");
+  // const lastYear = getCurrentPreviousQuarter("previousYear");
+  // const thisYear = getCurrentPreviousQuarter("year");
 
   //Get Data For React Table
   const getData = async (pageIndex = 0, pageSize = 5) => {
@@ -179,6 +183,11 @@ function Main() {
 
     setPage(Math.ceil(totalRows / pageSize));
 
+    setToLocalStorage('wmlDateFilter', {
+			startDate: date.start,
+			endDate: date.end,
+			queryType: preset,
+		});
     // setPageSize(pageSize);
     // setPageIndex(pageIndex);
   };
@@ -202,7 +211,9 @@ function Main() {
 
   //Get Date From Date Picker
   const getDate = () => {
-    const localStorageData = JSON.parse(localStorage.getItem("dateFilter"));
+    // const localStorageData = JSON.parse(localStorage.getItem("wmlDateFilter"));
+    const localStorageData = getFromLocalStorage("wmlDateFilter");
+    
     if (localStorageData) {
       setStartDate(localStorageData.startDate);
       setEndDate(localStorageData.endDate);
@@ -221,91 +232,43 @@ function Main() {
     }
   };
 
-  const setDates = (range, label, update) => {
-    const startDateString = range.selection.startDate;
-    const endDateString = range.selection.endDate;
-    //let startDate = new Date(startDateString);
-    let startDate = temp(new Date(startDateString));
+  // const setDates = (range, label, update) => {
+  //   const startDateString = range.selection.startDate;
+  //   const endDateString = range.selection.endDate;
+  //   //let startDate = new Date(startDateString);
+  //   let startDate = temp(new Date(startDateString));
 
-    //startDate = startDate.split("/").reverse().join("-");
-    //let endDate = new Date(endDateString);
-    let endDate = temp(new Date(endDateString));
+  //   //startDate = startDate.split("/").reverse().join("-");
+  //   //let endDate = new Date(endDateString);
+  //   let endDate = temp(new Date(endDateString));
 
-    //endDate = endDate.split("/").reverse().join("-");
+  //   //endDate = endDate.split("/").reverse().join("-");
 
-    if (update) {
-      setStartDate(startDate);
-      setEndDate(endDate);
-      setDateLabel(label);
-    }
-  };
-
-  useEffect(() => {
-    setDates(
-      {
-        selection: {
-          startDate,
-          endDate,
-        },
-      },
-      dateLabel,
-      false
-    );
-    setPopoverLabel();
-  }, [startDate, endDate, dateLabel]);
+  //   if (update) {
+  //     setStartDate(startDate);
+  //     setEndDate(endDate);
+  //     setDateLabel(label);
+  //   }
+  // };
 
   // useEffect(() => {
-  //   setDateLabel(), dateLabel;
-  // });
-
-  const handleClick = () => {
-    const { startDate, endDate, isLocalStorage } = getDate();
-    if (isLocalStorage) {
-      setStartDate(startDate);
-      setEndDate(endDate);
-    } else {
-      setStartDate(initalStartDate);
-      setEndDate(initalEndDate);
-      setDateLabel("Last 30 Days");
-    }
-    // setPopoverLabel();
-    setOpen(!isOpen);
-  };
-
-  const handleApplyClick = () => {
-    setOpen(!isOpen);
-    setIsLoading(true);
-    const dateFilter = {
-      startDate: startDate,
-      endDate: endDate,
-      label: dateLabel,
-    };
-    localStorage.setItem("dateFilter", JSON.stringify(dateFilter));
-
-    if (pageIndex === 0) getData(0, pageSize);
-    setPageIndex(0);
-    setPopoverLabel();
-  };
+  //   setDates(
+  //     {
+  //       selection: {
+  //         startDate,
+  //         endDate,
+  //       },
+  //     },
+  //     dateLabel,
+  //     false
+  //   );
+  //   setPopoverLabel();
+  // }, [startDate, endDate, dateLabel]);
 
   const handleRefresh = () => {
     if (pageIndex === 0) getData(0, pageSize);
     setPageIndex(0);
   }
-  const setPopoverLabel = () => {
-    "Custom" === dateLabel ? setActiveTab(1) : setActiveTab(0);
-    if (endDate === startDate) {
-      setDfContent(`${dateLabel} (${startDate})`);
-    } else {
-      setDfContent(`${dateLabel} (${startDate} To ${endDate})`);
-    }
-  };
-  const getSelectedRowIds = () => {
-    let selectedIds = [];
-    selectedRows.forEach((row, index) => {
-      selectedIds.push(row.original.id);
-    });
-    return selectedIds;
-  };
 
   const handleDeleteClick = () => {
     // setDeleteLoading(true);
@@ -360,30 +323,6 @@ function Main() {
   useEffect(() => {
     getData(pageIndex, pageSize);
   }, [pageIndex, pageSize, preset]);
-
-  const createSubComponent = (rowDetail) => {
-    const rowData = rowDetail.row.original;
-    const subComponentCols = Object.keys(rowData);
-    const subComponentColumns = subComponentCols.map((col) => {
-      return col
-        .replace(/^./, (str) => str.toUpperCase())
-        .replace(/_{1,}/g, " ");
-    });
-    const subComponentValues = Object.values(rowData);
-  };
-
-  const renderRowSubComponent = React.useCallback(
-    (row) => {
-      return (
-        <SubComponent
-          rowDetails={row}
-          columns={columns}
-          showRawHtml={showRawHtml}
-        />
-      );
-    },
-    [showRawHtml, data]
-  );
 
   useEffect(() => { }, [showRawHtml, columns]);
 
@@ -474,7 +413,7 @@ function Main() {
     }
     setPreset(preset);
     closePopup && closePopup(null);
-
+    console.log('preset ', preset);
     // getData();
   }
 
@@ -487,21 +426,6 @@ function Main() {
       {/* Contorller Start */}
       {showDeletePopup && (
         <div className="wml-delete-popup popup-overlay">
-          {/* <ModalPopup
-            afterClose={function noRefCheck() { }}
-            footerAlign="right"
-            onCancel={() => openPopup()}
-            onCloseable={() => openPopup()}
-            onConfirm={() => handleDeleteClick()}
-            primaryTextBtn="Yes"
-            secondaryTextBtn="Cancel"
-            variant="simple"
-            isFooter={showPopupFooter}
-            //warningText={warningText}
-            headingText="Delete Entries"
-            //isLoading={deleteLoading}
-            bodyComponent={<PopupBodyComponent />}
-          /> */}
           <Modal
             disabledOkButton={selectedRows.length > 0 ? false : true}
             title="Are You Sure want to delete?"

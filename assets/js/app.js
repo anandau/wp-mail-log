@@ -176410,7 +176410,7 @@ var getPresets = function getPresets() {
   }, {
     text: 'Last 30 Days',
     key: 'Last_30_Days',
-    start: moment__WEBPACK_IMPORTED_MODULE_0___default()().subtract(30, 'days'),
+    start: moment__WEBPACK_IMPORTED_MODULE_0___default()().subtract(29, 'days'),
     end: moment__WEBPACK_IMPORTED_MODULE_0___default()(),
     active: false
   }, {
@@ -176434,8 +176434,8 @@ var getPresets = function getPresets() {
   }, {
     text: 'Last Quarter',
     key: 'Last_Quarter',
-    start: moment__WEBPACK_IMPORTED_MODULE_0___default()().startOf('quarter').subtract(1, 'week'),
-    end: moment__WEBPACK_IMPORTED_MODULE_0___default()().endOf('quarter').subtract(1, 'week'),
+    start: moment__WEBPACK_IMPORTED_MODULE_0___default()().quarter(moment__WEBPACK_IMPORTED_MODULE_0___default()().quarter() - 1).startOf('quarter'),
+    end: moment__WEBPACK_IMPORTED_MODULE_0___default()().quarter(moment__WEBPACK_IMPORTED_MODULE_0___default()().quarter() - 1).endOf('quarter'),
     active: false
   }, {
     text: 'This Year',
@@ -176457,126 +176457,6 @@ var getPresets = function getPresets() {
     active: false
   }];
 };
-
-/***/ }),
-
-/***/ "./src/components/log/SubComponent.jsx":
-/*!*********************************************!*\
-  !*** ./src/components/log/SubComponent.jsx ***!
-  \*********************************************/
-/*! exports provided: default */
-/***/ (function(module, __webpack_exports__, __webpack_require__) {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
-/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
-function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
-
-function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
-
-function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o === "string") return _arrayLikeToArray(o, minLen); var n = Object.prototype.toString.call(o).slice(8, -1); if (n === "Object" && o.constructor) n = o.constructor.name; if (n === "Map" || n === "Set") return Array.from(o); if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen); }
-
-function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) { arr2[i] = arr[i]; } return arr2; }
-
-function _iterableToArrayLimit(arr, i) { var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"]; if (_i == null) return; var _arr = []; var _n = true; var _d = false; var _s, _e; try { for (_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"] != null) _i["return"](); } finally { if (_d) throw _e; } } return _arr; }
-
-function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
-
-
-
-function SubComponent(_ref) {
-  var rowDetails = _ref.rowDetails,
-      showRawHtml = _ref.showRawHtml,
-      getChecked = _ref.getChecked;
-
-  var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(rowDetails),
-      _useState2 = _slicedToArray(_useState, 2),
-      rowData = _useState2[0],
-      setRowData = _useState2[1];
-
-  var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(),
-      _useState4 = _slicedToArray(_useState3, 2),
-      data = _useState4[0],
-      setData = _useState4[1];
-
-  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
-    var original = rowDetails.row.original;
-    var row = [];
-    var c = getChecked();
-    Object.entries(original).forEach(function (_ref2) {
-      var _ref3 = _slicedToArray(_ref2, 2),
-          key = _ref3[0],
-          value = _ref3[1];
-
-      row.push({
-        label: key.replace(/^./, function (str) {
-          return str.toUpperCase();
-        }).replace(/_{1,}/g, " "),
-        value: value //value: showRawHtml ? value : value.replace(/(<([^>]+)>)/gi, ""),
-        // <div dangerouslySetInnerHTML={{ __html: '<h1>This text is set using dangerouslySetInnerHTML</h1>'}}>
-
-      });
-    });
-    setData(row);
-  }, [rowData]);
-
-  if (!data) {
-    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null);
-  }
-
-  var getColumnsKey = function getColumnsKey(col) {
-    switch (col) {
-      case "To email":
-        // code block
-        col = "To";
-        break;
-
-      case "Id":
-        col = "#";
-        break;
-
-      default:
-        col = col;
-      // code block
-    }
-
-    return col;
-  };
-
-  var renderValueCol = function renderValueCol(label, value) {
-    if ("Message" === label) {
-      if (!showRawHtml) {
-        return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
-          className: "wpvibes-sub-component-value",
-          dangerouslySetInnerHTML: {
-            __html: value
-          }
-        });
-      } else {
-        return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
-          className: "wpvibes-sub-component-value"
-        }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("pre", {
-          "class": "wml-raw-string"
-        }, value));
-      }
-    } else {
-      return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
-        className: "wpvibes-sub-component-value"
-      }, value);
-    }
-  };
-
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("table", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("tbody", null, data.map(function (_ref4) {
-    var label = _ref4.label,
-        value = _ref4.value;
-    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("tr", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("td", {
-      className: "wpvibes-sub-component-key"
-    }, getColumnsKey(label)), renderValueCol(label, value));
-  })));
-}
-
-/* harmony default export */ __webpack_exports__["default"] = (SubComponent);
 
 /***/ }),
 
@@ -176664,12 +176544,12 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_icons_ai__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react-icons/ai */ "./node_modules/react-icons/ai/index.esm.js");
 /* harmony import */ var _index_scss__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./index.scss */ "./src/components/log/index.scss");
 /* harmony import */ var _index_scss__WEBPACK_IMPORTED_MODULE_7___default = /*#__PURE__*/__webpack_require__.n(_index_scss__WEBPACK_IMPORTED_MODULE_7__);
-/* harmony import */ var _SubComponent__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./SubComponent */ "./src/components/log/SubComponent.jsx");
-/* harmony import */ var _Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../Shared/DatePicker/utils */ "./src/components/Shared/DatePicker/utils.js");
-/* harmony import */ var _shared_ReactTable__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../shared/ReactTable */ "./src/components/shared/ReactTable/index.jsx");
-/* harmony import */ var _shared_Modal__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ../shared/Modal */ "./src/components/shared/Modal/index.jsx");
-/* harmony import */ var _shared_Buttons__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ../shared/Buttons */ "./src/components/shared/Buttons/index.jsx");
-/* harmony import */ var _shared_Toggle__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ../shared/Toggle */ "./src/components/shared/Toggle/index.jsx");
+/* harmony import */ var _Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ../Shared/DatePicker/utils */ "./src/components/Shared/DatePicker/utils.js");
+/* harmony import */ var _shared_ReactTable__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../shared/ReactTable */ "./src/components/shared/ReactTable/index.jsx");
+/* harmony import */ var _shared_Modal__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../shared/Modal */ "./src/components/shared/Modal/index.jsx");
+/* harmony import */ var _shared_Buttons__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ../shared/Buttons */ "./src/components/shared/Buttons/index.jsx");
+/* harmony import */ var _shared_Toggle__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ../shared/Toggle */ "./src/components/shared/Toggle/index.jsx");
+/* harmony import */ var _shared_utils__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ../shared/utils */ "./src/components/shared/utils.js");
 function _typeof(obj) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) { return typeof obj; } : function (obj) { return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }, _typeof(obj); }
 
 function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); enumerableOnly && (symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; })), keys.push.apply(keys, symbols); } return keys; }
@@ -176720,18 +176600,16 @@ function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 
 function Main() {
-  var now = new Date();
-
-  var setIntialDates = function setIntialDates(date) {
-    var dateSting = new Date(date);
-    var conDate = dateSting.toLocaleDateString();
-    conDate = conDate.split("/").reverse().join("-");
-    return conDate;
-  }; // const initalStartDate = setIntialDates(
+  var now = new Date(); // const setIntialDates = (date) => {
+  //   let dateSting = new Date(date);
+  //   let conDate = dateSting.toLocaleDateString();
+  //   conDate = conDate.split("/").reverse().join("-");
+  //   return conDate;
+  // };
+  // const initalStartDate = setIntialDates(
   //   new Date(now.setDate(now.getDate() - 30))
   // );
   // const initalEndDate = setIntialDates(new Date());
-
 
   var temp = function temp(dateString) {
     var year = dateString.getFullYear();
@@ -176794,86 +176672,91 @@ function Main() {
       dfContent = _useState20[0],
       setDfContent = _useState20[1];
 
-  var _useState21 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])("Last 30 Days"),
+  var _useState21 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(0),
       _useState22 = _slicedToArray(_useState21, 2),
-      dateLabel = _useState22[0],
-      setDateLabel = _useState22[1];
+      activeTab = _useState22[0],
+      setActiveTab = _useState22[1];
 
-  var _useState23 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(0),
+  var _useState23 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(true),
       _useState24 = _slicedToArray(_useState23, 2),
-      activeTab = _useState24[0],
-      setActiveTab = _useState24[1];
+      isLoading = _useState24[0],
+      setIsLoading = _useState24[1];
 
-  var _useState25 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(true),
+  var _useState25 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])([]),
       _useState26 = _slicedToArray(_useState25, 2),
-      isLoading = _useState26[0],
-      setIsLoading = _useState26[1];
+      rowDetails = _useState26[0],
+      setRowDetails = _useState26[1];
 
-  var _useState27 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])([]),
+  var _useState27 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(null),
       _useState28 = _slicedToArray(_useState27, 2),
-      rowDetails = _useState28[0],
-      setRowDetails = _useState28[1];
+      subComponent = _useState28[0],
+      setSubComponent = _useState28[1]; //Show Raw HTML or Renderd HMTL In Expanded Section
 
-  var _useState29 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(null),
+
+  var _useState29 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
       _useState30 = _slicedToArray(_useState29, 2),
-      subComponent = _useState30[0],
-      setSubComponent = _useState30[1]; //Show Raw HTML or Renderd HMTL In Expanded Section
+      showRawHtml = _useState30[0],
+      setShowRawHtml = _useState30[1]; //Set Selected Rows On Select
 
 
-  var _useState31 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+  var _useState31 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])([]),
       _useState32 = _slicedToArray(_useState31, 2),
-      showRawHtml = _useState32[0],
-      setShowRawHtml = _useState32[1]; //Set Selected Rows On Select
+      selectedRows = _useState32[0],
+      setSelectedRows = _useState32[1]; //To Open Model Poup On Delete Click
 
 
-  var _useState33 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])([]),
+  var _useState33 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
       _useState34 = _slicedToArray(_useState33, 2),
-      selectedRows = _useState34[0],
-      setSelectedRows = _useState34[1]; //To Open Model Poup On Delete Click
-
+      showDeletePopup = _useState34[0],
+      setShowDeletePopup = _useState34[1];
 
   var _useState35 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
       _useState36 = _slicedToArray(_useState35, 2),
-      showDeletePopup = _useState36[0],
-      setShowDeletePopup = _useState36[1];
+      allRowsSelected = _useState36[0],
+      setAllRowsSelected = _useState36[1];
 
   var _useState37 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
       _useState38 = _slicedToArray(_useState37, 2),
-      allRowsSelected = _useState38[0],
-      setAllRowsSelected = _useState38[1];
+      deleteLoading = _useState38[0],
+      setDeleteLoading = _useState38[1];
 
-  var _useState39 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(false),
+  var _useState39 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(0),
       _useState40 = _slicedToArray(_useState39, 2),
-      deleteLoading = _useState40[0],
-      setDeleteLoading = _useState40[1];
+      currentPageDataLength = _useState40[0],
+      setCurrentPageDataLength = _useState40[1];
 
-  var _useState41 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(0),
+  var _useState41 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(true),
       _useState42 = _slicedToArray(_useState41, 2),
-      currentPageDataLength = _useState42[0],
-      setCurrentPageDataLength = _useState42[1];
+      showPopupFooter = _useState42[0],
+      setShowPopupFooter = _useState42[1];
 
-  var _useState43 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(true),
+  var _useState43 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(""),
       _useState44 = _slicedToArray(_useState43, 2),
-      showPopupFooter = _useState44[0],
-      setShowPopupFooter = _useState44[1];
+      queryStatus = _useState44[0],
+      setQueryStatus = _useState44[1];
 
-  var _useState45 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(""),
+  var _useState45 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(Object(_shared_utils__WEBPACK_IMPORTED_MODULE_13__["getFromLocalStorage"])("wmlDateFilter")),
       _useState46 = _slicedToArray(_useState45, 2),
-      queryStatus = _useState46[0],
-      setQueryStatus = _useState46[1];
+      localData = _useState46[0],
+      setLocalDate = _useState46[1];
 
-  var _useState47 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(dateLabel !== 'Custom' ? Object(_Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_9__["getPresets"])().filter(function (p) {
-    return p.text === dateLabel;
+  var _useState47 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(localData ? localData.queryType : 'Last_30_Days'),
+      _useState48 = _slicedToArray(_useState47, 2),
+      dateLabel = _useState48[0],
+      setDateLabel = _useState48[1];
+
+  var _useState49 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(dateLabel !== 'Custom' ? Object(_Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_8__["getPresets"])().filter(function (p) {
+    return p.key === dateLabel;
   })[0] : {
     start: moment(startDate),
     end: moment(endDate)
   }),
-      _useState48 = _slicedToArray(_useState47, 2),
-      date = _useState48[0],
-      setDate = _useState48[1];
+      _useState50 = _slicedToArray(_useState49, 2),
+      date = _useState50[0],
+      setDate = _useState50[1];
 
-  var _useState49 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(Object(_Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_9__["getPresets"])().map(function (p) {
-    if (p.text === dateLabel && dateLabel !== 'Custom') {
+  var _useState51 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(Object(_Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_8__["getPresets"])().map(function (p) {
+    if (p.key === dateLabel && dateLabel !== 'Custom') {
       p.active = true;
     } else {
       p.active = false;
@@ -176881,56 +176764,50 @@ function Main() {
 
     return p;
   })),
-      _useState50 = _slicedToArray(_useState49, 2),
-      presets = _useState50[0],
-      setPresets = _useState50[1];
-
-  var _useState51 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(dateLabel),
       _useState52 = _slicedToArray(_useState51, 2),
-      preset = _useState52[0],
-      setPreset = _useState52[1]; //Preset Values
+      presets = _useState52[0],
+      setPresets = _useState52[1];
 
+  var _useState53 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(dateLabel),
+      _useState54 = _slicedToArray(_useState53, 2),
+      preset = _useState54[0],
+      setPreset = _useState54[1]; // //Preset Values
+  // function getCurrentPreviousQuarter(value) {
+  //   const today = new Date();
+  //   const quarter = Math.floor(today.getMonth() / 3);
+  //   let fistDate;
+  //   let lastDate;
+  //   switch (value) {
+  //     case "previousQuarter":
+  //       fistDate = new Date(today.getFullYear(), quarter * 3 - 3, 1);
+  //       lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
+  //       break;
+  //     case "quarter":
+  //       fistDate = new Date(today.getFullYear(), quarter * 3, 1);
+  //       lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
+  //       break;
+  //     case "previousYear":
+  //       let ly = today.getFullYear() - 1;
+  //       fistDate = new Date(ly, 0, 1, 0, 0, 0);
+  //       lastDate = new Date(ly, 11, 31, 23, 59, 59);
+  //       break;
+  //     case "year":
+  //       let year = today.getFullYear();
+  //       fistDate = new Date(year, 0, 1, 0, 0, 0);
+  //       lastDate = new Date(year, 11, 31, 23, 59, 59);
+  //       break;
+  //   }
+  //   return {
+  //     StartDate: fistDate,
+  //     EndDate: lastDate,
+  //   };
+  // }
+  // const lastQuarter = getCurrentPreviousQuarter("previousQuarter");
+  // const thisQuarter = getCurrentPreviousQuarter("quarter");
+  // const lastYear = getCurrentPreviousQuarter("previousYear");
+  // const thisYear = getCurrentPreviousQuarter("year");
+  //Get Data For React Table
 
-  function getCurrentPreviousQuarter(value) {
-    var today = new Date();
-    var quarter = Math.floor(today.getMonth() / 3);
-    var fistDate;
-    var lastDate;
-
-    switch (value) {
-      case "previousQuarter":
-        fistDate = new Date(today.getFullYear(), quarter * 3 - 3, 1);
-        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
-        break;
-
-      case "quarter":
-        fistDate = new Date(today.getFullYear(), quarter * 3, 1);
-        lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
-        break;
-
-      case "previousYear":
-        var ly = today.getFullYear() - 1;
-        fistDate = new Date(ly, 0, 1, 0, 0, 0);
-        lastDate = new Date(ly, 11, 31, 23, 59, 59);
-        break;
-
-      case "year":
-        var year = today.getFullYear();
-        fistDate = new Date(year, 0, 1, 0, 0, 0);
-        lastDate = new Date(year, 11, 31, 23, 59, 59);
-        break;
-    }
-
-    return {
-      StartDate: fistDate,
-      EndDate: lastDate
-    };
-  }
-
-  var lastQuarter = getCurrentPreviousQuarter("previousQuarter");
-  var thisQuarter = getCurrentPreviousQuarter("quarter");
-  var lastYear = getCurrentPreviousQuarter("previousYear");
-  var thisYear = getCurrentPreviousQuarter("year"); //Get Data For React Table
 
   var getData = /*#__PURE__*/function () {
     var _ref = _asyncToGenerator( /*#__PURE__*/_regeneratorRuntime().mark(function _callee() {
@@ -176984,10 +176861,15 @@ function Main() {
                 };
               }));
               setData(data);
-              setPage(Math.ceil(totalRows / pageSize)); // setPageSize(pageSize);
+              setPage(Math.ceil(totalRows / pageSize));
+              Object(_shared_utils__WEBPACK_IMPORTED_MODULE_13__["setToLocalStorage"])('wmlDateFilter', {
+                startDate: date.start,
+                endDate: date.end,
+                queryType: preset
+              }); // setPageSize(pageSize);
               // setPageIndex(pageIndex);
 
-            case 15:
+            case 16:
             case "end":
               return _context.stop();
           }
@@ -177022,7 +176904,8 @@ function Main() {
 
 
   var getDate = function getDate() {
-    var localStorageData = JSON.parse(localStorage.getItem("dateFilter"));
+    // const localStorageData = JSON.parse(localStorage.getItem("wmlDateFilter"));
+    var localStorageData = Object(_shared_utils__WEBPACK_IMPORTED_MODULE_13__["getFromLocalStorage"])("wmlDateFilter");
 
     if (localStorageData) {
       setStartDate(localStorageData.startDate);
@@ -177040,90 +176923,39 @@ function Main() {
         isLocalStorage: false
       };
     }
-  };
+  }; // const setDates = (range, label, update) => {
+  //   const startDateString = range.selection.startDate;
+  //   const endDateString = range.selection.endDate;
+  //   //let startDate = new Date(startDateString);
+  //   let startDate = temp(new Date(startDateString));
+  //   //startDate = startDate.split("/").reverse().join("-");
+  //   //let endDate = new Date(endDateString);
+  //   let endDate = temp(new Date(endDateString));
+  //   //endDate = endDate.split("/").reverse().join("-");
+  //   if (update) {
+  //     setStartDate(startDate);
+  //     setEndDate(endDate);
+  //     setDateLabel(label);
+  //   }
+  // };
+  // useEffect(() => {
+  //   setDates(
+  //     {
+  //       selection: {
+  //         startDate,
+  //         endDate,
+  //       },
+  //     },
+  //     dateLabel,
+  //     false
+  //   );
+  //   setPopoverLabel();
+  // }, [startDate, endDate, dateLabel]);
 
-  var setDates = function setDates(range, label, update) {
-    var startDateString = range.selection.startDate;
-    var endDateString = range.selection.endDate; //let startDate = new Date(startDateString);
-
-    var startDate = temp(new Date(startDateString)); //startDate = startDate.split("/").reverse().join("-");
-    //let endDate = new Date(endDateString);
-
-    var endDate = temp(new Date(endDateString)); //endDate = endDate.split("/").reverse().join("-");
-
-    if (update) {
-      setStartDate(startDate);
-      setEndDate(endDate);
-      setDateLabel(label);
-    }
-  };
-
-  Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
-    setDates({
-      selection: {
-        startDate: startDate,
-        endDate: endDate
-      }
-    }, dateLabel, false);
-    setPopoverLabel();
-  }, [startDate, endDate, dateLabel]); // useEffect(() => {
-  //   setDateLabel(), dateLabel;
-  // });
-
-  var handleClick = function handleClick() {
-    var _getDate = getDate(),
-        startDate = _getDate.startDate,
-        endDate = _getDate.endDate,
-        isLocalStorage = _getDate.isLocalStorage;
-
-    if (isLocalStorage) {
-      setStartDate(startDate);
-      setEndDate(endDate);
-    } else {
-      setStartDate(initalStartDate);
-      setEndDate(initalEndDate);
-      setDateLabel("Last 30 Days");
-    } // setPopoverLabel();
-
-
-    setOpen(!isOpen);
-  };
-
-  var handleApplyClick = function handleApplyClick() {
-    setOpen(!isOpen);
-    setIsLoading(true);
-    var dateFilter = {
-      startDate: startDate,
-      endDate: endDate,
-      label: dateLabel
-    };
-    localStorage.setItem("dateFilter", JSON.stringify(dateFilter));
-    if (pageIndex === 0) getData(0, pageSize);
-    setPageIndex(0);
-    setPopoverLabel();
-  };
 
   var handleRefresh = function handleRefresh() {
     if (pageIndex === 0) getData(0, pageSize);
     setPageIndex(0);
-  };
-
-  var setPopoverLabel = function setPopoverLabel() {
-    "Custom" === dateLabel ? setActiveTab(1) : setActiveTab(0);
-
-    if (endDate === startDate) {
-      setDfContent("".concat(dateLabel, " (").concat(startDate, ")"));
-    } else {
-      setDfContent("".concat(dateLabel, " (").concat(startDate, " To ").concat(endDate, ")"));
-    }
-  };
-
-  var getSelectedRowIds = function getSelectedRowIds() {
-    var selectedIds = [];
-    selectedRows.forEach(function (row, index) {
-      selectedIds.push(row.original.id);
-    });
-    return selectedIds;
   };
 
   var handleDeleteClick = function handleDeleteClick() {
@@ -177181,25 +177013,6 @@ function Main() {
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
     getData(pageIndex, pageSize);
   }, [pageIndex, pageSize, preset]);
-
-  var createSubComponent = function createSubComponent(rowDetail) {
-    var rowData = rowDetail.row.original;
-    var subComponentCols = Object.keys(rowData);
-    var subComponentColumns = subComponentCols.map(function (col) {
-      return col.replace(/^./, function (str) {
-        return str.toUpperCase();
-      }).replace(/_{1,}/g, " ");
-    });
-    var subComponentValues = Object.values(rowData);
-  };
-
-  var renderRowSubComponent = react__WEBPACK_IMPORTED_MODULE_0___default.a.useCallback(function (row) {
-    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_SubComponent__WEBPACK_IMPORTED_MODULE_8__["default"], {
-      rowDetails: row,
-      columns: columns,
-      showRawHtml: showRawHtml
-    });
-  }, [showRawHtml, data]);
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {}, [showRawHtml, columns]);
 
   var getChecked = function getChecked() {
@@ -177293,7 +177106,7 @@ function Main() {
         return ps;
       });
     } else {
-      setPreset(Object(_Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_9__["getPresets"])().map(function (d) {
+      setPreset(Object(_Shared_DatePicker_utils__WEBPACK_IMPORTED_MODULE_8__["getPresets"])().map(function (d) {
         return _objectSpread(_objectSpread({}, d), {}, {
           active: false
         });
@@ -177301,7 +177114,8 @@ function Main() {
     }
 
     setPreset(preset);
-    closePopup && closePopup(null); // getData();
+    closePopup && closePopup(null);
+    console.log('preset ', preset); // getData();
   };
 
   var onRowSelected = function onRowSelected(ids) {
@@ -177310,7 +177124,7 @@ function Main() {
 
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, showDeletePopup && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-delete-popup popup-overlay"
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Modal__WEBPACK_IMPORTED_MODULE_11__["default"], {
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Modal__WEBPACK_IMPORTED_MODULE_10__["default"], {
     disabledOkButton: selectedRows.length > 0 ? false : true,
     title: "Are You Sure want to delete?",
     description: "Hello",
@@ -177335,7 +177149,7 @@ function Main() {
     className: "fv-datePicker-wrapper"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-action-wrapper"
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Buttons__WEBPACK_IMPORTED_MODULE_12__["default"], {
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Buttons__WEBPACK_IMPORTED_MODULE_11__["default"], {
     onClick: function onClick() {
       return openPopup();
     } //onClick={() => handleDeleteClick()}
@@ -177347,13 +177161,13 @@ function Main() {
     className: "wml-toggle-wrapper wml-flex wml-flex-row wml-items-center"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
     className: "wml-raw-html-toggle wml-pr-2"
-  }, "Show Raw HTML"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Toggle__WEBPACK_IMPORTED_MODULE_13__["default"], {
+  }, "Show Raw HTML"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Toggle__WEBPACK_IMPORTED_MODULE_12__["default"], {
     onChange: function onChange(checked) {
       return setShowRawHtml(!showRawHtml);
     },
     defaultEnabled: false,
     className: "wml-m-0"
-  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Buttons__WEBPACK_IMPORTED_MODULE_12__["default"], {
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_Buttons__WEBPACK_IMPORTED_MODULE_11__["default"], {
     onClick: function onClick() {
       return handleRefresh();
     },
@@ -177364,7 +177178,7 @@ function Main() {
     className: "wml-result-section"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
     className: "wml-table-wrapper"
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_ReactTable__WEBPACK_IMPORTED_MODULE_10__["default"], {
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_shared_ReactTable__WEBPACK_IMPORTED_MODULE_9__["default"], {
     onRowSelected: onRowSelected,
     data: data,
     columns: columns,
@@ -178835,6 +178649,36 @@ function Toggle(_ref) {
     d: "M3.707 5.293a1 1 0 00-1.414 1.414l1.414-1.414zM5 8l-.707.707a1 1 0 001.414 0L5 8zm4.707-3.293a1 1 0 00-1.414-1.414l1.414 1.414zm-7.414 2l2 2 1.414-1.414-2-2-1.414 1.414zm3.414 2l4-4-1.414-1.414-4 4 1.414 1.414z"
   }))))));
 }
+
+/***/ }),
+
+/***/ "./src/components/shared/utils.js":
+/*!****************************************!*\
+  !*** ./src/components/shared/utils.js ***!
+  \****************************************/
+/*! exports provided: setToLocalStorage, getFromLocalStorage, deleteFromLocalStorage, generateRandomNumber */
+/***/ (function(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "setToLocalStorage", function() { return setToLocalStorage; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "getFromLocalStorage", function() { return getFromLocalStorage; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "deleteFromLocalStorage", function() { return deleteFromLocalStorage; });
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "generateRandomNumber", function() { return generateRandomNumber; });
+var setToLocalStorage = function setToLocalStorage(key, data) {
+  window.localStorage.setItem(key, JSON.stringify(data));
+};
+var getFromLocalStorage = function getFromLocalStorage(key) {
+  return JSON.parse(window.localStorage.getItem(key));
+};
+var deleteFromLocalStorage = function deleteFromLocalStorage(key) {
+  return window.localStorage.removeItem(key);
+};
+var generateRandomNumber = function generateRandomNumber() {
+  var min = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 2;
+  var max = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 25;
+  return Math.random() * (max - min) + min;
+};
 
 /***/ }),
 

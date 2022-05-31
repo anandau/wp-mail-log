@@ -33,7 +33,7 @@ export const getPresets = () => [
 	{
 		text: 'Last 30 Days',
 		key: 'Last_30_Days',
-		start: moment().subtract(30, 'days'),
+		start: moment().subtract(29, 'days'),
 		end: moment(),
 		active: false,
 	},
@@ -61,8 +61,8 @@ export const getPresets = () => [
 	{
 		text: 'Last Quarter',
 		key: 'Last_Quarter',
-		start: moment().startOf('quarter').subtract(1, 'week'),
-		end: moment().endOf('quarter').subtract(1, 'week'),
+		start: moment().quarter(moment().quarter() - 1).startOf('quarter'),
+		end: moment().quarter(moment().quarter() - 1).endOf('quarter'),
 		active: false,
 	},
 	{
