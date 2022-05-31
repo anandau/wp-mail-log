@@ -575,6 +575,7 @@ function Main() {
               loading={isLoading}
               resetError={false}
               quickActions={[]}
+              showRawHtml={showRawHtml}
             />
           </div>
         }

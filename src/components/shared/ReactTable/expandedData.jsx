@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 
-function ExpandedData({ row, cols}) {
+function ExpandedData({ row, cols, showRawHtml }) {
 	const [values, setValues] = useState([]);
-	console.log('row ', row);
-	console.log('row c ', cols);
 	const { columns, setColumns } = useState(cols);
 
 	useEffect(() => {
@@ -37,7 +35,6 @@ function ExpandedData({ row, cols}) {
 				}
 			});
 		
-		console.log('data update ', data);
 		setValues(data);
 	}, [row, columns]);
 
@@ -58,7 +55,18 @@ function ExpandedData({ row, cols}) {
 								{label}
 							</dt>
 							<dd className="wml-flex wml-text-sm wml-text-gray-900 wml-m-0 wml-col-span-3">
-								<span className="wml-flex-grow">{value}</span>
+								{
+									!showRawHtml && (
+										<span className="wml-flex-grow" dangerouslySetInnerHTML={{ __html: value }}></span>
+									)
+								}
+								{
+									showRawHtml && (
+										<span className="wml-flex-grow raw-html">
+											<pre>{value}</pre>
+										</span>
+									)
+								}
 							</dd>
 						</div>
 					))}

@@ -30,12 +30,10 @@ function ReactTable({
 	resetError,
 	type = 'submission',
 	quickActions,
+	showRawHtml
 }) {
     const [columns, setColumns] = useState(cols);
     const [skipPageReset, setSkipPageReset] = useState(false);
-
-    console.log('cols ', cols);
-	console.log('data ', data);
 	
     const fetchData = useCallback(
 		({ pageSize, pageIndex }) => {
@@ -146,17 +144,17 @@ function ReactTable({
 		toggleAllRowsExpanded,
 		state: { pageIndex, pageSize, selectedRowIds },
 	} = tableInstance;
-	console.log('table instance ', tableInstance);
+
 	// Create a function that will render our row sub components
 	const renderRowSubComponent = React.useCallback(
-		({ row, columns }) => (
+		({ row, columns, showRawHtml }) => (
 			<>
 				<SidePanel
 					onClose={() => {
 						toggleAllRowsExpanded(false);
 					}}
 				>
-					<ExpandedData row={row} cols={columns} />
+					<ExpandedData row={row} cols={columns} showRawHtml={showRawHtml} />
 				</SidePanel>
 				{/* <SubComponent row={row} subComponentMargin={subComponentMargin} /> */}
 			</>
@@ -165,7 +163,6 @@ function ReactTable({
 	);
 
 	useEffect(() => {
-		console.log('page index r ', pageIndex);
 		fetchData({
 			pageIndex,
 			pageSize,
@@ -272,7 +269,8 @@ function ReactTable({
 											{row.isExpanded &&
 												renderRowSubComponent({
 													row,
-													columns
+													columns,
+													showRawHtml
 												})
 												// <div>row expanded</div>
 											}

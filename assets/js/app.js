@@ -177372,7 +177372,8 @@ function Main() {
     onFetch: getData,
     loading: isLoading,
     resetError: false,
-    quickActions: []
+    quickActions: [],
+    showRawHtml: showRawHtml
   }))));
 }
 
@@ -178038,15 +178039,13 @@ function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 function ExpandedData(_ref) {
   var row = _ref.row,
-      cols = _ref.cols;
+      cols = _ref.cols,
+      showRawHtml = _ref.showRawHtml;
 
   var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])([]),
       _useState2 = _slicedToArray(_useState, 2),
       values = _useState2[0],
       setValues = _useState2[1];
-
-  console.log('row ', row);
-  console.log('row c ', cols);
 
   var _useState3 = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(cols),
       columns = _useState3.columns,
@@ -178090,7 +178089,6 @@ function ExpandedData(_ref) {
         });
       }
     });
-    console.log('data update ', data);
     setValues(data);
   }, [row, columns]);
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("div", {
@@ -178113,9 +178111,14 @@ function ExpandedData(_ref) {
       className: "wml-text-sm wml-flex wml-items-center wml-font-medium wml-text-gray-500"
     }, label), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("dd", {
       className: "wml-flex wml-text-sm wml-text-gray-900 wml-m-0 wml-col-span-3"
-    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
-      className: "wml-flex-grow"
-    }, value)));
+    }, !showRawHtml && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+      className: "wml-flex-grow",
+      dangerouslySetInnerHTML: {
+        __html: value
+      }
+    }), showRawHtml && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("span", {
+      className: "wml-flex-grow raw-html"
+    }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement("pre", null, value))));
   }))));
 }
 
@@ -178194,7 +178197,8 @@ function ReactTable(_ref) {
       resetError = _ref.resetError,
       _ref$type = _ref.type,
       type = _ref$type === void 0 ? 'submission' : _ref$type,
-      quickActions = _ref.quickActions;
+      quickActions = _ref.quickActions,
+      showRawHtml = _ref.showRawHtml;
 
   var _useState = Object(react__WEBPACK_IMPORTED_MODULE_0__["useState"])(cols),
       _useState2 = _slicedToArray(_useState, 2),
@@ -178206,8 +178210,6 @@ function ReactTable(_ref) {
       skipPageReset = _useState4[0],
       setSkipPageReset = _useState4[1];
 
-  console.log('cols ', cols);
-  console.log('data ', data);
   var fetchData = Object(react__WEBPACK_IMPORTED_MODULE_0__["useCallback"])(function (_ref2) {
     var pageSize = _ref2.pageSize,
         pageIndex = _ref2.pageIndex;
@@ -178296,23 +178298,23 @@ function ReactTable(_ref) {
       _tableInstance$state = tableInstance.state,
       pageIndex = _tableInstance$state.pageIndex,
       pageSize = _tableInstance$state.pageSize,
-      selectedRowIds = _tableInstance$state.selectedRowIds;
-  console.log('table instance ', tableInstance); // Create a function that will render our row sub components
+      selectedRowIds = _tableInstance$state.selectedRowIds; // Create a function that will render our row sub components
 
   var renderRowSubComponent = react__WEBPACK_IMPORTED_MODULE_0___default.a.useCallback(function (_ref6) {
     var row = _ref6.row,
-        columns = _ref6.columns;
+        columns = _ref6.columns,
+        showRawHtml = _ref6.showRawHtml;
     return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_0___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_SidePanel__WEBPACK_IMPORTED_MODULE_4__["default"], {
       onClose: function onClose() {
         toggleAllRowsExpanded(false);
       }
     }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_expandedData__WEBPACK_IMPORTED_MODULE_5__["default"], {
       row: row,
-      cols: columns
+      cols: columns,
+      showRawHtml: showRawHtml
     })));
   }, []);
   Object(react__WEBPACK_IMPORTED_MODULE_0__["useEffect"])(function () {
-    console.log('page index r ', pageIndex);
     fetchData({
       pageIndex: pageIndex,
       pageSize: pageSize
@@ -178374,7 +178376,8 @@ function ReactTable(_ref) {
       }, cell.render('Cell')));
     })), row.isExpanded && renderRowSubComponent({
       row: row,
-      columns: columns
+      columns: columns,
+      showRawHtml: showRawHtml
     }) // <div>row expanded</div>
     );
   })))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default.a.createElement(_react_table_pagination__WEBPACK_IMPORTED_MODULE_6__["default"], {
