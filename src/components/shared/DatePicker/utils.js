@@ -26,8 +26,8 @@ export const getPresets = () => [
 	{
 		text: 'Last Week',
 		key: 'Last_Week',
-		start: moment().startOf('isoWeek').subtract(1, 'week'),
-		end: moment().endOf('isoWeek').subtract(1, 'week'),
+		start: moment().subtract(1, 'week').startOf('isoWeek'),
+		end: moment().subtract(1, 'week').endOf('isoWeek'),
 		active: false,
 	},
 	{
@@ -47,8 +47,8 @@ export const getPresets = () => [
 	{
 		text: 'Last Month',
 		key: 'Last_Month',
-		start: moment().startOf('month').subtract(1, 'month'),
-		end: moment().endOf('month').subtract(1, 'month'),
+		start: moment().subtract(1, 'month').startOf('month'),
+		end: moment().subtract(1, 'month').endOf('month'),
 		active: false,
 	},
 	{

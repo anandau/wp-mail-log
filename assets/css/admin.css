@@ -10,10 +10,18 @@
 .wml-branding {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
 }
 
-.wml-topbar .wml-branding h1 {
-  margin: 0px 10px 0px 10px;
+.wml-topbar .wml-branding h2 {
+  color: rgba(31, 41, 55, 1);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+}
+.wml-topbar .wml-logo svg{
+  height: 30px;
+  width: 30px;
 }
 .wml-topbar .wml-nav ul {
   display: flex;

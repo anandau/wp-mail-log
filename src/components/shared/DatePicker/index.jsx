@@ -24,7 +24,7 @@ function DatePickerCustom({
 		<div className="wml-shadow-md wml-date-picker-presets wml-max-h-72 wml-overflow-y-scroll wml-flex wml-flex-col wml-p-1 wml-gap-1">
 			{presets.map(({ text, start, end, key, active }, index) => (
 				<button
-					className={` ${active ? 'wml-bg-gray-50' : ''}`}
+					className={` ${active ? 'wml-bg-gray-50' : 'wml-bg-gray-200'}`}
 					key={key}
 					type="button"
 					onClick={() => {

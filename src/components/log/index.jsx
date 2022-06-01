@@ -1,18 +1,8 @@
 import React, { useEffect, useState } from "react";
-import ReactDOM from "react-dom";
 import { fetchLogs } from "./fetch";
-import {
-  DatePicker,
-  Popover,
-  // Button,
-  // Toggle,
-  ModalPopup,
-} from "wpvibes-components";
 import DatePickerCustom from '../Shared/DatePicker';
 import { FiRefreshCcw } from 'react-icons/fi';
 import {
-  AiFillInfoCircle,
-  AiFillWarning,
   AiFillDelete,
   AiOutlineWarning,
   AiOutlineCloseCircle,
@@ -20,6 +10,7 @@ import {
   AiOutlineLoading,
 } from "react-icons/ai";
 import "./index.scss";
+import moment from 'moment';
 import { getPresets } from '../Shared/DatePicker/utils';
 import ReactTable from "../shared/ReactTable";
 import Modal from "../shared/Modal";
@@ -28,42 +19,21 @@ import Toggle from "../shared/Toggle";
 import { getFromLocalStorage, setToLocalStorage } from "../shared/utils";
 
 function Main() {
-  let now = new Date();
-  // const setIntialDates = (date) => {
-  //   let dateSting = new Date(date);
-  //   let conDate = dateSting.toLocaleDateString();
-  //   conDate = conDate.split("/").reverse().join("-");
-  //   return conDate;
-  // };
-  // const initalStartDate = setIntialDates(
-  //   new Date(now.setDate(now.getDate() - 30))
-  // );
-  // const initalEndDate = setIntialDates(new Date());
-  const temp = (dateString) => {
-    const year = dateString.getFullYear();
-    const month = `${dateString.getMonth() + 1}`.padStart(2, "0");
-    const day = `${dateString.getDate()}`.padStart(2, "0");
-    const stringDate = [year, month, day].join("-");
-
-    return stringDate;
-  };
-  const initalStartDate = temp(new Date(now.setDate(now.getDate() - 30)));
-  const initalEndDate = temp(new Date());
-
+  const localData = getFromLocalStorage("wmlDateFilter");
   const [noData, setNoData] = useState(false);
   const [columns, setColumns] = useState([]);
   const [data, setData] = useState([]);
   const [pages, setPage] = useState([]);
-  const [startDate, setStartDate] = useState(initalStartDate);
-  const [endDate, setEndDate] = useState(initalEndDate);
+  const [startDate, setStartDate] = useState(
+    localData ? moment(localData.startDate) : moment().subtract(29, 'days')
+  );
+  const [endDate, setEndDate] = useState(
+    localData ? moment(localData.endDate) : moment()
+  );
   const [isOpen, setOpen] = useState(false);
   const [pageSize, setPageSize] = useState(5);
   const [pageIndex, setPageIndex] = useState(0);
-  const [dfContent, setDfContent] = useState("Date Filter");
-  const [activeTab, setActiveTab] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [rowDetails, setRowDetails] = useState([]);
-  const [subComponent, setSubComponent] = useState(null);
   //Show Raw HTML or Renderd HMTL In Expanded Section
   const [showRawHtml, setShowRawHtml] = useState(false);
   //Set Selected Rows On Select
@@ -75,7 +45,7 @@ function Main() {
   const [currentPageDataLength, setCurrentPageDataLength] = useState(0);
   const [showPopupFooter, setShowPopupFooter] = useState(true);
   const [queryStatus, setQueryStatus] = useState("");
-  const [localData, setLocalDate] = useState(getFromLocalStorage("wmlDateFilter"));
+  
   const [dateLabel, setDateLabel] = useState(
     localData ? localData.queryType : 'Last_30_Days'
   );
@@ -103,50 +73,10 @@ function Main() {
 		})
 	);
   const [preset, setPreset] = useState(dateLabel);
-  
-  // //Preset Values
-  // function getCurrentPreviousQuarter(value) {
-  //   const today = new Date();
-  //   const quarter = Math.floor(today.getMonth() / 3);
-  //   let fistDate;
-  //   let lastDate;
-
-  //   switch (value) {
-  //     case "previousQuarter":
-  //       fistDate = new Date(today.getFullYear(), quarter * 3 - 3, 1);
-  //       lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
-  //       break;
-  //     case "quarter":
-  //       fistDate = new Date(today.getFullYear(), quarter * 3, 1);
-  //       lastDate = new Date(fistDate.getFullYear(), fistDate.getMonth() + 3, 0);
-  //       break;
-  //     case "previousYear":
-  //       let ly = today.getFullYear() - 1;
-  //       fistDate = new Date(ly, 0, 1, 0, 0, 0);
-  //       lastDate = new Date(ly, 11, 31, 23, 59, 59);
-  //       break;
-  //     case "year":
-  //       let year = today.getFullYear();
-  //       fistDate = new Date(year, 0, 1, 0, 0, 0);
-  //       lastDate = new Date(year, 11, 31, 23, 59, 59);
-  //       break;
-  //   }
-
-  //   return {
-  //     StartDate: fistDate,
-  //     EndDate: lastDate,
-  //   };
-  // }
-
-  // const lastQuarter = getCurrentPreviousQuarter("previousQuarter");
-  // const thisQuarter = getCurrentPreviousQuarter("quarter");
-  // const lastYear = getCurrentPreviousQuarter("previousYear");
-  // const thisYear = getCurrentPreviousQuarter("year");
 
   //Get Data For React Table
   const getData = async (pageIndex = 0, pageSize = 5) => {
     setIsLoading(true);
-    const dates = getDate();
 
     const params = {
       pageSize: pageSize,
@@ -321,8 +251,10 @@ function Main() {
   };
 
   useEffect(() => {
+    if (!preset || !date) return;
+
     getData(pageIndex, pageSize);
-  }, [pageIndex, pageSize, preset]);
+  }, [preset, pageIndex, pageSize, date?.start, date?.end]);
 
   useEffect(() => { }, [showRawHtml, columns]);
 
@@ -393,7 +325,7 @@ function Main() {
       start: startDate,
       end: endDate,
     });
-
+    
     if (preset !== 'Custom') {
       setPresets((prev) => {
         const ps = [...prev].map((p) => ({
@@ -411,15 +343,16 @@ function Main() {
         }))
       );
     }
+
     setPreset(preset);
     closePopup && closePopup(null);
-    console.log('preset ', preset);
     // getData();
   }
 
   const onRowSelected = (ids) => {
     setSelectedRows(ids);
-	};
+  };
+  const isOutsideRange = () => false;
 
   return (
     <>
@@ -445,22 +378,24 @@ function Main() {
       )}
       
       <div className="wml-control-wrapper">
-        <div>
-          <DatePickerCustom
-            presets={presets}
-            date={date}
-            onChange={onDateChange}
-            preset={preset}
-          />
-        </div>
-        <div className="fv-datePicker-wrapper">
+        <div className="wml-flex">
+          <div className="wml-datePicker-wrapper">
+            <DatePickerCustom
+                presets={presets}
+                date={date}
+                onChange={onDateChange}
+                preset={preset}
+                isOutsideRange={isOutsideRange}
+              />
+          </div>
           <div className="wml-action-wrapper">
             <Button
               onClick={() => openPopup()}
-              //onClick={() => handleDeleteClick()}
+              title={selectedRows.length > 0 ? 'Delete entry' : 'Select entry to delete'}
+              disabled = { selectedRows.length > 0 ? false : true }
               size="medium"
-              variant=""
-              className="wml-border wml-border-gray-300"
+              variant="primary"
+              className="wml-button wml-py-0.5 wml-px-3 wml-h-8 wml-border-rounded wml-text-xl"
             >
               <AiFillDelete />
             </Button>
@@ -478,7 +413,7 @@ function Main() {
             onClick={() => handleRefresh()}
             size="medium"
             variant="text"
-            className=" wml-px-4 wml-py-2 "
+            className=" wml-px-4 wml-py-2"
           >
             <FiRefreshCcw />
           </Button>

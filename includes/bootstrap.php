@@ -161,11 +161,11 @@ class WP_MAIL_LOG {
 					</svg>
 				</div>
 
-				<h1>
+				<h2>
 				<?php
 				echo esc_html( $this->wml_title );
 				?>
-				</h1>
+				</h2>
 				<span class="wml-version"><?php echo esc_html( WML_VERSION ); ?></span>
 			</div>
 		</div>

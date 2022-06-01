@@ -12,6 +12,8 @@ function Button({
 	icon: Icon,
 	className: cn = '',
 	iconClassName = 'wml-w-6 wml-h-6 wml-mr-1',
+	disabled = false,
+	title = "",
 	...rest
 }) {
 	const [className, setClassName] = useState('');
@@ -31,8 +33,10 @@ function Button({
 	return (
 		<button
 			type="button"
+			title= {title}
 			className={`${cn} ${className}`}
 			onClick={onClick}
+			disabled={disabled}
 			{...rest}
 		>
 			{loading ? (
