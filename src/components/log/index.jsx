@@ -336,7 +336,7 @@ function Main() {
         return ps;
       });
     } else {
-      setPreset(
+      setPresets(
         getPresets().map((d) => ({
           ...d,
           active: false,
@@ -361,7 +361,7 @@ function Main() {
         <div className="wml-delete-popup popup-overlay">
           <Modal
             disabledOkButton={selectedRows.length > 0 ? false : true}
-            title="Are You Sure want to delete?"
+            title="Warning"
             description={"Hello"}
             open={showDeletePopup}
             setOpen={setOpen}
