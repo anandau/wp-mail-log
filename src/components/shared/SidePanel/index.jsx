@@ -11,7 +11,7 @@ function SidePanel({ children, isOpen = true, onClose, t = true }) {
 		width: JSON.parse(localStorage.getItem('wml-sidebar'))?.width || '50%',
 		height: JSON.parse(localStorage.getItem('wml-sidebar'))?.height || '50%',
 	});
-	console.log('size ', size, localStorage.getItem('wml-sidebar'));
+
 	useEffect(() => {
 		setOpen(isOpen);
 	}, [isOpen]);

@@ -1,6 +1,6 @@
 .wml-topbar {
   margin: 0 0 0 -20px;
-  padding: 5px 20px 5px 20px;
+  padding: 10px 20px 10px 20px;
   background: #fff;
   border: 1px solid #ccd0d4;
   display: flex;
@@ -18,10 +18,13 @@
   font-size: 1.5rem;
   line-height: 2rem;
   font-weight: 600;
+  align-self: flex-end;
+}
+.wml-topbar .wml-branding .wml-version {
+  align-self: flex-end;
 }
 .wml-topbar .wml-logo svg{
-  height: 30px;
-  width: 30px;
+  width: 48px;
 }
 .wml-topbar .wml-nav ul {
   display: flex;

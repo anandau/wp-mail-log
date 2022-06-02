@@ -141,10 +141,10 @@ class WP_MAIL_LOG {
 		<div class="wml-topbar">
 			<div class="wml-branding">
 				<div class="wml-logo">
-					<svg width="831px" height="775px" viewBox="0 0 831 775" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+					<svg viewBox="0 0 831 775" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 						<!-- Generator: Sketch 57.1 (83088) - https://sketch.com -->
-						<title>El-logo-blue</title>
-						<desc>Created with Sketch.</desc>
+						<title>WP Mail Log</title>
+						<desc>Email Log for Wordpress</desc>
 						<g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
 							<g id="El-logo-blue" fill-rule="nonzero">
 								<path d="M227.7,160.1 C227.7,155.8 229,151.8 231.3,148.5 C232.4,146.8 233.8,145.3 235.3,144.1 C238.9,141.1 243.5,139.3 248.5,139.3 L582.7,139.3 C587,139.3 591,140.6 594.3,142.9 C596.5,144.4 598.4,146.3 599.9,148.5 C602.1,151.8 603.5,155.8 603.5,160.1 L603.5,394.9 L830.8,257.3 L446.5,10.2 C427.4,-2.1 402.9,-2.1 383.8,10.2 L0.3,257.2 L227.6,394.8 L227.6,160.1 L227.7,160.1 Z" id="Path" fill="#154DAE"></path>
@@ -166,7 +166,7 @@ class WP_MAIL_LOG {
 				echo esc_html( $this->wml_title );
 				?>
 				</h2>
-				<span class="wml-version"><?php echo esc_html( WML_VERSION ); ?></span>
+				<span class="wml-version"><?php echo "v ". esc_html( WML_VERSION ); ?></span>
 			</div>
 		</div>
 
