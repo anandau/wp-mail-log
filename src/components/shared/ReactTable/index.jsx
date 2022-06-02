@@ -30,7 +30,9 @@ function ReactTable({
 	resetError,
 	type = 'submission',
 	quickActions,
-	showRawHtml
+	showRawHtml,
+	date,
+	pageIndexs,
 }) {
     const [columns, setColumns] = useState(cols);
     const [skipPageReset, setSkipPageReset] = useState(false);
@@ -51,6 +53,12 @@ function ReactTable({
 		setSkipPageReset(false);
 	}, [data]);
 	
+	useEffect(() => {
+		// if (pageIndexs === 1) {
+			gotoPage(0);
+		// }
+	}, [date]);
+
     const IndeterminateCheckbox = forwardRef(
 		({ indeterminate, isAll, ...rest }, ref) => {
 			const defaultRef = useRef();
@@ -87,7 +95,7 @@ function ReactTable({
 			// autoResetPage: !skipPageReset,
 			initialState: {
 				pageIndex: 0,
-				pageSize: 5,
+				pageSize: 10,
 			},
 			manualPagination: true,
 			pageCount: totalPageCount,
@@ -123,7 +131,7 @@ function ReactTable({
 				  ]);
 		}
     );
-    
+
     const {
 		getTableProps,
 		getTableBodyProps,
@@ -167,7 +175,7 @@ function ReactTable({
 			pageIndex,
 			pageSize,
 		});
-	}, [fetchData, pageIndex, pageSize]);
+	}, [fetchData, pageIndex, pageSize,date]);
 
 	useEffect(() => {
 		onRowSelected &&
@@ -183,17 +191,6 @@ function ReactTable({
 			) : (
 				<>
 					<div
-						// onScroll={(e) => {
-						// 	const { scrollLeft } = e.target;
-						// 	debounce(() => {
-						// 		console.log({ scrollLeft });
-						// 		if (scrollLeft >= 14) {
-						// 			setMinimizeStatus(true);
-						// 		} else {
-						// 			setMinimizeStatus(false);
-						// 		}
-						// 	}, 1000);
-						// }}
 						// className="wml-relative wml-rt-wrapper wml-rounded-sm wml-overflow-x-scroll"
 						className=" wml-rt-wrapper wml-rounded-sm wml-overflow-x-scroll"
 					>
@@ -253,19 +250,6 @@ function ReactTable({
 													</td>
 												))}
 											</tr>
-
-											{/* {row.isExpanded && (
-												<tr className="wml-bg-gray-100">
-													<td
-														colSpan={visibleColumns.length}
-														className="wml-rt-sc-wrapper"
-													>
-														{renderRowSubComponent({
-															row,
-														})}
-													</td>
-												</tr>
-											)} */}
 											{row.isExpanded &&
 												renderRowSubComponent({
 													row,

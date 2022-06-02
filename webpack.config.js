@@ -135,6 +135,10 @@ module.exports = (env, options) => {
                                 dist: 'wp-mail-log/includes',
                             },
                             {
+                                src: path.join(__dirname, 'freemius'),
+                                dist: 'wp-mail-log/freemius',
+                            },
+                            {
                                 src: path.join(__dirname, 'classes'),
                                 dist: 'wp-mail-log/classes',
                             },

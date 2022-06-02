@@ -31,7 +31,7 @@ function Main() {
     localData ? moment(localData.endDate) : moment()
   );
   const [isOpen, setOpen] = useState(false);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(10);
   const [pageIndex, setPageIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   //Show Raw HTML or Renderd HMTL In Expanded Section
@@ -75,9 +75,8 @@ function Main() {
   const [preset, setPreset] = useState(dateLabel);
 
   //Get Data For React Table
-  const getData = async (pageIndex = 0, pageSize = 5) => {
+  const getData = async (pageIndex = 0, pageSize = 10) => {
     setIsLoading(true);
-
     const params = {
       pageSize: pageSize,
       pageIndex: pageIndex,
@@ -94,6 +93,7 @@ function Main() {
       setPageIndex(0);
     } else {
       setNoData(false);
+      setPageIndex(pageIndex);
     }
 
     data.length && setCurrentPageDataLength(data.length);
@@ -138,7 +138,7 @@ function Main() {
     }
     return col;
   };
-
+  
   //Get Date From Date Picker
   const getDate = () => {
     // const localStorageData = JSON.parse(localStorage.getItem("wmlDateFilter"));
@@ -252,9 +252,8 @@ function Main() {
 
   useEffect(() => {
     if (!preset || !date) return;
-
     getData(pageIndex, pageSize);
-  }, [preset, pageIndex, pageSize, date?.start, date?.end]);
+  }, [preset, pageSize, date?.start, date?.end, date]);
 
   useEffect(() => { }, [showRawHtml, columns]);
 
@@ -343,12 +342,11 @@ function Main() {
         }))
       );
     }
-
+    setPageIndex(0);
     setPreset(preset);
     closePopup && closePopup(null);
     // getData();
   }
-
   const onRowSelected = (ids) => {
     setSelectedRows(ids);
   };
@@ -435,6 +433,8 @@ function Main() {
               resetError={false}
               quickActions={[]}
               showRawHtml={showRawHtml}
+              date={date}
+              pageIndexs={pageIndex}
             />
           </div>
         }

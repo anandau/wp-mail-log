@@ -2,7 +2,7 @@
 Contributors: hardiksharma, wpvibes
 Tags: email, email logs, logs, email, capture emails, capture
 Requires at least: 4.0
-Tested up to: 4.8
+Tested up to: 6.0
 Stable tag: trunk
 Requires PHP: 5.4
 License: GPLv2 or later
@@ -40,6 +40,9 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 
 == Changelog ==
+
+= 0.4 =
+* Enhancements: UI improvements
 
 = 0.3 =
 * Added page in dashboard to View Logs.
