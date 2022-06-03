@@ -196,8 +196,12 @@ function Main() {
   // }, [startDate, endDate, dateLabel]);
 
   const handleRefresh = () => {
-    // getData(0, pageSize);
-    setPageIndex(0);
+    if (pageIndex !== 0) {
+      setPageIndex(0)
+    }
+    else {
+      getData(0, pageSize);      
+    }
   }
 
   const handleDeleteClick = () => {

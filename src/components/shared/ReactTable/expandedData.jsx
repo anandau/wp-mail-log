@@ -51,7 +51,7 @@ function ExpandedData({ row, cols, showRawHtml }) {
 							key={key}
 							className="wml-border-solid wml-border-0 wml-py-4 wml-px-3 wml-grid wml-grid-cols-4 wml-gap-4"
 						>
-							<dt className="wml-text-sm wml-flex wml-items-center wml-font-medium wml-text-gray-500">
+							<dt className="wml-text-sm wml-flex wml-font-medium wml-text-gray-500 wml-items-baseline">
 								{label}
 							</dt>
 							<dd className="wml-flex wml-text-sm wml-text-gray-900 wml-m-0 wml-col-span-3">
