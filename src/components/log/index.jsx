@@ -252,7 +252,6 @@ function Main() {
 
   useEffect(() => {
     if (!preset || !date) return;
-    console.log('use effect preset');
     getData(pageIndex, pageSize);
   }, [preset, date]);
 
