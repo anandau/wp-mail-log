@@ -38,8 +38,8 @@ function ReactTable({
     const [skipPageReset, setSkipPageReset] = useState(false);
 	
     const fetchData = useCallback(
-		({ pageSize, pageIndex }) => {
-			onFetch(pageIndex, pageSize);
+		({ pageSize, pageIndex, dates }) => {
+			onFetch(pageIndex, pageSize, dates);
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[]
@@ -58,6 +58,11 @@ function ReactTable({
 			gotoPage(0);
 		// }
 	}, [date]);
+	useEffect(() => {
+		if (pageIndexs === 0) {
+			gotoPage(0);
+		}
+	}, [pageIndexs]);
 
     const IndeterminateCheckbox = forwardRef(
 		({ indeterminate, isAll, ...rest }, ref) => {
@@ -174,8 +179,9 @@ function ReactTable({
 		fetchData({
 			pageIndex,
 			pageSize,
+			dates : date
 		});
-	}, [fetchData, pageIndex, pageSize,date]);
+	}, [fetchData, pageIndex, pageSize]);
 
 	useEffect(() => {
 		onRowSelected &&

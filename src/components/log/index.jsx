@@ -75,13 +75,13 @@ function Main() {
   const [preset, setPreset] = useState(dateLabel);
 
   //Get Data For React Table
-  const getData = async (pageIndex = 0, pageSize = 10) => {
+  const getData = async (pageIndex = 0, pageSize = 10, dates ) => {
     setIsLoading(true);
     const params = {
       pageSize: pageSize,
       pageIndex: pageIndex,
-      startDate: date.start?.format("YYYY-MM-DD"),
-      endDate: date.end?.format("YYYY-MM-DD"),
+      startDate: dates ? dates.start?.format("YYYY-MM-DD") : date.start?.format("YYYY-MM-DD"),
+      endDate: dates ? dates.end?.format("YYYY-MM-DD") : date.end?.format("YYYY-MM-DD"),
     };
 
     const entries = await fetchLogs(params);
@@ -93,9 +93,9 @@ function Main() {
       setPageIndex(0);
     } else {
       setNoData(false);
-      setPageIndex(pageIndex);
+      setPageIndex(pageIndex); 
     }
-
+    setPageSize(pageSize);
     data.length && setCurrentPageDataLength(data.length);
 
     setColumns(
@@ -196,8 +196,8 @@ function Main() {
   // }, [startDate, endDate, dateLabel]);
 
   const handleRefresh = () => {
-    if (pageIndex === 0) getData(0, pageSize);
-    setPageIndex(0);
+    getData(0, pageSize);
+    // setPageIndex(0);
   }
 
   const handleDeleteClick = () => {
@@ -253,7 +253,7 @@ function Main() {
   useEffect(() => {
     if (!preset || !date) return;
     getData(pageIndex, pageSize);
-  }, [preset, pageSize, date?.start, date?.end, date]);
+  }, [preset, date, pageIndex]);
 
   useEffect(() => { }, [showRawHtml, columns]);
 
@@ -411,7 +411,7 @@ function Main() {
             onClick={() => handleRefresh()}
             size="medium"
             variant="text"
-            className=" wml-flex wml-px-4 wml-py-2 wml-text-base wml-border-0 wml-bg-transparent"
+            className="wml-flex wml-px-4 wml-py-2 wml-text-base wml-border-0 wml-bg-transparent wml-cursor-pointer"
           >
             <HiRefresh />
           </Button>
