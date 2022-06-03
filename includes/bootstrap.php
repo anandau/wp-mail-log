@@ -27,10 +27,9 @@ class WP_MAIL_LOG {
 	public function __construct() {
 		$this->register_autoloader();
 
-		register_activation_hook( WML_BASE, [ $this, 'wml_activate' ] );
-		register_deactivation_hook( WML_BASE, [ $this, 'wml_deactivate' ] );
-
-		add_action( 'wpv/wml/delete_logs', [ $this, 'wml_delete_entry' ] );
+		// register_activation_hook( WML_BASE, [ $this, 'wml_activate' ] );
+		// register_deactivation_hook( WML_BASE, [ $this, 'wml_deactivate' ] );
+		// add_action( 'wpv/wml/delete_logs', [ $this, 'wml_delete_entry' ] );
 		// Register Rest API
 		add_action( 'rest_api_init', [ $this, 'init_rest_api' ] );
 
@@ -334,7 +333,7 @@ class WP_MAIL_LOG {
 	}
 
 	public function wml_activate() {
-		wp_schedule_event( time(), 'daily', 'wpv/wml/delete_logs' );
+		// wp_schedule_event( time(), 'daily', 'wpv/wml/delete_logs' );
 	}
 
 	public function wml_delete_entry() {
