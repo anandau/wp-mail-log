@@ -40,6 +40,9 @@ class WP_MAIL_LOG {
 		// Add Setting Page Header
 		add_action( 'in_admin_header', [ $this, 'in_admin_header' ] );
 
+		// Hide Screen option
+		add_filter('screen_options_show_screen', [ $this, 'remove_screen_options' ] );
+
 		// Create Table
 		add_action( 'plugins_loaded', [ 'WML\Classes\DbTable', 'wml_plugin_activated' ] );
 
@@ -173,6 +176,14 @@ class WP_MAIL_LOG {
 		<?php
 	}
 
+	function remove_screen_options() { 
+		$nav_links      = $this->get_nav_links();
+		$current_screen = get_current_screen();
+		if ( ! isset( $nav_links[ $current_screen->id ] ) ) {
+			return true;
+		}
+		return false; 
+	}
 	public function get_nav_links() {
 		$nav = [
 			'toplevel_page_wp-mail-log'          => [
