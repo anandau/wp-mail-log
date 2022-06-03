@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { fetchLogs } from "./fetch";
 import DatePickerCustom from '../Shared/DatePicker';
-import { FiRefreshCcw } from 'react-icons/fi';
+import { HiRefresh } from '@react-icons/all-files/hi/HiRefresh';
 import {
   AiFillDelete,
   AiOutlineWarning,
@@ -411,9 +411,9 @@ function Main() {
             onClick={() => handleRefresh()}
             size="medium"
             variant="text"
-            className=" wml-px-4 wml-py-2"
+            className=" wml-flex wml-px-4 wml-py-2 wml-text-base wml-border-0 wml-bg-transparent"
           >
-            <FiRefreshCcw />
+            <HiRefresh />
           </Button>
         </div>
 

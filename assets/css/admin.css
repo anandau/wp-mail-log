@@ -12,13 +12,16 @@
   align-items: center;
   gap: 0.5rem;
 }
-
+.wml-branding .wml-logo{
+  display: flex;
+}
 .wml-topbar .wml-branding h2 {
   color: rgba(31, 41, 55, 1);
   font-size: 1.5rem;
   line-height: 2rem;
   font-weight: 600;
   align-self: flex-end;
+  margin: 0;
 }
 .wml-topbar .wml-branding .wml-version {
   align-self: flex-end;
@@ -89,6 +92,7 @@
 }
 .wml-notice-link {
   margin: 10px;
+  text-decoration: none;
 }
 .wml-notice-link span {
   text-decoration: none;
