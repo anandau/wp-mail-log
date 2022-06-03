@@ -113,11 +113,11 @@ function Main() {
 
     setPage(Math.ceil(totalRows / pageSize));
 
-    setToLocalStorage('wmlDateFilter', {
-			startDate: date.start,
-			endDate: date.end,
-			queryType: preset,
-		});
+    // setToLocalStorage('wmlDateFilter', {
+		// 	startDate: dates.start || date.start,
+		// 	endDate: dates.end || date.end,
+		// 	queryType: preset,
+		// });
     // setPageSize(pageSize);
     // setPageIndex(pageIndex);
   };
@@ -196,8 +196,8 @@ function Main() {
   // }, [startDate, endDate, dateLabel]);
 
   const handleRefresh = () => {
-    getData(0, pageSize);
-    // setPageIndex(0);
+    // getData(0, pageSize);
+    setPageIndex(0);
   }
 
   const handleDeleteClick = () => {
@@ -250,10 +250,11 @@ function Main() {
     return wml_logs;
   };
 
-  useEffect(() => {
-    if (!preset || !date) return;
-    getData(pageIndex, pageSize);
-  }, [preset, date]);
+  // useEffect(() => {
+  //   if (!preset || !date) return;
+  //   console.log('get data ');
+  //   getData(pageIndex, pageSize);
+  // }, [preset, date]);
 
   useEffect(() => { }, [showRawHtml, columns]);
 
@@ -324,7 +325,11 @@ function Main() {
       start: startDate,
       end: endDate,
     });
-    
+    setToLocalStorage('wmlDateFilter', {
+			startDate: startDate,
+			endDate: endDate,
+			queryType: preset,
+		});
     if (preset !== 'Custom') {
       setPresets((prev) => {
         const ps = [...prev].map((p) => ({

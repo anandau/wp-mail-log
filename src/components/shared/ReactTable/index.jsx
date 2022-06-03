@@ -35,7 +35,7 @@ function ReactTable({
 	pageIndexs,
 }) {
     const [columns, setColumns] = useState(cols);
-    const [skipPageReset, setSkipPageReset] = useState(false);
+    // const [skipPageReset, setSkipPageReset] = useState(false);
 	
     const fetchData = useCallback(
 		({ pageSize, pageIndex, dates }) => {
@@ -49,9 +49,9 @@ function ReactTable({
 		setColumns(cols);
 	}, [cols]);
 
-    useEffect(() => {
-		setSkipPageReset(false);
-	}, [data]);
+    // useEffect(() => {
+	// 	setSkipPageReset(false);
+	// }, [data]);
 	
 	useEffect(() => {
 		// if (pageIndexs === 1) {
@@ -181,7 +181,7 @@ function ReactTable({
 			pageSize,
 			dates : date
 		});
-	}, [fetchData, pageIndex, pageSize]);
+	}, [fetchData, pageIndex, pageSize, date]);
 
 	useEffect(() => {
 		onRowSelected &&

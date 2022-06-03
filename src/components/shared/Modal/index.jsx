@@ -84,7 +84,7 @@ export default function Modal({
 							{!isLoading && (
 								<div className="wml-flex wml-font-bold wml-justify-between wml-text-lg wml-font-bold wml-mb-4 wml-border-b-2">
 									<div className=''>
-										<h3>{title} </h3>
+										<h3 className='wml-m-0'>{title} </h3>
 									</div>
 									<div className="">
 										<button

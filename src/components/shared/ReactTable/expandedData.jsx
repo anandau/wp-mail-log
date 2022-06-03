@@ -63,7 +63,7 @@ function ExpandedData({ row, cols, showRawHtml }) {
 								{
 									showRawHtml && (
 										<span className="wml-flex-grow raw-html">
-											<pre>{value}</pre>
+											<pre className="wml-m-0">{value}</pre>
 										</span>
 									)
 								}
