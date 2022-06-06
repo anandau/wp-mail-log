@@ -5,11 +5,14 @@ namespace WML\Classes;
 class Capture_Mail {
 
 	/**
-	 * Log all email to database
-	 *
-	 * @global object $wpdb
-	 * @param array $mail_info Information about email
-	 * @return array Information about email
+	 * This function fire on wp_mail filter in bootstrap file.
+	 * 
+	 * This function will save the email data to database table.
+	 * 
+	 * @access public
+	 * @since 0.3
+	 * @param array @var $mail_info this info comes with filter.
+	 * @return array unmodified $mail_info
 	 */
 	public static function log_email( $mail_info ) {
 		global $wpdb;

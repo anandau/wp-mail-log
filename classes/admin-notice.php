@@ -54,7 +54,8 @@ class Admin_Notice  {
 	 * This function add review notice if 10 log entries entered to database
 	 * 
 	 * @since 0.3
-	 * @return array @var $notice
+	 * @param array $notice array of notice with add filter
+	 * @return array updated array of notice
 	 * @access public
 	 * 
 	 */
