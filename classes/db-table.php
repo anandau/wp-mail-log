@@ -21,7 +21,7 @@ class DbTable {
 	}
 
 	/**
-	 * Create database table when the Plugin is installed for the first time
+	 * Create Database Table
 	 *
 	 * @return void
 	 * @since 0.3
