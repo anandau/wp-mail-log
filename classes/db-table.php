@@ -4,6 +4,14 @@ namespace WML\Classes;
 
 class DbTable {
 
+	/**
+	 * This function fire on plugins_loaded action in bootstrap file.
+	 * 
+	 * @access public
+	 * @since 0.3
+	 * @return void
+	 */
+
 	public static function wml_plugin_activated() {
 
 		$wml_db_version = '0.3';
@@ -15,8 +23,9 @@ class DbTable {
 	/**
 	 * Create database table when the Plugin is installed for the first time
 	 *
-	 * @global object $wpdb
-	 * @global string $table_name
+	 * @return void
+	 * @since 0.3
+	 * @access public
 	 */
 
 	public static function create_db_table() {
