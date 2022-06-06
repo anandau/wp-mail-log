@@ -17,10 +17,26 @@ class API extends WP_REST_Controller {
 
 	protected $namespace = 'wml/v1';
 	/**
-	 * Constructor.
+	 * The constructor of class. Automatically call when class object create
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
 	 */
 	public function __construct() {
 	}
+
+	/**
+	 * This function is called on rest_api_init action in bootstrap file.
+	 * 
+	 * This function will register the rest api endpoints.
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	 */
 
 	public function register_routes() {
 		register_rest_route(
@@ -55,12 +71,33 @@ class API extends WP_REST_Controller {
 		);
 	}
 
+	/**
+	 * This function return the JSON params to array from request.
+	 * 
+	 * @since 0.3
+	 * @param object $reuqest WP Rest Request
+	 * @return array 
+	 * @access private
+	 * 
+	 */
+
 	private function get_params( $request ) {
 		return $request->get_json_params();
 	}
 	private function make_params() {
 	}
 
+	/**
+	 * This function is called on wml_log api endpoint with creatable method.
+	 * 
+	 * This function return the result of logs based on params.
+	 * 
+	 * @since 0.3
+	 * @param \WP_REST_Request $request Full data about the request.
+	 * @return \WP_REST_Response Response object log result based on params
+	 * @access public
+	 * 
+	 */
 	public function view_log( WP_REST_Request $request ) {
 		global $wpdb;
 		$params = $this->get_params( $request );
@@ -129,6 +166,17 @@ class API extends WP_REST_Controller {
 		return rest_ensure_response( $res );
 	}
 
+	/**
+	 * This function is called on wml_log api endpoint with deletable method.
+	 * 
+	 * This function return wp rest response on basis of result of delete.
+	 * 
+	 * @since 0.3
+	 * @param \WP_REST_Request $request Full data about the request.
+	 * @return \WP_REST_Response Response object on success
+	 * @access public
+	 * 
+	 */
 	public function delete_log( WP_REST_Request $request ) {
 
 		global $wpdb;
@@ -148,6 +196,18 @@ class API extends WP_REST_Controller {
 		}
 		return rest_ensure_response( $message );
 	}
+
+	/**
+	 * This function is called on wml_log api endpoint with deletable method.
+	 * 
+	 * This function return wp rest response on basis of result of delete.
+	 * 
+	 * @since 0.3
+	 * @param string $context
+	 * @return array allowed html tags in content
+	 * @access protected
+	 * 
+	 */
 	protected function wml_kses_allowed_html( $context = 'post' ) {
 
 		$allowed_tags = wp_kses_allowed_html( $context );
@@ -161,6 +221,12 @@ class API extends WP_REST_Controller {
 
 		return $allowed_tags;
 	}
+	/**
+	 * Check if the user has the permission to edit posts
+	 * @access public
+	 * @since 0.3
+	 * @return bool|\WP_Error True on has permission, or WP_Error object on failure.
+	 */
 	public function check_permission() {
 		// Restrict endpoint to only users who have the edit_posts capability.
 		if ( ! current_user_can( 'edit_posts' ) ) {
@@ -170,9 +236,15 @@ class API extends WP_REST_Controller {
 		// This is a black-listing approach. You could alternatively do this via white-listing, by returning false here and changing the permissions check.
 		return true;
 	}
-
+	/**
+	 * This function is to save settings
+	 * @access public
+	 * @since 0.3
+	 * @param \WP_REST_Request $request Full data about the request.
+	 * @return \WP_REST_Response Response object on success
+	 */
 	public function save_settings( WP_REST_Request $request ) {
-
+		// TODO :: need to update return type with wp_rest_respnse
 		$params   = $this->get_params( $request );
 		$callback = $params['callback'];
 		$settings = new Settings();
