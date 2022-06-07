@@ -2,6 +2,13 @@
 
 namespace WML\Classes;
 
+/**
+ * Database Tables
+ * 
+ * This class is to manage database table.
+ *  
+ */
+
 class DbTable {
 
 	/**

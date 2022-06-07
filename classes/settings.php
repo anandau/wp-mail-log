@@ -2,6 +2,13 @@
 
 namespace WML\Classes;
 
+/**
+ * Settings
+ * 
+ * This class is to manage plugin settings.
+ *  
+ */
+
 class Settings {
 
 	/**

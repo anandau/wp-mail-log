@@ -12,6 +12,14 @@ use WP_REST_Request;
 use WP_Error;
 use WP_REST_Response;
 
+/**
+ * Plugin API Endpoints
+ * 
+ * This class is to manage plugin api endpoints
+ * 
+ * @extends WP_REST_Controller
+ *  
+*/
 class API extends WP_REST_Controller {
 
 

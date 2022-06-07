@@ -8,6 +8,12 @@ namespace WML;
 use WML\Classes\Admin_Notice;
 use WML\Classes\Settings;
 
+/**
+ * Main Functionality File
+ * 
+ * This class is to add functionality of plugin.
+ *  
+*/
 class WP_MAIL_LOG {
 
 	/**

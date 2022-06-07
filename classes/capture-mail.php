@@ -2,6 +2,12 @@
 
 namespace WML\Classes;
 
+/**
+ * Capture Mail
+ * 
+ * This class is to manage capture mail & save to databse.
+ *  
+ */
 class Capture_Mail {
 
 	/**
