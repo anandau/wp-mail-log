@@ -24,7 +24,7 @@ class Admin_Notice  {
 	 * To get the instance @var $instance
 	 * 
 	 * @since 0.3
-	 * @return @var
+	 * @return object $instance of class
 	 * @access public
 	 * 
 	 */
