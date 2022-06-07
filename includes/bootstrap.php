@@ -10,20 +10,48 @@ use WML\Classes\Settings;
 
 class WP_MAIL_LOG {
 
-
-
+	/**
+	 * Plugin Title
+	 * 
+	 * @var $wm_title string
+	*/
 	private $wml_title = 'WP Mail Log';
+	/**
+	 * The instance
+	 * 
+	 * @var $instance null|object
+	*/
 	public static $instance;
 
 	public $helper;
+	/**
+	 * Current Tab
+	 * 
+	 * @var $current_tab string
+	*/
 	private $current_tab = '';
+	/**
+	 * Return the instance of class
+	 * 
+	 * @since 0.3
+	 * @return object $instance of class
+	 * @access public
+	 * 
+	*/
 	public static function get_instance() {
 		if ( ! isset( self::$instance ) ) {
 			self::$instance = new self();
 		}
 		return self::$instance;
 	}
-
+	/**
+	 * The constructor of class. Automatically call when class object create
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	*/
 	public function __construct() {
 		$this->register_autoloader();
 
@@ -68,6 +96,14 @@ class WP_MAIL_LOG {
 		add_filter( 'admin_footer_text', [ $this, 'admin_footer_text' ] );
 	}
 
+	/**
+	 * Add admin menu
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	*/
 	public function admin_menu() {
 		add_menu_page(
 			__( 'WP Mail Log', 'wpv-wml' ),
@@ -82,7 +118,14 @@ class WP_MAIL_LOG {
 		add_submenu_page( 'wp-mail-log', __( 'WP Mail Logs', 'wpv-wml' ), __( 'Emails Logs', 'wpv-wml' ), 'manage_options', 'wp-mail-log', [ $this, 'create_wp_mail_page' ], 1 );
 		// add_submenu_page( 'wp-mail-log', 'WP Mail Log Settings', 'Settings', 'manage_options', 'wpv-wpml-settings', [ $this, 'wpml_settings' ], 5 );
 	}
-
+	/**
+	 * Create Setting page 
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	*/
 	public function wpml_settings() {
 		if ( isset( $_GET['nonce'] ) && ! wp_verify_nonce( $_GET['nonce'], 'wp_rest' ) ) {
 			die( 'Sorry, your nonce did not verify!' );
@@ -133,6 +176,17 @@ class WP_MAIL_LOG {
 	public function sidebar() {
 		echo '<div>Sidebar Content</div>';
 	}
+
+	/**
+	 * Create Header
+	 * 
+	 * Create header for our plugin pages
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	*/
 	public function in_admin_header() {
 		$nav_links      = $this->get_nav_links();
 		$current_screen = get_current_screen();
@@ -174,7 +228,16 @@ class WP_MAIL_LOG {
 
 		<?php
 	}
-
+	/**
+	 * Remove screen option
+	 * 
+	 * Remove screen option from our plugin page.
+	 * 
+	 * @since 0.3
+	 * @return bool
+	 * @access public
+	 * 
+	*/
 	function remove_screen_options() { 
 		$nav_links      = $this->get_nav_links();
 		$current_screen = get_current_screen();
@@ -183,6 +246,14 @@ class WP_MAIL_LOG {
 		}
 		return false; 
 	}
+	/**
+	 * Navigation link of Our Plugin
+	 * 
+	 * @since 0.3
+	 * @return bool
+	 * @access public
+	 * 
+	*/
 	public function get_nav_links() {
 		$nav = [
 			'toplevel_page_wp-mail-log'          => [
@@ -202,6 +273,17 @@ class WP_MAIL_LOG {
 		return $nav;
 	}
 
+	/**
+	 * Create Mail Log Page
+	 * 
+	 * Create page to view logs, render content using react js.
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	 */
+
 	public function create_wp_mail_page() {
 		?>
 		<div class="wml-content-section">
@@ -209,6 +291,17 @@ class WP_MAIL_LOG {
 		</div>
 		<?php
 	}
+
+	/**
+	 * Add Admin Scripts
+	 * 
+	 * Function fire on `admin_enqueue_scripts` hook
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	 */
 
 	public function wml_admin_enqueue_scripts() {
 		$settings = Settings::instance();
@@ -236,6 +329,16 @@ class WP_MAIL_LOG {
 		);
 	}
 
+	/**
+	 * Add Api endopints 
+	 * 
+	 * Function fire on `rest_api_init` hook
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	 */
 	public function init_rest_api() {
 		$controllers = [
 			new \WML\Classes\Api(),
@@ -244,11 +347,30 @@ class WP_MAIL_LOG {
 			$controller->register_routes();
 		}
 	}
-
+	/**
+	 * Register Autoloader
+	 * 
+	 * Register function as `__autoload()` implementation.
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 * 
+	 */
 	private function register_autoloader() {
 		spl_autoload_register( [ __CLASS__, 'autoload' ] );
 	}
-
+	/**
+	 * Run Autoloader
+	 * 
+	 * Autoloader will add classes
+	 * 
+	 * @param string $class Class name.
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 *
+	 */
 	public function autoload( $class ) {
 
 		if ( 0 !== strpos( $class, __NAMESPACE__ ) ) {
@@ -272,7 +394,14 @@ class WP_MAIL_LOG {
 			}
 		}
 	}
-
+	/**
+	 * Add Mail Review Notice
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 *
+	 */
 	public function wpv_mail_review() {
 		$user = \wp_get_current_user();
 		$roles = ( array ) $user->roles;
@@ -291,15 +420,39 @@ class WP_MAIL_LOG {
 			add_action( 'admin_notices', [ $this, 'wml_review_box' ] );
 		}
 	}
-
+	/**
+	 * Set Notice to Remind Later
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 *
+	 */
 	public function wml_remind_later() {
 		set_transient( 'wml_remind_later', 'show again', WEEK_IN_SECONDS );
 	}
-
+	/**
+	 * Set Review Notice to Done
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 *
+	 */
 	public function wml_review_done() {
 		update_option( 'wml_review', 'done', false );
 	}
-	public function wml_review_box( $review ) {
+
+	/**
+	 * Review Notice HTML
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 *
+	 */
+
+	public function wml_review_box( ) {
 		?>
 		<div class="wml-review notice notice-success is-dismissible">
 			<div class="wml-logo">
@@ -331,11 +484,29 @@ class WP_MAIL_LOG {
 		</div>
 		<?php
 	}
-
+	/**
+	 * Fire on Plugin Activation Hook
+	 * 
+	 * Write the function which will fire on plugin Activate.
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 *
+	 */
 	public function wml_activate() {
 		// wp_schedule_event( time(), 'daily', 'wpv/wml/delete_logs' );
 	}
-
+	/**
+	 * Delete Logs Automatically
+	 * 
+	 * This function fire on wp_schedule_event.
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 *
+	 */
 	public function wml_delete_entry() {
 		global $wpdb;
 
@@ -366,9 +537,31 @@ class WP_MAIL_LOG {
 		}
 	}
 
+	/**
+	 * Fire on Plugin Deactivation hook
+	 * 
+	 * Write the function which will fire on plugin deactivate.
+	 * 
+	 * @since 0.3
+	 * @return void
+	 * @access public
+	 *
+	 */
+
 	public function wml_deactivate() {
 		wp_clear_scheduled_hook( 'wpv/wml/delete_logs' );
 	}
+
+
+	/**
+	 * Update Admin Footer Text
+	 * 
+	 * @since 0.3
+	 * @param string $footer_text Footer Text
+	 * @return string updated $footer_text
+	 * @access public
+	 *
+	 */
 
 	public function admin_footer_text( $footer_text ) {
 		$screen = get_current_screen();

@@ -72,7 +72,7 @@ class Admin_Notice  {
 		global $wpdb;
 		$rowcount = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wml_entries" );
 
-		if ( $rowcount > 10 ) {
+		if ( $rowcount > 2 ) {
 			$notice[] = 'wpv_mail_review';
 		}
 		return $notice;

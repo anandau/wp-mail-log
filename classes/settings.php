@@ -66,12 +66,12 @@ class Settings {
 	 * 
 	 * @param array $data data to save in databse
 	 * @return \WP_REST_Response Response object on success
-	 * * @since 0.3
+	 * @since 0.3
 	 * @access public
 	 * 
 	 */
 	public function wml_save_config( $data ) {
-		// TODO :: retunr method response update
+		// TODO :: return method response update
 		$wpv_wml_settings               = [];
 		$wpv_wml_settings['deleteDays'] = $data['deleteDays'];
 		$wpv_wml_settings['deleteLogs'] = $data['deleteLogs'];
