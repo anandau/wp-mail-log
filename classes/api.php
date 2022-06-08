@@ -77,6 +77,18 @@ class API extends WP_REST_Controller {
 				],
 			]
 		);
+		register_rest_route(
+			$this->namespace,
+			'/send_mail',
+			// Save Settings done
+			[
+				[
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => [ $this, 'send_email' ],
+					'permission_callback' => [ $this, 'check_permission' ],
+				],
+			]
+		);
 	}
 
 	/**
@@ -258,5 +270,30 @@ class API extends WP_REST_Controller {
 		$settings = new Settings();
 		$res      = $settings->$callback( $params );
 		wp_send_json( $res );
+	}
+
+	/**
+	 * This function is to send email
+	 * @access public
+	 * @since 0.5
+	 * @param \WP_REST_Request $request Full data about the request.
+	 * @return \WP_REST_Response Response object on success
+	 */
+
+	public function send_email( WP_REST_Request $request ){
+		$params   = $this->get_params( $request );
+
+		$email = $params['to_email'];
+		$subject = $params['subject'];
+		$message = $params['message'];
+		$headers = $params['headers'];
+		if($params['attachments']){
+			$attachments = [];
+		}else{
+			$attachments = $params['attachments'];	
+		}
+		$response = wp_mail($email, $subject, $message, $headers, $attachments);
+		
+		return rest_ensure_response( $response );
 	}
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { fetchLogs } from "./fetch";
+import { fetchLogs, sendMail } from "./fetch";
 import DatePickerCustom from '../Shared/DatePicker';
 import { HiRefresh } from '@react-icons/all-files/hi/HiRefresh';
 import {
@@ -9,6 +9,7 @@ import {
   AiOutlineCheckCircle,
   AiOutlineLoading,
 } from "react-icons/ai";
+import { BsFillForwardFill } from "react-icons/bs"
 import "./index.scss";
 import moment from 'moment';
 import { getPresets } from '../Shared/DatePicker/utils';
@@ -17,6 +18,7 @@ import Modal from "../shared/Modal";
 import Button from "../shared/Buttons";
 import Toggle from "../shared/Toggle";
 import { getFromLocalStorage, setToLocalStorage } from "../shared/utils";
+import MailForward from "./MailForward";
 
 function Main() {
   const localData = getFromLocalStorage("wmlDateFilter");
@@ -40,6 +42,9 @@ function Main() {
   const [selectedRows, setSelectedRows] = useState([]);
   //To Open Model Poup On Delete Click
   const [showDeletePopup, setShowDeletePopup] = useState(false);
+  const [showForwardPopup, setShowForwardPopup] = useState(false);
+  const [sendToMail, setSendToMail] = useState('');
+  const [mailContent, setMailContent] = useState(false);
   const [allRowsSelected, setAllRowsSelected] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [currentPageDataLength, setCurrentPageDataLength] = useState(0);
@@ -361,6 +366,17 @@ function Main() {
   };
   const isOutsideRange = () => false;
 
+  const onForwardClick = () => {
+    setShowForwardPopup(!showForwardPopup);
+    
+    const selectedData = data.filter((p) => p.id === selectedRows[0])
+    setMailContent(selectedData[0]);
+  }
+
+  const handleSendMail = async () => {
+    const response = await sendMail(mailContent);
+    setShowForwardPopup(!showForwardPopup);
+  }
   return (
     <>
       {/* Contorller Start */}
@@ -377,9 +393,29 @@ function Main() {
             modalType="confirm"
             isLoading={deleteLoading}
             loadingDescription="Please wait white your setting are being saved..."
-            onCancel={() => {setShowDeletePopup(false)}}
+            onCancel={() => { setShowDeletePopup(false) }}
           >
             <PopupBodyComponent />
+          </Modal>
+        </div>
+      )}
+      {showForwardPopup && (
+        <div className="wml-delete-popup popup-overlay">
+          <Modal
+            disabledOkButton={false}
+            title="Mail Forward"
+            description={""}
+            open={showForwardPopup}
+            setOpen={setOpen}
+            onOkClick={handleSendMail}
+            okBtnText="Forward"
+            modalType="confirm"
+            isLoading={deleteLoading}
+            loadingDescription="Please wait white your setting are being saved..."
+            onCancel={() => { setShowForwardPopup(false) }}
+          >
+            <MailForward data={mailContent}
+              onInputChange={(value) => setSendToMail(value)} />
           </Modal>
         </div>
       )}
@@ -405,6 +441,16 @@ function Main() {
               className="wml-button wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
             >
               <AiFillDelete />
+            </Button>
+            <Button
+              onClick={() => onForwardClick()}
+              title={selectedRows.length === 1 ? 'Forward Mail' : 'Select a entry to delete'}
+              disabled = { selectedRows.length === 1 ? false : true }
+              size="medium"
+              variant="primary"
+              className="wml-button wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
+            >
+              <BsFillForwardFill />
             </Button>
           </div>
         </div>
