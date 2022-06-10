@@ -10,6 +10,7 @@ import {
   AiOutlineLoading,
 } from "react-icons/ai";
 import { BsFillForwardFill } from "react-icons/bs"
+import { MdOutlineRefresh } from "react-icons/md"
 import "./index.scss";
 import moment from 'moment';
 import { getPresets } from '../Shared/DatePicker/utils';
@@ -19,6 +20,7 @@ import Button from "../shared/Buttons";
 import Toggle from "../shared/Toggle";
 import { getFromLocalStorage, setToLocalStorage } from "../shared/utils";
 import MailForward from "./MailForward";
+import MailResend from "./MailResend";
 
 function Main() {
   const localData = getFromLocalStorage("wmlDateFilter");
@@ -43,6 +45,7 @@ function Main() {
   //To Open Model Poup On Delete Click
   const [showDeletePopup, setShowDeletePopup] = useState(false);
   const [showForwardPopup, setShowForwardPopup] = useState(false);
+  const [showResendPopup, setShowResendPopup] = useState(false);
   const [sendToMail, setSendToMail] = useState('');
   const [mailContent, setMailContent] = useState(false);
   const [allRowsSelected, setAllRowsSelected] = useState(false);
@@ -373,10 +376,21 @@ function Main() {
     setMailContent(selectedData[0]);
   }
 
+  const onResendClick = () => {
+    console.log('resend click ', showResendPopup);
+    setShowResendPopup(!showResendPopup);
+    
+    const selectedData = data.filter((p) => p.id === selectedRows[0])
+    setMailContent(selectedData[0]);
+  }
+
   const handleSendMail = async () => {
+    mailContent['to_email'] = sendToMail;
     const response = await sendMail(mailContent);
     setShowForwardPopup(!showForwardPopup);
   }
+
+  console.log('showResendPopup ', showResendPopup);
   return (
     <>
       {/* Contorller Start */}
@@ -419,6 +433,9 @@ function Main() {
           </Modal>
         </div>
       )}
+       {showResendPopup && (
+        <MailResend setOpen={setOpen} data={mailContent} showResendPopup={showResendPopup} onCancel={() => setShowResendPopup(false)} />
+      )}
       
       <div className="wml-control-wrapper">
         <div className="wml-flex">
@@ -451,6 +468,16 @@ function Main() {
               className="wml-button wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
             >
               <BsFillForwardFill />
+            </Button>
+            <Button
+              onClick={() => onResendClick()}
+              title={selectedRows.length === 1 ? 'Resend Mail' : 'Select a entry to delete'}
+              disabled = { selectedRows.length === 1 ? false : true }
+              size="medium"
+              variant="primary"
+              className="wml-button wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
+            >
+              <MdOutlineRefresh />
             </Button>
           </div>
         </div>

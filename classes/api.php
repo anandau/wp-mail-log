@@ -282,7 +282,7 @@ class API extends WP_REST_Controller {
 
 	public function send_email( WP_REST_Request $request ){
 		$params   = $this->get_params( $request );
-
+		
 		$email = $params['to_email'];
 		$subject = $params['subject'];
 		$message = $params['message'];
