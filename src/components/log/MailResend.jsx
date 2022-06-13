@@ -4,6 +4,7 @@ import { sendMail } from "./fetch";
 
 function MailResend({ data, setOpen, showResendPopup, onCancel }) {
     
+    const mailData = { ...data };
     const [mailHeader, setMailHeader] = useState([]);
     
     const [toEmail, setToEmail] = useState([]);
@@ -15,24 +16,21 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
     const [sendToEmails, setSendToEmails] = useState([]);
 
     useEffect(() => {
-        console.log('data get ', data);
         setToEmail(data['to_email'].split(','));
         const header = data['headers'].split(/\r?\n/);
-        var mailHeader1 = [];
-        var mailHeader2 = {};
+        var mailHeaderUpdate = [];
         header.forEach((h) => {
             if (h !== '') {
                 var split = h.split(':');
-                mailHeader1[split[0].trim()] = split[1].trim();   
-                mailHeader2[split[0].trim()] = split[1].trim();   
+                mailHeaderUpdate[split[0].trim()] = split[1].trim(); 
             }
         })
-        setMailHeader(mailHeader1);
-        setCCEmail(mailHeader1['Cc']?.split(','));
-        setBCCEmail(mailHeader1['Bcc']?.split(','));
+        setMailHeader(mailHeaderUpdate);
+        setCCEmail(mailHeaderUpdate['Cc']?.split(','));
+        setBCCEmail(mailHeaderUpdate['Bcc']?.split(','));
 
-        setSendCCToEmails(mailHeader1['Cc']?.split(','));
-        setSendBCCToEmails(mailHeader1['Bcc']?.split(','));
+        setSendCCToEmails(mailHeaderUpdate['Cc']?.split(','));
+        setSendBCCToEmails(mailHeaderUpdate['Bcc']?.split(','));
         setSendToEmails(data['to_email'].split(','));
     }, [data]);
     
@@ -65,27 +63,62 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
     }
 
     const handleSendMail = async () => {
-        data['to_email'] = sendToEmails;
+        
+        mailData['to_email'] = sendToEmails;
         mailHeader['Cc'] = sendCCToEmails;
         mailHeader['Bcc'] = sendBCCToEmails;
-        
+
         var str = '';
         Object.keys(mailHeader).forEach(k => {
-            console.log('k ', k, ' value ', mailHeader[k].length)
             if (mailHeader[k].length) {
-                str += `${k}: ${mailHeader[k]} \n`                
+                str += `${k}: ${mailHeader[k]} \n`;
             }
         })
-        console.log('header before ', data.headers);
-        data.headers = str;
-        // console.log('final str a ', str);
-        console.log('final header ', data.headers);
-        // const response = await sendMail(data);
-        onCancel(false);
+        mailData.headers = str;
+        console.log('mail data ', mailData);
+        // const response = await sendMail(mailData);
+        // console.log('respnse ', response);
+        if (response) {
+            onCancel(false);            
+        }
+    }
+
+    const RenderMailList = ({item, type, onChange}) => {
+        console.log('item ', item);
+        return (
+            <>
+                <div className="wml-mail-wrapper">
+                    
+                        {
+                            item && <div className="wml-mail-label wml-w-1/3">{ type }</div>
+                    }
+                    <div className="wml-mail-items">
+                        {
+                            item?.map((mail, key) => (
+                                <>
+                                {
+                                    key !== 0 && <div className="wml-inline-flex wml-w-1/3"></div>
+                                }
+                                <div className="wml-mail-item wml-items-center wml-inline-flex wml-w-1/2">
+                                    <input
+                                        id={mail.trim()}
+                                        name={mail.trim()}
+                                        type="checkbox"
+                                        onChange={(event) => onChange(event)}
+                                    />
+                                    <label htmlFor={mail} >{mail}</label>
+                                </div>
+                                </>
+                            ))
+                        }
+                    </div>
+                </div>
+            </>
+        );
     }
     return (
         <>
-            <div className="wml-delete-popup popup-overlay">
+            <div className="wml-resend-popup popup-overlay">
                 <Modal
                     disabledOkButton={false}
                     title="Mail Resend"
@@ -97,26 +130,39 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                     modalType="confirm"
                     onCancel={() => { onCancel(false) }}
                 >
+                    <div className="wml-mail-wrapper wml-flex">
                     {
-                        toEmail?.map((mail) => (
-                            <div className="wml-flex wml-justify-center wml-items-center">
-                                <input
-                                    id={mail.trim()}
-                                    name={mail.trim()}
-                                    type="checkbox"
-                                    defaultChecked={true}
-                                    onChange={(event) => onCheckChange(event)}
-                                />
-                                <label htmlFor={mail} >{mail}</label>
+                        toEmail && <div className="wml-mail-label wml-w-1/3">To Email</div>
+                            }
+                            <div className="wml-mail-items">
+                        {
+                            toEmail?.map((mail) => (
+                                <>
+                                    <div className=" wml-mail-item wml-inline-flex wml-items-center wml-w-1/2">
+                                        <input
+                                            id={mail.trim()}
+                                            name={mail.trim()}
+                                            type="checkbox"
+                                            defaultChecked={true}
+                                            onChange={(event) => onCheckChange(event)}
+                                        />
+                                        <label htmlFor={mail} >{mail}</label>
+                                    </div>
+                                </>
+                            ))
+                            }
                             </div>
-                        ))
-                    }
+                            </div>
+                        <div className="wml-mail-wrapper wml-flex">
                     {
-                        ccEmail && <div>CC Email</div>
-                    }
+                        ccEmail && <div className="wml-mail-label wml-w-1/3">CC Email</div>
+                        }
+                        <div className="wml-mail-items">
                     {
-                        ccEmail?.map((mail) => (
-                            <div className="wml-flex wml-justify-center wml-items-center">
+                        ccEmail?.map((mail, key) => (
+                            <>
+                                
+                            <div className="wml-items-center">
                                 <input
                                     id={mail.trim()}
                                     name={mail.trim()}
@@ -126,25 +172,35 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                                 />
                                 <label htmlFor={mail} >{mail}</label>
                             </div>
+                            </>
                         ))
-                    }
-                    {
-                        ccEmail && <div>BCC Email</div>
-                    }
-                    {
-                        bccEmail?.map((mail) => (
-                            <div className="wml-flex wml-justify-center wml-items-center">
-                                <input
-                                    id={mail.trim()}
-                                    name={mail.trim()}
-                                    type="checkbox"
-                                    defaultChecked={true}
-                                    onChange={(event) => onCheckChangeBCC(event)}
-                                />
-                                <label htmlFor={mail} >{mail}</label>
+                        }
+                        </div>
+                        </div>
+                        <div className="wml-mail-wrapper wml-flex">
+                            {
+                                
+                        bccEmail && ( <><div className="wml-mail-label wml-w-1/3">BCC Email</div></>)
+                            }
+                            <div className="wml-mail-items">
+                        {
+                            bccEmail?.map((mail, key) => (
+                                <>
+                                    <div className="">
+                                        <input
+                                            id={mail.trim()}
+                                            name={mail.trim()}
+                                            type="checkbox"
+                                            defaultChecked={true}
+                                            onChange={(event) => onCheckChangeBCC(event)}
+                                        />
+                                        <label htmlFor={mail} >{mail}</label>
+                                    </div>
+                                </>
+                            ))
+                                }
                             </div>
-                        ))
-                    }
+                            </div>
                 </Modal>
             </div>
             

@@ -377,7 +377,6 @@ function Main() {
   }
 
   const onResendClick = () => {
-    console.log('resend click ', showResendPopup);
     setShowResendPopup(!showResendPopup);
     
     const selectedData = data.filter((p) => p.id === selectedRows[0])
@@ -390,7 +389,6 @@ function Main() {
     setShowForwardPopup(!showForwardPopup);
   }
 
-  console.log('showResendPopup ', showResendPopup);
   return (
     <>
       {/* Contorller Start */}
