@@ -133,7 +133,7 @@ class WP_MAIL_LOG {
 	 * 
 	*/
 	public function wpml_settings() {
-		if ( isset( $_GET['nonce'] ) && ! wp_verify_nonce( $_GET['nonce'], 'wp_rest' ) ) {
+		if ( isset( $_GET['wml_nonce'] ) && ! wp_verify_nonce( $_GET['wml_nonce'], 'wp_rest' ) ) {
 			die( 'Sorry, your nonce did not verify!' );
 		}
 
@@ -154,7 +154,7 @@ class WP_MAIL_LOG {
 						<?php
 						foreach ( $setting_pages as $key => $label ) {
 							?>
-							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settings&tab=<?php echo esc_html( $key . add_query_arg( 'nonce', wp_create_nonce( 'wp_rest' ) ) ); ?>"><?php echo esc_html( $label ); ?></a>
+							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settings&tab=<?php echo esc_html( $key . add_query_arg( 'wml_nonce', wp_create_nonce( 'wp_rest' ) ) ); ?>"><?php echo esc_html( $label ); ?></a>
 							<?php
 						}
 						?>
@@ -414,7 +414,7 @@ class WP_MAIL_LOG {
 		if($roles[0] !== 'administrator'){
 			return;
 		}
-		if ( isset( $_GET['nonce'] ) && ! wp_verify_nonce( $_GET['nonce'], 'wp_rest' ) ) {
+		if ( isset( $_GET['wml_nonce'] ) && ! wp_verify_nonce( $_GET['wml_nonce'], 'wp_rest' ) ) {
 			die( 'Sorry, your nonce did not verify!' );
 		}
 		if ( isset( $_GET['wml_remind_later'] ) ) {
@@ -483,8 +483,8 @@ class WP_MAIL_LOG {
 				<span class="wml-notic-link-wrapper">
 					<a class="wml-notice-link" target="_blank" href="https://wordpress.org/support/plugin/wp-mail-log/reviews/#new-post" class="button button-primary"><span class="dashicons dashicons-heart"></span><?php esc_html_e( 'Ok, you deserve it!', 'wpv-wml' ); ?></a>
 					<a class="wml-notice-link" href="<?php echo esc_html( 
-						add_query_arg(['wml_remind_later' => 'later', 'nonce' => wp_create_nonce( 'wp_rest' ) ] )) ?>"><span class="dashicons dashicons-schedule"></span><?php esc_html_e( 'May Be Later', 'wpv-wml' ); ?></a>
-					<a class="wml-notice-link" href="<?php echo esc_html( add_query_arg( ['wml_review_done' => 'done', 'nonce' => wp_create_nonce( 'wp_rest' ) ] )); ?>"><span class="dashicons dashicons-smiley"></span><?php esc_html_e( 'Already Done', 'wpv-wml' ); ?></a>
+						add_query_arg(['wml_remind_later' => 'later', 'wml_nonce' => wp_create_nonce( 'wp_rest' ) ] )) ?>"><span class="dashicons dashicons-schedule"></span><?php esc_html_e( 'May Be Later', 'wpv-wml' ); ?></a>
+					<a class="wml-notice-link" href="<?php echo esc_html( add_query_arg( ['wml_review_done' => 'done', 'wml_nonce' => wp_create_nonce( 'wp_rest' ) ] )); ?>"><span class="dashicons dashicons-smiley"></span><?php esc_html_e( 'Already Done', 'wpv-wml' ); ?></a>
 				</span>
 			</div>
 		</div>
