@@ -43,6 +43,9 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 == Changelog ==
 
+= 0.5 =
+* Fixed: issue with WooCommerce product export
+
 = 0.4 =
 * Enhancements: UI improvements
 * Tested for compatibility with latest WordPress release
