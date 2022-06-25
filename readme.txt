@@ -43,6 +43,9 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 == Changelog ==
 
+= 0.6 =
+* Tweak: Button Added to Mail Forward & Resend 
+
 = 0.5 =
 * Fixed: issue with WooCommerce product export
 

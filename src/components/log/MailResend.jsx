@@ -138,7 +138,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                         {
                             toEmail?.map((mail) => (
                                 <>
-                                    <div className=" wml-mail-item wml-inline-flex wml-items-center wml-w-1/2">
+                                    <div className=" wml-mail-item wml-inline-flex wml-items-center wml-w-full">
                                         <input
                                             id={mail.trim()}
                                             name={mail.trim()}
@@ -153,7 +153,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                             }
                             </div>
                             </div>
-                        <div className="wml-mail-wrapper wml-flex">
+                        <div className={`wml-mail-wrapper wml-flex ${ccEmail ? 'wml-my-3' : ''}`}>
                     {
                         ccEmail && <div className="wml-mail-label wml-w-1/3">CC Email</div>
                         }
@@ -170,14 +170,14 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                                     defaultChecked={true}
                                     onChange={(event) => onCheckChangeCC(event)}
                                 />
-                                <label htmlFor={mail} >{mail}</label>
+                                <label htmlFor={mail} >{mail.trim()}</label>
                             </div>
                             </>
                         ))
                         }
                         </div>
                         </div>
-                        <div className="wml-mail-wrapper wml-flex">
+                        <div className={`wml-mail-wrapper wml-flex ${bccEmail ? 'wml-my-3' : ''}`}>
                             {
                                 
                         bccEmail && ( <><div className="wml-mail-label wml-w-1/3">BCC Email</div></>)
@@ -194,7 +194,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                                             defaultChecked={true}
                                             onChange={(event) => onCheckChangeBCC(event)}
                                         />
-                                        <label htmlFor={mail} >{mail}</label>
+                                        <label htmlFor={mail} >{mail.trim()}</label>
                                     </div>
                                 </>
                             ))
