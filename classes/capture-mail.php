@@ -4,17 +4,17 @@ namespace WML\Classes;
 
 /**
  * Capture Mail
- * 
+ *
  * This class is to manage capture mail & save to databse.
- *  
+ *
  */
 class Capture_Mail {
 
 	/**
 	 * This function fire on wp_mail filter in bootstrap file.
-	 * 
+	 *
 	 * This function will save the email data to database table.
-	 * 
+	 *
 	 * @access public
 	 * @since 0.3
 	 * @param array @var $mail_info this info comes with filter.

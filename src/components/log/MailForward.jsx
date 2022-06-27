@@ -32,7 +32,7 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
 
   return (
       <>
-      <div className="wml-delete-popup popup-overlay">
+      <div className="wml-forward-popup popup-overlay">
         <Modal
           disabledOkButton={false}
           title="Mail Forward"

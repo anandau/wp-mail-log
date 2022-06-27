@@ -4,16 +4,16 @@ namespace WML\Classes;
 
 /**
  * Database Tables
- * 
+ *
  * This class is to manage database table.
- *  
+ *
  */
 
 class DbTable {
 
 	/**
 	 * This function fire on plugins_loaded action in bootstrap file.
-	 * 
+	 *
 	 * @access public
 	 * @since 0.3
 	 * @return void

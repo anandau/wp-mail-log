@@ -10,21 +10,21 @@ use WML\Classes\Settings;
 
 /**
  * Main Functionality File
- * 
+ *
  * This class is to add functionality of plugin.
- *  
+ *
 */
 class WP_MAIL_LOG {
 
 	/**
 	 * Plugin Title
-	 * 
+	 *
 	 * @var $wm_title string
 	*/
 	private $wml_title = 'WP Mail Log';
 	/**
 	 * The instance
-	 * 
+	 *
 	 * @var $instance null|object
 	*/
 	public static $instance;
@@ -32,17 +32,17 @@ class WP_MAIL_LOG {
 	public $helper;
 	/**
 	 * Current Tab
-	 * 
+	 *
 	 * @var $current_tab string
 	*/
 	private $current_tab = '';
 	/**
 	 * Return the instance of class
-	 * 
+	 *
 	 * @since 0.3
 	 * @return object $instance of class
 	 * @access public
-	 * 
+	 *
 	*/
 	public static function get_instance() {
 		if ( ! isset( self::$instance ) ) {
@@ -52,11 +52,11 @@ class WP_MAIL_LOG {
 	}
 	/**
 	 * The constructor of class. Automatically call when class object create
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	*/
 	public function __construct() {
 		$this->register_autoloader();
@@ -74,7 +74,7 @@ class WP_MAIL_LOG {
 		add_action( 'in_admin_header', [ $this, 'in_admin_header' ] );
 
 		// Hide Screen option
-		add_filter('screen_options_show_screen', [ $this, 'remove_screen_options' ] );
+		add_filter( 'screen_options_show_screen', [ $this, 'remove_screen_options' ] );
 
 		// Create Table
 		add_action( 'plugins_loaded', [ 'WML\Classes\DbTable', 'wml_plugin_activated' ] );
@@ -104,11 +104,11 @@ class WP_MAIL_LOG {
 
 	/**
 	 * Add admin menu
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	*/
 	public function admin_menu() {
 		add_menu_page(
@@ -125,12 +125,12 @@ class WP_MAIL_LOG {
 		// add_submenu_page( 'wp-mail-log', 'WP Mail Log Settings', 'Settings', 'manage_options', 'wpv-wpml-settings', [ $this, 'wpml_settings' ], 5 );
 	}
 	/**
-	 * Create Setting page 
-	 * 
+	 * Create Setting page
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	*/
 	public function wpml_settings() {
 		if ( isset( $_GET['wml_nonce'] ) && ! wp_verify_nonce( $_GET['wml_nonce'], 'wp_rest' ) ) {
@@ -185,13 +185,13 @@ class WP_MAIL_LOG {
 
 	/**
 	 * Create Header
-	 * 
+	 *
 	 * Create header for our plugin pages
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	*/
 	public function in_admin_header() {
 		$nav_links      = $this->get_nav_links();
@@ -206,7 +206,7 @@ class WP_MAIL_LOG {
 					<svg viewBox="0 0 831 775" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 						<!-- Generator: Sketch 57.1 (83088) - https://sketch.com -->
 						<title>WP Mail Log</title>
-						<desc>Email Log for Wordpress</desc>
+						<desc>Email Log for WordPress</desc>
 						<g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
 							<g id="El-logo-blue" fill-rule="nonzero">
 								<path d="M227.7,160.1 C227.7,155.8 229,151.8 231.3,148.5 C232.4,146.8 233.8,145.3 235.3,144.1 C238.9,141.1 243.5,139.3 248.5,139.3 L582.7,139.3 C587,139.3 591,140.6 594.3,142.9 C596.5,144.4 598.4,146.3 599.9,148.5 C602.1,151.8 603.5,155.8 603.5,160.1 L603.5,394.9 L830.8,257.3 L446.5,10.2 C427.4,-2.1 402.9,-2.1 383.8,10.2 L0.3,257.2 L227.6,394.8 L227.6,160.1 L227.7,160.1 Z" id="Path" fill="#154DAE"></path>
@@ -228,7 +228,7 @@ class WP_MAIL_LOG {
 				echo esc_html( $this->wml_title );
 				?>
 				</h2>
-				<span class="wml-version"><?php echo "v ". esc_html( WML_VERSION ); ?></span>
+				<span class="wml-version"><?php echo 'v ' . esc_html( WML_VERSION ); ?></span>
 			</div>
 		</div>
 
@@ -236,29 +236,29 @@ class WP_MAIL_LOG {
 	}
 	/**
 	 * Remove screen option
-	 * 
+	 *
 	 * Remove screen option from our plugin page.
-	 * 
+	 *
 	 * @since 0.3
 	 * @return bool
 	 * @access public
-	 * 
+	 *
 	*/
-	function remove_screen_options() { 
+	public function remove_screen_options() {
 		$nav_links      = $this->get_nav_links();
 		$current_screen = get_current_screen();
 		if ( ! isset( $nav_links[ $current_screen->id ] ) ) {
 			return true;
 		}
-		return false; 
+		return false;
 	}
 	/**
 	 * Navigation link of Our Plugin
-	 * 
+	 *
 	 * @since 0.3
 	 * @return bool
 	 * @access public
-	 * 
+	 *
 	*/
 	public function get_nav_links() {
 		$nav = [
@@ -281,13 +281,13 @@ class WP_MAIL_LOG {
 
 	/**
 	 * Create Mail Log Page
-	 * 
+	 *
 	 * Create page to view logs, render content using react js.
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	 */
 
 	public function create_wp_mail_page() {
@@ -300,13 +300,13 @@ class WP_MAIL_LOG {
 
 	/**
 	 * Add Admin Scripts
-	 * 
+	 *
 	 * Function fire on `admin_enqueue_scripts` hook
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	 */
 
 	public function wml_admin_enqueue_scripts() {
@@ -336,14 +336,14 @@ class WP_MAIL_LOG {
 	}
 
 	/**
-	 * Add Api endopints 
-	 * 
+	 * Add Api endopints
+	 *
 	 * Function fire on `rest_api_init` hook
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	 */
 	public function init_rest_api() {
 		$controllers = [
@@ -355,22 +355,22 @@ class WP_MAIL_LOG {
 	}
 	/**
 	 * Register Autoloader
-	 * 
+	 *
 	 * Register function as `__autoload()` implementation.
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	 */
 	private function register_autoloader() {
 		spl_autoload_register( [ __CLASS__, 'autoload' ] );
 	}
 	/**
 	 * Run Autoloader
-	 * 
+	 *
 	 * Autoloader will add classes
-	 * 
+	 *
 	 * @param string $class Class name.
 	 * @since 0.3
 	 * @return void
@@ -402,16 +402,16 @@ class WP_MAIL_LOG {
 	}
 	/**
 	 * Add Mail Review Notice
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
 	 *
 	 */
 	public function wpv_mail_review() {
-		$user = \wp_get_current_user();
-		$roles = ( array ) $user->roles;
-		if($roles[0] !== 'administrator'){
+		$user  = \wp_get_current_user();
+		$roles = (array) $user->roles;
+		if ( $roles[0] !== 'administrator' ) {
 			return;
 		}
 		if ( isset( $_GET['wml_nonce'] ) && ! wp_verify_nonce( $_GET['wml_nonce'], 'wp_rest' ) ) {
@@ -428,7 +428,7 @@ class WP_MAIL_LOG {
 	}
 	/**
 	 * Set Notice to Remind Later
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
@@ -439,7 +439,7 @@ class WP_MAIL_LOG {
 	}
 	/**
 	 * Set Review Notice to Done
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
@@ -451,14 +451,14 @@ class WP_MAIL_LOG {
 
 	/**
 	 * Review Notice HTML
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
 	 *
 	 */
 
-	public function wml_review_box( ) {
+	public function wml_review_box() {
 		?>
 		<div class="wml-review notice notice-success is-dismissible">
 			<div class="wml-logo">
@@ -482,9 +482,30 @@ class WP_MAIL_LOG {
 				<p class="wml-review-desc"><?php echo 'WP Mail Log has already captured 10+ mail log. That’s awesome! Could you please do a BIG favor and give it a 5-star rating on WordPress? <br/> Just to help us spread the word and boost our motivation. <br/><b>~ Anand Upadhyay</b>'; ?></p>
 				<span class="wml-notic-link-wrapper">
 					<a class="wml-notice-link" target="_blank" href="https://wordpress.org/support/plugin/wp-mail-log/reviews/#new-post" class="button button-primary"><span class="dashicons dashicons-heart"></span><?php esc_html_e( 'Ok, you deserve it!', 'wpv-wml' ); ?></a>
-					<a class="wml-notice-link" href="<?php echo esc_html( 
-						add_query_arg(['wml_remind_later' => 'later', 'wml_nonce' => wp_create_nonce( 'wp_rest' ) ] )) ?>"><span class="dashicons dashicons-schedule"></span><?php esc_html_e( 'May Be Later', 'wpv-wml' ); ?></a>
-					<a class="wml-notice-link" href="<?php echo esc_html( add_query_arg( ['wml_review_done' => 'done', 'wml_nonce' => wp_create_nonce( 'wp_rest' ) ] )); ?>"><span class="dashicons dashicons-smiley"></span><?php esc_html_e( 'Already Done', 'wpv-wml' ); ?></a>
+					<a class="wml-notice-link" href="
+					<?php
+					echo esc_html(
+						add_query_arg(
+							[
+								'wml_remind_later' => 'later',
+								'wml_nonce'        => wp_create_nonce( 'wp_rest' ),
+							]
+						)
+					)
+					?>
+						"><span class="dashicons dashicons-schedule"></span><?php esc_html_e( 'May Be Later', 'wpv-wml' ); ?></a>
+					<a class="wml-notice-link" href="
+					<?php
+					echo esc_html(
+						add_query_arg(
+							[
+								'wml_review_done' => 'done',
+								'wml_nonce'       => wp_create_nonce( 'wp_rest' ),
+							]
+						)
+					);
+					?>
+														"><span class="dashicons dashicons-smiley"></span><?php esc_html_e( 'Already Done', 'wpv-wml' ); ?></a>
 				</span>
 			</div>
 		</div>
@@ -492,9 +513,9 @@ class WP_MAIL_LOG {
 	}
 	/**
 	 * Fire on Plugin Activation Hook
-	 * 
+	 *
 	 * Write the function which will fire on plugin Activate.
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
@@ -505,9 +526,9 @@ class WP_MAIL_LOG {
 	}
 	/**
 	 * Delete Logs Automatically
-	 * 
+	 *
 	 * This function fire on wp_schedule_event.
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
@@ -545,9 +566,9 @@ class WP_MAIL_LOG {
 
 	/**
 	 * Fire on Plugin Deactivation hook
-	 * 
+	 *
 	 * Write the function which will fire on plugin deactivate.
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
@@ -561,7 +582,7 @@ class WP_MAIL_LOG {
 
 	/**
 	 * Update Admin Footer Text
-	 * 
+	 *
 	 * @since 0.3
 	 * @param string $footer_text Footer Text
 	 * @return string updated $footer_text

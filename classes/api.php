@@ -14,11 +14,11 @@ use WP_REST_Response;
 
 /**
  * Plugin API Endpoints
- * 
+ *
  * This class is to manage plugin api endpoints
- * 
+ *
  * @extends WP_REST_Controller
- *  
+ *
 */
 class API extends WP_REST_Controller {
 
@@ -26,24 +26,24 @@ class API extends WP_REST_Controller {
 	protected $namespace = 'wml/v1';
 	/**
 	 * The constructor of class. Automatically call when class object create
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	 */
 	public function __construct() {
 	}
 
 	/**
 	 * This function is called on rest_api_init action in bootstrap file.
-	 * 
+	 *
 	 * This function will register the rest api endpoints.
-	 * 
+	 *
 	 * @since 0.3
 	 * @return void
 	 * @access public
-	 * 
+	 *
 	 */
 
 	public function register_routes() {
@@ -93,12 +93,12 @@ class API extends WP_REST_Controller {
 
 	/**
 	 * This function return the JSON params to array from request.
-	 * 
+	 *
 	 * @since 0.3
 	 * @param object $reuqest WP Rest Request
-	 * @return array 
+	 * @return array
 	 * @access private
-	 * 
+	 *
 	 */
 
 	private function get_params( $request ) {
@@ -109,14 +109,14 @@ class API extends WP_REST_Controller {
 
 	/**
 	 * This function is called on wml_log api endpoint with creatable method.
-	 * 
+	 *
 	 * This function return the result of logs based on params.
-	 * 
+	 *
 	 * @since 0.3
 	 * @param \WP_REST_Request $request Full data about the request.
 	 * @return \WP_REST_Response Response object log result based on params
 	 * @access public
-	 * 
+	 *
 	 */
 	public function view_log( WP_REST_Request $request ) {
 		global $wpdb;
@@ -188,14 +188,14 @@ class API extends WP_REST_Controller {
 
 	/**
 	 * This function is called on wml_log api endpoint with deletable method.
-	 * 
+	 *
 	 * This function return wp rest response on basis of result of delete.
-	 * 
+	 *
 	 * @since 0.6
 	 * @param int $id id to get data
 	 * @return $results query results
 	 * @access public
-	 * 
+	 *
 	 */
 	public function get_data_by_id( $id ) {
 		global $wpdb;
@@ -203,22 +203,22 @@ class API extends WP_REST_Controller {
 		$table_name = $wpdb->prefix . 'wml_entries';
 
 		$query_cols  = [ 'id', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date" ];
-		$entry_query = 'SELECT distinct ' . implode( ',', $query_cols ) . ' FROM ' . $table_name . ' WHERE id='. $id;
-		
+		$entry_query = 'SELECT distinct ' . implode( ',', $query_cols ) . ' FROM ' . $table_name . ' WHERE id=' . $id;
+
 		$result = $wpdb->get_results( $entry_query );
 
 		return $result[0];
 	}
 	/**
 	 * This function is called on wml_log api endpoint with deletable method.
-	 * 
+	 *
 	 * This function return wp rest response on basis of result of delete.
-	 * 
+	 *
 	 * @since 0.3
 	 * @param \WP_REST_Request $request Full data about the request.
 	 * @return \WP_REST_Response Response object on success
 	 * @access public
-	 * 
+	 *
 	 */
 	public function delete_log( WP_REST_Request $request ) {
 
@@ -242,14 +242,14 @@ class API extends WP_REST_Controller {
 
 	/**
 	 * This function is called on wml_log api endpoint with deletable method.
-	 * 
+	 *
 	 * This function return wp rest response on basis of result of delete.
-	 * 
+	 *
 	 * @since 0.3
 	 * @param string $context
 	 * @return array allowed html tags in content
 	 * @access protected
-	 * 
+	 *
 	 */
 	protected function wml_kses_allowed_html( $context = 'post' ) {
 
@@ -303,35 +303,26 @@ class API extends WP_REST_Controller {
 	 * @return \WP_REST_Response Response object on success
 	 */
 
-	public function send_email( WP_REST_Request $request ){
-		$params   = $this->get_params( $request );
-		// echo '<pre>';
-		// print_r($params);
-		// die();
-		$id = $params['id'];
-		$type = $params['type'];
+	public function send_email( WP_REST_Request $request ) {
+		$params = $this->get_params( $request );
+
+		$id        = $params['id'];
+		$type      = $params['type'];
 		$mail_data = (array) $this->get_data_by_id( $id );
-		// echo '<pre>';
-		// print_r($mail_data);
-		// die();
-		$email = $params['to_email'];
-		$subject = $mail_data['subject'];
-		$message = $mail_data['message'];
+
+		$email       = $params['to_email'];
+		$subject     = $mail_data['subject'];
+		$message     = $mail_data['message'];
 		$attachments = $mail_data['attachments'];
-		$headers = '';
-		if( $type === 'forward' ) {
+		$headers     = '';
+		if ( $type === 'forward' ) {
 			$headers = $mail_data['headers'];
-		}
-		else {
+		} else {
 			$headers = $params['headers'];
 		}
-		// if($mail_data['attachments']){
-			
-		// }else{
-		// 	$attachments = [];
-		// }
-		$response = wp_mail($email, $subject, $message, $headers, $attachments);
-		
+
+		$response = wp_mail( $email, $subject, $message, $headers, $attachments );
+
 		return rest_ensure_response( $response );
 	}
 }
