@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import Modal from "../shared/Modal";
 import { sendMail } from "./fetch";
 
-function MailResend({ data, setOpen, showResendPopup, onCancel }) {
+function MailResend({ data, setOpen, showResendPopup, onCancel, handleRefresh }) {
     
     const mailData = { ...data };
     const [mailHeader, setMailHeader] = useState([]);
@@ -68,54 +68,25 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
         mailHeader['Cc'] = sendCCToEmails;
         mailHeader['Bcc'] = sendBCCToEmails;
 
-        var str = '';
+        var headerStr = '';
         Object.keys(mailHeader).forEach(k => {
-            if (mailHeader[k].length) {
-                str += `${k}: ${mailHeader[k]} \n`;
+            if (mailHeader[k] && mailHeader[k].length) {
+                headerStr += `${k}: ${mailHeader[k]} \n`;
             }
         })
-        mailData.headers = str;
-        console.log('mail data ', mailData);
-        const response = await sendMail(mailData);
-        
-        if (response) {
-            onCancel(false);            
-        }
+        mailData.headers = headerStr;
+
+        const sendData = {};
+        sendData['id'] = mailData['id'];
+        sendData['to_email'] = sendToEmails;
+        sendData['headers'] = headerStr;
+        sendData['type'] = 'resend';
+
+        const response = await sendMail(sendData);
+        onCancel(false);
+        handleRefresh();
     }
 
-    const RenderMailList = ({item, type, onChange}) => {
-        console.log('item ', item);
-        return (
-            <>
-                <div className="wml-mail-wrapper">
-                    
-                        {
-                            item && <div className="wml-mail-label wml-w-1/3">{ type }</div>
-                    }
-                    <div className="wml-mail-items">
-                        {
-                            item?.map((mail, key) => (
-                                <>
-                                {
-                                    key !== 0 && <div className="wml-inline-flex wml-w-1/3"></div>
-                                }
-                                <div className="wml-mail-item wml-items-center wml-inline-flex wml-w-1/2">
-                                    <input
-                                        id={mail.trim()}
-                                        name={mail.trim()}
-                                        type="checkbox"
-                                        onChange={(event) => onChange(event)}
-                                    />
-                                    <label htmlFor={mail} >{mail}</label>
-                                </div>
-                                </>
-                            ))
-                        }
-                    </div>
-                </div>
-            </>
-        );
-    }
     return (
         <>
             <div className="wml-resend-popup popup-overlay">

@@ -385,8 +385,14 @@ function Main() {
 
   const handleSendMail = async () => {
     mailContent['to_email'] = sendToMail;
-    const response = await sendMail(mailContent);
+    const sendData = {};
+    sendData['id'] = mailContent['id'];
+    sendData['to_email'] = sendToMail;
+    sendData['type'] = 'forward';
+
+    const response = await sendMail(sendData);
     setShowForwardPopup(!showForwardPopup);
+    handleRefresh();
   }
 
   return (
@@ -432,7 +438,7 @@ function Main() {
         </div>
       )}
        {showResendPopup && (
-        <MailResend setOpen={setOpen} data={mailContent} showResendPopup={showResendPopup} onCancel={() => setShowResendPopup(false)} />
+        <MailResend setOpen={setOpen} data={mailContent} showResendPopup={showResendPopup} onCancel={() => setShowResendPopup(false)} handleRefresh={handleRefresh} />
       )}
       
       <div className="wml-control-wrapper">

@@ -14,9 +14,9 @@ function MailForward({ data, onInputChange }) {
 
     return (
         <>
-            <div className="wml-flex wml-justify-left wml-items-center">
-                <span className="wml-font-bold wml-mr-6">To</span>
-                <input type="text" className="text wml-w-full" onChange={(event) => onInputChange(event.target.value)} />
+        <div className="wml-flex wml-justify-left wml-items-center">
+            <span className="wml-font-bold wml-mr-6">To</span>
+            <input type="text" className="text wml-w-full" onChange={(event) => onInputChange(event.target.value)} />
 		    </div>
         </>
     )
