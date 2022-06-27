@@ -43,7 +43,7 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 == Changelog ==
 
-= 0.6 =
+= 1.0 =
 * Tweak: Added Mail Forward and Mail Resend functionality
 
 = 0.5 =

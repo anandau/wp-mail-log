@@ -22,9 +22,8 @@ class Capture_Mail {
 	 */
 	public static function log_email( $mail_info ) {
 		global $wpdb;
-
 		$table_name         = $wpdb->prefix . 'wml_entries';
-		$attachment_present = ( count( $mail_info['attachments'] ) > 0 ) ? 'true' : 'false';
+		$attachment_present = ( is_array( $mail_info ) && count( $mail_info['attachments'] ) > 0 ) ? 'true' : 'false';
 		if ( is_array( $mail_info['to'] ) ) {
 			$mail_to = implode( ', ', $mail_info['to'] );
 		} else {
