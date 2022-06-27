@@ -44,10 +44,10 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 == Changelog ==
 
 = 0.6 =
-* Tweak: Button Added to Mail Forward & Resend 
+* Tweak: Added Mail Forward and Mail Resend functionality
 
 = 0.5 =
-* Fixed: issue with WooCommerce product export
+* Fixed: Issue with WooCommerce product export
 
 = 0.4 =
 * Enhancements: UI improvements
