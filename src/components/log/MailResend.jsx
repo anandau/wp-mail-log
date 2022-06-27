@@ -6,7 +6,8 @@ function MailResend({ data, setOpen, showResendPopup, onCancel, handleRefresh })
     
     const mailData = { ...data };
     const [mailHeader, setMailHeader] = useState([]);
-    
+    const [isLoading, setIsLoading] = useState(false);
+
     const [toEmail, setToEmail] = useState([]);
     const [ccEmail, setCCEmail] = useState([]);
     const [bccEmail, setBCCEmail] = useState([]);
@@ -63,7 +64,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel, handleRefresh })
     }
 
     const handleSendMail = async () => {
-        
+        setIsLoading(true);
         mailData['to_email'] = sendToEmails;
         mailHeader['Cc'] = sendCCToEmails;
         mailHeader['Bcc'] = sendBCCToEmails;
@@ -83,6 +84,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel, handleRefresh })
         sendData['type'] = 'resend';
 
         const response = await sendMail(sendData);
+        setIsLoading(true);
         onCancel(false);
         handleRefresh();
     }
@@ -100,6 +102,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel, handleRefresh })
                     okBtnText="Resend"
                     modalType="confirm"
                     onCancel={() => { onCancel(false) }}
+                    isButtonLoading={isLoading}
                 >
                     <div className="wml-mail-wrapper wml-flex">
                     {

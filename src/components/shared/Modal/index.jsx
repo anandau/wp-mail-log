@@ -26,6 +26,7 @@ export default function Modal({
 	footerClassName,
 	onCancel,
 	error,
+	isButtonLoading = false,
 }) {
 	const [btnVariant, setBtnVariant] = useState('primary');
 	
@@ -125,6 +126,7 @@ export default function Modal({
 										disabled={disabledOkButton}
 										variant={btnVariant}
 										onClick={onOkClick}
+										loading={isButtonLoading}
 									>
 										{okBtnText}
 									</Button>

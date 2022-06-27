@@ -33,10 +33,10 @@ function Button({
 	return (
 		<button
 			type="button"
-			title= {title}
+			title={title}
 			className={`${cn} ${className}`}
 			onClick={onClick}
-			disabled={disabled}
+			disabled={disabled || loading}
 			{...rest}
 		>
 			{loading ? (

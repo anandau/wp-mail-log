@@ -383,18 +383,6 @@ function Main() {
     setMailContent(selectedData[0]);
   }
 
-  const handleSendMail = async () => {
-    mailContent['to_email'] = sendToMail;
-    const sendData = {};
-    sendData['id'] = mailContent['id'];
-    sendData['to_email'] = sendToMail;
-    sendData['type'] = 'forward';
-
-    const response = await sendMail(sendData);
-    setShowForwardPopup(!showForwardPopup);
-    handleRefresh();
-  }
-
   return (
     <>
       {/* Contorller Start */}
@@ -418,24 +406,25 @@ function Main() {
         </div>
       )}
       {showForwardPopup && (
-        <div className="wml-delete-popup popup-overlay">
-          <Modal
-            disabledOkButton={false}
-            title="Mail Forward"
-            description={""}
-            open={showForwardPopup}
-            setOpen={setOpen}
-            onOkClick={handleSendMail}
-            okBtnText="Forward"
-            modalType="confirm"
-            isLoading={deleteLoading}
-            loadingDescription="Please wait white your setting are being saved..."
-            onCancel={() => { setShowForwardPopup(false) }}
-          >
-            <MailForward data={mailContent}
-              onInputChange={(value) => setSendToMail(value)} />
-          </Modal>
-        </div>
+            <MailForward data={mailContent} setOpen={setOpen} showForwardPopup={showForwardPopup} onCancel={() => setShowForwardPopup(false)} handleRefresh={handleRefresh} />
+        // <div className="wml-delete-popup popup-overlay">
+        //   <Modal
+        //     disabledOkButton={false}
+        //     title="Mail Forward"
+        //     description={""}
+        //     open={showForwardPopup}
+        //     setOpen={setOpen}
+        //     onOkClick={handleSendMail}
+        //     okBtnText="Forward"
+        //     modalType="confirm"
+        //     isLoading={deleteLoading}
+        //     loadingDescription="Please wait white your setting are being saved..."
+        //     onCancel={() => { setShowForwardPopup(false) }}
+        //   >
+        //     <MailForward data={mailContent}
+        //       onInputChange={(value) => setSendToMail(value)} onCancel={() => setShowResendPopup(false)} handleRefresh={handleRefresh} />
+        //   </Modal>
+        // </div>
       )}
        {showResendPopup && (
         <MailResend setOpen={setOpen} data={mailContent} showResendPopup={showResendPopup} onCancel={() => setShowResendPopup(false)} handleRefresh={handleRefresh} />
