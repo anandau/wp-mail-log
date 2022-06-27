@@ -145,6 +145,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                                             type="checkbox"
                                             defaultChecked={true}
                                             onChange={(event) => onCheckChange(event)}
+                                            className="wml-mt-0"
                                         />
                                         <label htmlFor={mail} >{mail}</label>
                                     </div>
@@ -169,6 +170,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                                     type="checkbox"
                                     defaultChecked={true}
                                     onChange={(event) => onCheckChangeCC(event)}
+                                    className="wml-mt-0"
                                 />
                                 <label htmlFor={mail} >{mail.trim()}</label>
                             </div>
@@ -193,6 +195,7 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
                                             type="checkbox"
                                             defaultChecked={true}
                                             onChange={(event) => onCheckChangeBCC(event)}
+                                            className="wml-mt-0"
                                         />
                                         <label htmlFor={mail} >{mail.trim()}</label>
                                     </div>
