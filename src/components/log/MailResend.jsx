@@ -76,8 +76,8 @@ function MailResend({ data, setOpen, showResendPopup, onCancel }) {
         })
         mailData.headers = str;
         console.log('mail data ', mailData);
-        // const response = await sendMail(mailData);
-        // console.log('respnse ', response);
+        const response = await sendMail(mailData);
+        
         if (response) {
             onCancel(false);            
         }
