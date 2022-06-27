@@ -11,6 +11,7 @@ namespace WML\Classes;
 
 class DbTable {
 
+	private static $wml_db_version = '1.0';
 	/**
 	 * This function fire on plugins_loaded action in bootstrap file.
 	 *
@@ -18,11 +19,9 @@ class DbTable {
 	 * @since 0.3
 	 * @return void
 	 */
-
 	public static function wml_plugin_activated() {
 
-		$wml_db_version = '0.3';
-		if ( get_option( 'wml_db_version' ) !== $wml_db_version ) {
+		if ( get_option( 'wml_db_version' ) !== self::$wml_db_version ) {
 			self::create_db_table();
 		}
 	}
@@ -56,7 +55,7 @@ class DbTable {
 		dbDelta( $sql, true );
 
 		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}wml_entries'" ) !== null ) {
-			update_option( 'wml_db_version', WML_VERSION );
+			update_option( 'wml_db_version', self::$wml_db_version );
 		}
 	}
 }
