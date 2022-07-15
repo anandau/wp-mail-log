@@ -73,9 +73,6 @@ class WP_MAIL_LOG {
 		// Add Setting Page Header
 		add_action( 'in_admin_header', [ $this, 'in_admin_header' ] );
 
-		// Hide Screen option
-		add_filter( 'screen_options_show_screen', [ $this, 'remove_screen_options' ] );
-
 		// Create Table
 		add_action( 'plugins_loaded', [ 'WML\Classes\DbTable', 'wml_plugin_activated' ] );
 
@@ -235,24 +232,6 @@ class WP_MAIL_LOG {
 		<?php
 	}
 	/**
-	 * Remove screen option
-	 *
-	 * Remove screen option from our plugin page.
-	 *
-	 * @since 0.3
-	 * @return bool
-	 * @access public
-	 *
-	*/
-	public function remove_screen_options() {
-		$nav_links      = $this->get_nav_links();
-		$current_screen = get_current_screen();
-		if ( ! isset( $nav_links[ $current_screen->id ] ) ) {
-			return true;
-		}
-		return false;
-	}
-	/**
 	 * Navigation link of Our Plugin
 	 *
 	 * @since 0.3
@@ -312,11 +291,15 @@ class WP_MAIL_LOG {
 	public function wml_admin_enqueue_scripts() {
 		$settings = Settings::instance();
 		$settings = $settings->get();
+		$screen = get_current_screen();
+		if ( $screen->id !== 'toplevel_page_wp-mail-log' ) {
+			return;
+		}
 		wp_enqueue_style( 'wml-admin-style', WML_URL . 'assets/css/admin.css', [], WML_VERSION );
 		wp_enqueue_style( 'log-style', WML_URL . 'assets/js/app.css', [], WML_VERSION );
 		wp_enqueue_script( 'log-js', WML_URL . 'assets/js/app.js', [], WML_VERSION, true );
-		wp_enqueue_script( 'wpml-setting-js', WML_URL . 'assets/js/settings.js', [], WML_VERSION, true );
-		wp_enqueue_style( 'wml-setting-style', WML_URL . 'assets/js/settings.css', [], WML_VERSION );
+		// wp_enqueue_script( 'wpml-setting-js', WML_URL . 'assets/js/settings.js', [], WML_VERSION, true );
+		// wp_enqueue_style( 'wml-setting-style', WML_URL . 'assets/js/settings.css', [], WML_VERSION );
 		wp_localize_script(
 			'log-js',
 			'WmlGlobalVar',
