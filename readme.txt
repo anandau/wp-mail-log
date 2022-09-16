@@ -4,7 +4,7 @@ Tags: email, logs, email log, mail, email logger, mail log, capture emails, capt
 Requires at least: 5.0
 Tested up to: 6.0
 Stable tag: trunk
-Requires PHP: 7
+Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,11 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 
 == Changelog ==
+
+
+= 1.0.1 =
+* Fixed: Conflict with WP Bakery page builder
+* Fixed: Latest Wordpress Version compatibility
 
 = 1.0 =
 * Tweak: Added Mail Forward and Mail Resend functionality
