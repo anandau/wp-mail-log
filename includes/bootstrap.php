@@ -82,21 +82,11 @@ class WP_MAIL_LOG {
 		// for admin scripts & styles
 		add_action( 'admin_enqueue_scripts', [ $this, 'wml_admin_enqueue_scripts' ] );
 
-		if ( is_admin() ) {
-			require_once WML_PATH . 'classes/admin-notice.php';
-
-			$admin_notice = new Admin_Notice();
-
-			$wpv_notice = [];
-
-			$wpv_notice = apply_filters( 'wpv-mail/admin_notices', $wpv_notice );
-
-			if ( $wpv_notice ) {
-				add_action( 'admin_init', [ $this, $wpv_notice[0] ], 10 );
-			}
-		}
+		add_action( 'admin_notices', [ $this, 'add_review_notice' ] );
 
 		add_filter( 'admin_footer_text', [ $this, 'admin_footer_text' ] );
+
+		add_action( 'admin_init', [ $this, 'wpv_mail_review' ], 10 );
 	}
 
 	/**
@@ -174,6 +164,25 @@ class WP_MAIL_LOG {
 
 		</div>
 		<?php
+	}
+
+	public function add_review_notice() {
+		if ( is_admin() ) {
+			$remind_later = get_transient( 'wml_remind_later' );
+
+			$wml_review = get_option( 'wml_review' );
+
+			if ( $wml_review === 'done' || $remind_later ) {
+				return;
+			}
+
+			global $wpdb;
+			$rowcount = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wml_entries" );
+
+			if ( $rowcount > 10 ) {
+				$this->wml_review_box();
+			}
+		}
 	}
 
 	public function sidebar() {
@@ -291,11 +300,11 @@ class WP_MAIL_LOG {
 	public function wml_admin_enqueue_scripts() {
 		$settings = Settings::instance();
 		$settings = $settings->get();
-		$screen = get_current_screen();
+		$screen   = get_current_screen();
+		wp_enqueue_style( 'wml-admin-style', WML_URL . 'assets/css/admin.css', [], WML_VERSION );
 		if ( $screen->id !== 'toplevel_page_wp-mail-log' ) {
 			return;
 		}
-		wp_enqueue_style( 'wml-admin-style', WML_URL . 'assets/css/admin.css', [], WML_VERSION );
 		wp_enqueue_style( 'log-style', WML_URL . 'assets/js/app.css', [], WML_VERSION );
 		wp_enqueue_script( 'log-js', WML_URL . 'assets/js/app.js', [], WML_VERSION, true );
 		// wp_enqueue_script( 'wpml-setting-js', WML_URL . 'assets/js/settings.js', [], WML_VERSION, true );
@@ -392,21 +401,22 @@ class WP_MAIL_LOG {
 	 *
 	 */
 	public function wpv_mail_review() {
-		$user  = \wp_get_current_user();
-		$roles = (array) $user->roles;
-		if ( $roles[0] !== 'administrator' ) {
-			return;
-		}
-		if ( isset( $_GET['wml_nonce'] ) && ! wp_verify_nonce( $_GET['wml_nonce'], 'wp_rest' ) ) {
-			die( 'Sorry, your nonce did not verify!' );
-		}
-		if ( isset( $_GET['wml_remind_later'] ) ) {
-			$this->wml_remind_later();
-		} elseif (
-			isset( $_GET['wml_review_done'] ) ) {
-			$this->wml_review_done();
-		} else {
-			add_action( 'admin_notices', [ $this, 'wml_review_box' ] );
+		if ( isset( $_GET['wml_remind_later'] ) || isset( $_GET['wml_review_done'] ) ) {
+			if ( ! empty( $_GET['wml_nonce'] ) && wp_verify_nonce( $_GET['wml_nonce'], 'wml_rest' ) ) {
+
+				$user  = \wp_get_current_user();
+				$roles = (array) $user->roles;
+				if ( $roles[0] !== 'administrator' ) {
+					return;
+				}
+
+				if ( isset( $_GET['wml_remind_later'] ) ) {
+					$this->wml_remind_later();
+				} elseif (
+					isset( $_GET['wml_review_done'] ) ) {
+					$this->wml_review_done();
+				}
+			}
 		}
 	}
 	/**
@@ -471,7 +481,7 @@ class WP_MAIL_LOG {
 						add_query_arg(
 							[
 								'wml_remind_later' => 'later',
-								'wml_nonce'        => wp_create_nonce( 'wp_rest' ),
+								'wml_nonce'        => wp_create_nonce( 'wml_rest' ),
 							]
 						)
 					)
@@ -483,7 +493,7 @@ class WP_MAIL_LOG {
 						add_query_arg(
 							[
 								'wml_review_done' => 'done',
-								'wml_nonce'       => wp_create_nonce( 'wp_rest' ),
+								'wml_nonce'       => wp_create_nonce( 'wml_rest' ),
 							]
 						)
 					);
