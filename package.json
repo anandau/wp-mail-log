@@ -1,6 +1,6 @@
 {
   "name": "wp-mail-log",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Package file",
   "main": "index.js",
   "scripts": {

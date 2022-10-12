@@ -43,6 +43,8 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 == Changelog ==
 
+= 1.0.2 =
+* Fixed: Issue with nonce verification
 
 = 1.0.1 =
 * Fixed: Conflict with WP Bakery page builder
