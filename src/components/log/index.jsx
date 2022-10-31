@@ -454,7 +454,7 @@ function Main() {
             </Button>
             <Button
               onClick={() => onForwardClick()}
-              title={selectedRows.length === 1 ? 'Forward Mail' : 'Select a entry to delete'}
+              title={selectedRows.length === 1 ? 'Forward Mail' : 'Select a entry to forward'}
               disabled = { selectedRows.length === 1 ? false : true }
               size="medium"
               variant="primary"
@@ -464,7 +464,7 @@ function Main() {
             </Button>
             <Button
               onClick={() => onResendClick()}
-              title={selectedRows.length === 1 ? 'Resend Mail' : 'Select a entry to delete'}
+              title={selectedRows.length === 1 ? 'Resend Mail' : 'Select a entry to resend'}
               disabled = { selectedRows.length === 1 ? false : true }
               size="medium"
               variant="primary"

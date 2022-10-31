@@ -227,7 +227,10 @@ class API extends WP_REST_Controller {
 		$message = [];
 
 		$table_name = $wpdb->prefix . 'wml_entries';
-		$deleteRow  = "Delete from {$table_name} where id IN (" . implode( ',', $ids ) . ')';
+		// $deleteRow  =  "Delete from {$table_name} where id IN (" . implode( ',', $ids ) . ')';
+		$idsPlaceholder = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		// PHPCS:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		$deleteRow = $wpdb->prepare( "Delete from {$table_name} where id IN ($idsPlaceholder)", $ids );
 
 		$dl1 = $wpdb->query( $deleteRow );
 		if ( $dl1 === 0 ) {
