@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { fetchLogs, sendMail } from "./fetch";
 import DatePickerCustom from '../Shared/DatePicker';
 import { HiRefresh } from '@react-icons/all-files/hi/HiRefresh';
+import { HiFilter } from '@react-icons/all-files/hi/HiFilter';
+import { HiOutlineFilter } from '@react-icons/all-files/hi/HiOutlineFilter';
 import {
   AiFillDelete,
   AiOutlineWarning,
@@ -21,6 +23,7 @@ import Toggle from "../shared/Toggle";
 import { getFromLocalStorage, setToLocalStorage } from "../shared/utils";
 import MailForward from "./MailForward";
 import MailResend from "./MailResend";
+import SubmissionsFilters from "./SubmissionFilters";
 
 function Main() {
   const localData = getFromLocalStorage("wmlDateFilter");
@@ -53,7 +56,7 @@ function Main() {
   const [currentPageDataLength, setCurrentPageDataLength] = useState(0);
   const [showPopupFooter, setShowPopupFooter] = useState(true);
   const [queryStatus, setQueryStatus] = useState("");
-  
+  const [showFilters, setShowFilters] = useState(false)
   const [dateLabel, setDateLabel] = useState(
     localData ? localData.queryType : 'Last_30_Days'
   );
@@ -83,13 +86,16 @@ function Main() {
   const [preset, setPreset] = useState(dateLabel);
 
   //Get Data For React Table
-  const getData = async (pageIndex = 0, pageSize = 10, dates ) => {
+  const getData = async (pageIndex = 0, pageSize = 10, dates, filter = [], filterRelation = 'OR' ) => {
+    console.log('filter get data ', filter);
     setIsLoading(true);
     const params = {
       pageSize: pageSize,
       pageIndex: pageIndex,
       startDate: dates ? dates.start?.format("YYYY-MM-DD") : date.start?.format("YYYY-MM-DD"),
       endDate: dates ? dates.end?.format("YYYY-MM-DD") : date.end?.format("YYYY-MM-DD"),
+      filter: filter,
+      filterRelation: filterRelation
     };
 
     const entries = await fetchLogs(params);
@@ -383,6 +389,9 @@ function Main() {
     setMailContent(selectedData[0]);
   }
 
+  const applyFilter = (filter, filterRelation) => {
+    getData(0, pageSize, date, filter, filterRelation);
+  }
   return (
     <>
       {/* Contorller Start */}
@@ -453,6 +462,15 @@ function Main() {
               <AiFillDelete />
             </Button>
             <Button
+              onClick={() => setShowFilters(!showFilters)}
+              title={"Show Filters"}
+              size="medium"
+              variant="primary"
+              className="wml-button wml-m-1 wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
+            >
+              <HiFilter />
+            </Button>
+            <Button
               onClick={() => onForwardClick()}
               title={selectedRows.length === 1 ? 'Forward Mail' : 'Select a entry to forward'}
               disabled = { selectedRows.length === 1 ? false : true }
@@ -493,6 +511,13 @@ function Main() {
         </div>
 
       </div>
+      {showFilters && (
+				<SubmissionsFilters
+					setShowFilters={setShowFilters}
+					// submissionsCount={submissionsCount}
+          applyFilter = {applyFilter}
+				/>
+			)}
       {/* Contorller End */}
       {/* Table Senction Start */}
       <div className="wml-result-section">

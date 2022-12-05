@@ -121,6 +121,7 @@ class API extends WP_REST_Controller {
 	public function view_log( WP_REST_Request $request ) {
 		global $wpdb;
 		$params = $this->get_params( $request );
+		// echo '<pre>'; print_r($params); echo '</pre>'; //die();
 
 		$table_name = $wpdb->prefix . 'wml_entries';
 
@@ -149,6 +150,24 @@ class API extends WP_REST_Controller {
 			}
 		}
 
+		// Filter Query
+		$vars = [];
+		if($params['filter']){
+			foreach ($params['filter'] as $key => $value) {
+				if($value['filter'] !== ''){
+					$operator = $value['operator'];
+					if ( $operator === 'LIKE' || $operator === 'NOT LIKE' ) {
+						$value['value'] = "%{$value['value']}%";
+					}
+					$vars[] = " ( {$value['filter']} {$value['operator']} '{$value['value']}' ) ";
+				}
+				
+			}
+			if($vars){
+				$where[] = implode( $params['filterRelation'], $vars );
+			}
+		}
+
 		// Order By
 		$orderby = ' order by id desc';
 
@@ -158,6 +177,9 @@ class API extends WP_REST_Controller {
 			$limit = ' limit ' . $params['pageSize'];
 		}
 		$entry_query .= ' WHERE ' . implode( ' and ', $where ) . $orderby . $limit;
+
+		// print_r($entry_query);
+		// die('');
 
 		$sql = $wpdb->get_results( $entry_query );
 
