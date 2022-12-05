@@ -81,7 +81,7 @@ function Conditions({
 					icon={GrPowerReset}
 					title="Clear filters"
 				/> */}
-                <Button title='Clear Filter' onClick={clearFilters}><GrPowerReset /></Button>
+                <Button title='Clear Filter' variant='' className='wml-border-0 wml-bg-white wml-cursor-pointer' onClick={clearFilters}><GrPowerReset /></Button>
 				{/* <Button
 					icon={GrPowerReset}
 					variant="secondary"
@@ -109,7 +109,7 @@ const Condition = ({ filter: f, setFilters, index, loading, isDelete }) => {
             key: 'contain', value: 'Contain', operator: 'LIKE'
         },
         {
-            key: 'not_contain', value: 'Not Contain', operator: 'NOT Like'
+            key: 'not_contain', value: 'Not Contain', operator: 'NOT LIKE'
         }
     ];
     const conditionColumns = [

@@ -12,16 +12,17 @@ function SubmissionsFilters({
 	isCloseBtn = true,
 	isPrimaryButton = true,
 	applyFilter,
+	filters,
+	setFilters
 }) {
 	
 	const [filterRelation, setFilterRelation] = useState();
-	const [filters, setFilters] = useState([]);
 
 	const applyFilters = () => {
 		const checker = filters.every((filter) => filter.filter !== '');
-		console.log('checker ', checker);
+
 		if (!checker) return;
-		console.log('fetch data ');
+
 		applyFilter(filters, filterRelation);
 	};
 
@@ -36,17 +37,18 @@ function SubmissionsFilters({
 		]);
 
 		setFilterRelation('OR');
-		applyFilters();
-		// applyFilter(filters, filterRelation);
+		applyFilter([], filterRelation);
 	};
 
-	useEffect(() => {
-		console.log('filter updated ', isPrimaryButton);
-		if (!isPrimaryButton) {
-			applyFilters();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ filters, filterRelation]);
+	// useEffect(() => {
+	// 	console.log('filter updated ', isPrimaryButton);
+	// 	console.log('filter updated clear ', filters);
+	// 	if (!isPrimaryButton) {
+	// 		console.log('reset apply call');
+	// 		applyFilters();
+	// 	}
+	// 	// eslint-disable-next-line react-hooks/exhaustive-deps
+	// }, [ filters, filterRelation]);
 
 	return (
 		<div className="wml-submissions-filter-wrapper wml-relative">
@@ -73,7 +75,7 @@ function SubmissionsFilters({
 				<div className="wml-absolute wml-top-0 wml-right-0 wml-mt-4 wml-mr-4 wml-cursor-pointer">
 					<Button
 						onClick={() => setShowFilters(false)}
-						title={"Apply Filter"}
+						title={"Close Filter"}
 						size="medium"
 						variant="primary"
 						className="wml-button wml-m-1 wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"

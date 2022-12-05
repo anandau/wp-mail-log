@@ -84,10 +84,9 @@ function Main() {
 		})
 	);
   const [preset, setPreset] = useState(dateLabel);
-
+  const [filters, setFilters] = useState([]);
   //Get Data For React Table
   const getData = async (pageIndex = 0, pageSize = 10, dates, filter = [], filterRelation = 'OR' ) => {
-    console.log('filter get data ', filter);
     setIsLoading(true);
     const params = {
       pageSize: pageSize,
@@ -516,6 +515,8 @@ function Main() {
 					setShowFilters={setShowFilters}
 					// submissionsCount={submissionsCount}
           applyFilter = {applyFilter}
+          filters={filters}
+          setFilters={setFilters}
 				/>
 			)}
       {/* Contorller End */}
