@@ -33,7 +33,7 @@ function Conditions({
 			},
 		]);
 	};
-
+	
 	return (
 		<div className="wml-sf-conditions wml-space-y-4">
 			<Relation
@@ -66,32 +66,14 @@ function Conditions({
 						loading={loading}
 						disabled={
 							disabled &&
-							(loading || !filters.every((filter) => filter.filter !== ''))
+							(!filters.every((filter) => filter?.filter !== ''))
 						}
 						onClick={applyFilters}
 					>
 						Apply Filter
 					</Button>
 				)}
-
-				{/* <IconButton
-					onClick={clearFilters}
-					loading={loading}
-					disabled={loading}
-					icon={GrPowerReset}
-					title="Clear filters"
-				/> */}
                 <Button title='Clear Filter' variant='' className='wml-border-0 wml-bg-white wml-cursor-pointer' onClick={clearFilters}><GrPowerReset /></Button>
-				{/* <Button
-					icon={GrPowerReset}
-					variant="secondary"
-					onClick={clearFilters}
-				/> */}
-				{/* {submissionsCount > 0 && (
-					<span className="wml-number-circle hover:wml-bg-indigo-700 wml-rounded-full wml-shadow-sm wml-text-white wml-bg-indigo-600 ">
-						<span>{submissionsCount}</span>
-					</span>
-				)} */}
 			</div>
 		</div>
 	);
@@ -200,7 +182,7 @@ const Condition = ({ filter: f, setFilters, index, loading, isDelete }) => {
 						return filters;
 					});
 				}}
-				className="wml-input-padding-y"
+				className="wml-input-padding-y wml-border-gray-300"
 			/>
 
 			{isDelete && <DeleteFilter setFilters={setFilters} index={index} />}
@@ -223,9 +205,9 @@ const Relation = ({ filterRelation, setFilterRelation, loading }) => {
 	return (
 		<div className="wml-grid wml-grid-cols-3 wml-items-center ">
 			<div className="wml-form-row-label wml-font-medium">
-				{filterRelation === 'OR'
-					? 'Any of the condition must be met'
-					: 'Every condition must be met'}
+				{filterRelation === 'AND'
+					? 'Every condition must be met'
+					: 'Any of the condition must be met'}
 			</div>
 			<div className="wml-form-row-value">
 				<DropDown

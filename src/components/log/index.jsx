@@ -84,7 +84,12 @@ function Main() {
 		})
 	);
   const [preset, setPreset] = useState(dateLabel);
-  const [filters, setFilters] = useState([]);
+  const [filters, setFilters] = useState([{
+    filter: '',
+    key: 'contain',
+    operator: 'LIKE',
+    value: '',
+  }]);
   //Get Data For React Table
   const getData = async (pageIndex = 0, pageSize = 10, dates, filter = [], filterRelation = 'OR' ) => {
     setIsLoading(true);

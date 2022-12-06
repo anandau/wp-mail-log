@@ -3,8 +3,6 @@ import React, { useEffect, useState } from 'react';
 import { HiOutlineX } from '@react-icons/all-files/hi/HiOutlineX';
 import Button from '../shared/Buttons';
 import Conditions from './Conditions';
-// import Status from './status';
-// import Conditions from './conditions';
 
 function SubmissionsFilters({
 	submissionsCount,
@@ -40,16 +38,6 @@ function SubmissionsFilters({
 		applyFilter([], filterRelation);
 	};
 
-	// useEffect(() => {
-	// 	console.log('filter updated ', isPrimaryButton);
-	// 	console.log('filter updated clear ', filters);
-	// 	if (!isPrimaryButton) {
-	// 		console.log('reset apply call');
-	// 		applyFilters();
-	// 	}
-	// 	// eslint-disable-next-line react-hooks/exhaustive-deps
-	// }, [ filters, filterRelation]);
-
 	return (
 		<div className="wml-submissions-filter-wrapper wml-relative">
 			<div
@@ -68,7 +56,7 @@ function SubmissionsFilters({
 					filters={filters}
 					applyFilters={applyFilters}
 					clearFilters={clearFilters}
-					disabled={status.length <= 0}
+					disabled={true}
 				/>
 			</div>
 			{isCloseBtn && (

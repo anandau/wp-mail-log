@@ -1,0 +1,7 @@
+input.wml-input {
+    @apply wml-text-sm wml-shadow-sm wml-block wml-border-gray-300 wml-rounded-md wml-text-gray-700;
+  }
+  
+  input.wml-input-padding-y {
+    @apply wml-py-2;
+  }
