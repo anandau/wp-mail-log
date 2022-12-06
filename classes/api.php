@@ -193,11 +193,13 @@ class API extends WP_REST_Controller {
 		$entry_result = $wpdb->get_var( $entry_count_query );
 		$rowcount     = $wpdb->num_rows;
 		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date' ];
-
-		foreach ( $sql as $key => $row ) {
-			$formatedTag  = wp_kses( $row->message, $this->wml_kses_allowed_html( 'post' ) );
-			$row->message = $formatedTag;
-		}
+		// echo '<pre>'; print_r($sql); echo '</pre>'; //die();
+		// foreach ( $sql as $key => $row ) {
+		// 	$formatedTag  = wp_kses( $row->message, $this->wml_kses_allowed_html( 'post' ) );
+		// 	$row->message = $formatedTag;
+		// }
+		// echo 'later';
+		// echo '<pre>'; print_r($sql); echo '</pre>'; //die();
 		$res = [
 			'columns'   => $columns,
 			'data'      => $sql,

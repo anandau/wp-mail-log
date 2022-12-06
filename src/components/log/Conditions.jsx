@@ -216,7 +216,7 @@ const Relation = ({ filterRelation, setFilterRelation, loading }) => {
 					onChange={(key) => {
 						setFilterRelation(key);
 					}}
-					title={filterRelation}
+					title={filterRelation || 'OR'}
 					// popupClassName="wml-w-32"
 				/>
 			</div>

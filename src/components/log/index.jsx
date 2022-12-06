@@ -491,7 +491,7 @@ function Main() {
               size="medium"
               variant="primary"
               className="wml-button wml-m-1 wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
-              disabled={showFilters}
+              // disabled={showFilters}
             >
               <HiFilter />
             </Button>

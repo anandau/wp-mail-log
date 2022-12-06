@@ -20,6 +20,7 @@ function ExpandedData({ row, cols, showRawHtml }) {
 				label: alias,
 			};
 		});
+		
 		Object.entries(row.original)
 			?.filter(
 				([key, value]) =>
@@ -37,7 +38,7 @@ function ExpandedData({ row, cols, showRawHtml }) {
 		
 		setValues(data);
 	}, [row, columns]);
-
+	
 	return (
 		<div className="wml-h-full wml-bg-gray-100 wml-p-5 ">
 			<div

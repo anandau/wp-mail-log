@@ -5,7 +5,7 @@
  * Description: WP Mail Log helps you to Log and view all emails from WordPress.
  * Plugin URI: https://wpvibes.com/
  * Author: WPVibes
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author URI: https://wpvibes.com/
  * License:      GNU General Public License v2 or later
  * License URI:  http://www.gnu.org/licenses/gpl-2.0.html
