@@ -466,15 +466,6 @@ function Main() {
               <AiFillDelete />
             </Button>
             <Button
-              onClick={() => setShowFilters(!showFilters)}
-              title={"Show Filters"}
-              size="medium"
-              variant="primary"
-              className="wml-button wml-m-1 wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
-            >
-              <HiFilter />
-            </Button>
-            <Button
               onClick={() => onForwardClick()}
               title={selectedRows.length === 1 ? 'Forward Mail' : 'Select a entry to forward'}
               disabled = { selectedRows.length === 1 ? false : true }
@@ -493,6 +484,16 @@ function Main() {
               className="wml-button  wml-m-1 wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
             >
               <MdOutlineRefresh />
+            </Button>
+            <Button
+              onClick={() => setShowFilters(!showFilters)}
+              title={"Show Filters"}
+              size="medium"
+              variant="primary"
+              className="wml-button wml-m-1 wml-py-3 wml-px-2 wml-h-8 wml-border-rounded wml-text-xl"
+              disabled={showFilters}
+            >
+              <HiFilter />
             </Button>
           </div>
         </div>
