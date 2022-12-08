@@ -21,6 +21,7 @@ class Capture_Mail {
 	 * @return array unmodified $mail_info
 	 */
 	public static function log_email( $mail_info ) {
+		// echo '<pre>'; print_r($mail_info); echo '</pre>'; die();
 		global $wpdb;
 		$table_name         = $wpdb->prefix . 'wml_entries';
 		$attachment_present = ( is_array( $mail_info['attachments'] ) && count( $mail_info['attachments'] ) > 0 ) ? 'true' : 'false';
@@ -31,6 +32,13 @@ class Capture_Mail {
 			$parts   = explode( ',', $mail_to );
 			$mail_to = implode( ', ', $parts );
 		}
+		$attachedFiles = [];
+		if($attachment_present){
+			$files = $mail_info['attachments'];
+			foreach ($files as $key => $value) {
+				$attachedFiles[] = substr($value,strpos($value,'/uploads/') +  strlen('/uploads/') - 1,strlen($value));
+			}
+		};
 		// Log into the database
 		$wpdb->insert(
 			$table_name,
@@ -42,6 +50,7 @@ class Capture_Mail {
 				'attachments'  => $attachment_present,
 				'sent_date'    => current_time( 'mysql', $gmt = 0 ),
 				'captured_gmt' => current_time( 'mysql', $gmt = 1 ),
+				'attachments_file' => implode(',', $attachedFiles),
 			]
 		);
 

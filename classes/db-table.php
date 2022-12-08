@@ -11,7 +11,7 @@ namespace WML\Classes;
 
 class DbTable {
 
-	private static $wml_db_version = '1.0';
+	private static $wml_db_version = '1.1';
 	/**
 	 * This function fire on plugins_loaded action in bootstrap file.
 	 *
@@ -46,16 +46,25 @@ class DbTable {
             `subject` VARCHAR(250) NOT NULL,
             `message` TEXT NOT NULL,
             `headers` TEXT NOT NULL,
-            `attachments` TEXT NOT NULL,
+            `attachments` VARCHAR(50) NOT NULL,
             `sent_date` VARCHAR(50) NOT NULL,
-            `captured_gmt` VARCHAR(50) NOT NULL
+            `captured_gmt` VARCHAR(50) NOT NULL,
+			`attachments_file` TEXT,
             ) collate {$wpdb_collate};";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql, true );
 
-		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}wml_entries'" ) !== null ) {
+		$db_version_update = true;
+
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}wml_entries'" ) === null ) {
+			$db_version_update = false;
+		}
+
+		if ( $db_version_update ) {
 			update_option( 'wml_db_version', self::$wml_db_version );
+		} else {
+			update_option( 'wml_db_version', '0' );
 		}
 	}
 }

@@ -125,7 +125,7 @@ class API extends WP_REST_Controller {
 
 		$table_name = $wpdb->prefix . 'wml_entries';
 
-		$query_cols  = [ 'id', 'to_email', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date" ];
+		$query_cols  = [ 'id', 'to_email', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date", 'attachments_file as files' ];
 		$entry_query = 'SELECT distinct ' . implode( ',', $query_cols ) . ' FROM ' . $table_name;
 		$where[]     = '1 = 1';
 
@@ -192,14 +192,40 @@ class API extends WP_REST_Controller {
 
 		$entry_result = $wpdb->get_var( $entry_count_query );
 		$rowcount     = $wpdb->num_rows;
-		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date' ];
-		// echo '<pre>'; print_r($sql); echo '</pre>'; //die();
-		// foreach ( $sql as $key => $row ) {
-		// 	$formatedTag  = wp_kses( $row->message, $this->wml_kses_allowed_html( 'post' ) );
-		// 	$row->message = $formatedTag;
-		// }
+		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date', 'files' ];
+		
+		// echo '<pre>';print_r(wp_upload_dir()); echo '</pre>'; die();
+		foreach ( $sql as $key => $row ) {
+
+			if($row->files !== '' && $row->files !== null){
+				$files = explode(',',$row->files);
+				if($files){
+					foreach ($files as $key => $value) {
+						$url = wp_upload_dir()['baseurl'].$value;
+						$fileExist = file_exists(wp_upload_dir()['basedir'].$value);
+						// echo ' url ' . $url; var_dump(file_exists(wp_upload_dir()['basedir'].$value));
+						$value = '<span class="dashicons dashicons-admin-links"></span>';
+						if(!$fileExist){
+							// echo ' not exist ';
+							$url = '#';
+							$value = 'x';
+							$files[$key] = 'X';
+						}
+						else{
+							// echo ' exist ';
+							$files[$key] = '<a href="'.$url.'" target="_blank">'. $value .'</a>';
+						}	
+					}
+					$row->files = implode(',', $files) ;
+				}
+			}
+			
+			// Issue with wp forms data so commented
+			// $formatedTag  = wp_kses( $row->message, $this->wml_kses_allowed_html( 'post' ) );
+			// $row->message = $formatedTag;
+		}
 		// echo 'later';
-		// echo '<pre>'; print_r($sql); echo '</pre>'; //die();
+		// echo '<pre>'; print_r($sql); echo '</pre>'; die();
 		$res = [
 			'columns'   => $columns,
 			'data'      => $sql,

@@ -396,6 +396,7 @@ function Main() {
   const applyFilter = (filter, filterRelation) => {
     getData(0, pageSize, date, filter, filterRelation);
   }
+
   return (
     <>
       {/* Contorller Start */}
