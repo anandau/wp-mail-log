@@ -230,8 +230,8 @@ function Main() {
     const ids = selectedRows;
 
     const { rest_url } = WmlGlobalVar;
-    const wml_logs = fetch(`${rest_url}wml/v1/wml_logs`, {
-      method: "DELETE",
+    const wml_logs = fetch(`${rest_url}wml/v1/wml_logs/delete`, {
+      method: "POST",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",

@@ -57,9 +57,22 @@ class API extends WP_REST_Controller {
 					'callback'            => [ $this, 'view_log' ],
 					'permission_callback' => [ $this, 'check_permission' ],
 				],
+				// // Delete Log -> done
+				// [
+				// 	'methods'             => WP_REST_Server::DELETABLE,
+				// 	'callback'            => [ $this, 'delete_log' ],
+				// 	'permission_callback' => [ $this, 'check_permission' ],
+				// ],
+			]
+		);
+		register_rest_route(
+			$this->namespace,
+			'/wml_logs/delete',
+			// Get Log -> done
+			[
 				// Delete Log -> done
 				[
-					'methods'             => WP_REST_Server::DELETABLE,
+					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => [ $this, 'delete_log' ],
 					'permission_callback' => [ $this, 'check_permission' ],
 				],
