@@ -203,6 +203,7 @@ class API extends WP_REST_Controller {
 					foreach ($files as $key => $value) {
 						$url = wp_upload_dir()['baseurl'].$value;
 						$fileExist = file_exists(wp_upload_dir()['basedir'].$value);
+
 						// echo ' url ' . $url; var_dump(file_exists(wp_upload_dir()['basedir'].$value));
 						$value = '<span class="dashicons dashicons-admin-links"></span>';
 						if(!$fileExist){
@@ -252,7 +253,7 @@ class API extends WP_REST_Controller {
 
 		$table_name = $wpdb->prefix . 'wml_entries';
 
-		$query_cols  = [ 'id', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date" ];
+		$query_cols  = [ 'id', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date, attachments_file as files" ];
 		$entry_query = 'SELECT distinct ' . implode( ',', $query_cols ) . ' FROM ' . $table_name . ' WHERE id=' . $id;
 
 		$result = $wpdb->get_results( $entry_query );
@@ -357,25 +358,48 @@ class API extends WP_REST_Controller {
 	 */
 
 	public function send_email( WP_REST_Request $request ) {
-		$params = $this->get_params( $request );
-
+		$params = $request->get_params();
+		$files = $request->get_file_params();
+		// echo '<pre>'; print_r($files); echo '</pre>'; die();
+		// echo '<pre>'; print_r($params['fileAttached']);  print_r($request); echo '</pre>'; die();
 		$id        = $params['id'];
 		$type      = $params['type'];
 		$mail_data = (array) $this->get_data_by_id( $id );
-
+		// echo '<pre>'; print_r($params); echo '</pre>'; //die();
 		$email       = $params['to_email'];
 		$subject     = $mail_data['subject'];
 		$message     = $mail_data['message'];
-		$attachments = $mail_data['attachments'];
+		$attachments = '';
+		$newFiles = [];
+		if($params['includeAttachment'] === 'on'){
+			$attachments = explode(',',$mail_data['files']);
+			foreach ($attachments as $key => $value) {
+				$attachments[$key] = wp_upload_dir()['baseurl'].$value;
+			}
+			foreach ($files as $key => $value) {
+				$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
+				// echo 'extension '. $extension . ' - ';
+				$time = time();
+				$targetFile = trailingslashit(wp_upload_dir()['basedir']). $time . '.' . $extension;
+				$targetUrl = trailingslashit(wp_upload_dir()['baseurl']). $time . '.' . $extension;
+				
+				move_uploaded_file($files[$key]['tmp_name'],  $targetFile);
+				$attachments[$key] = $targetUrl;
+				$newFiles[] = $targetFile;
+			}
+		}
+
 		$headers     = '';
 		if ( $type === 'forward' ) {
 			$headers = $mail_data['headers'];
 		} else {
 			$headers = $params['headers'];
 		}
-
+		
 		$response = wp_mail( $email, $subject, $message, $headers, $attachments );
-
+		foreach ($newFiles as $key => $value) {
+			wp_delete_file($value);
+		}
 		return rest_ensure_response( $response );
 	}
 }

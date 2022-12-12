@@ -31,10 +31,10 @@ export const sendMail = (params) => {
     method: 'POST',
     headers: {
       Accept: 'application/json',
-      'Content-Type': 'application/json',
+      // 'Content-Type': 'application/json',
       'X-WP-Nonce': WmlGlobalVar.nonce,
     },
-    body: JSON.stringify(params),
+    body: params,
   }).then(response => {
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
