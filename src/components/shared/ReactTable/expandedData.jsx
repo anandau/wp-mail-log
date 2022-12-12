@@ -24,7 +24,7 @@ function ExpandedData({ row, cols, showRawHtml }) {
 		Object.entries(row.original)
 			?.filter(
 				([key, value]) =>
-					key && value && key !== 'expander'
+					key && value && key !== 'expander' && key !== 'dataFile'
 			)
 			?.forEach(([key, value]) => {
 				if (!data.map((a) => a.key).includes(key)) {

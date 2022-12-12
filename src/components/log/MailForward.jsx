@@ -8,9 +8,11 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
   const [includeAttachment, setIncludeAttachment] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [fileAttached, setFileAttached] = useState([]);
+  const [attachFiles, setAttachFiles] = useState({});
+  const [error, setError] = useState('');
   
   const [mailData, setMailData] = useState([]);
-
+  
   useEffect(() => {
     setMailData(Object.entries(data).filter(([key, value]) =>
         key === 'to_email' || key === 'subject' || key === 'message')
@@ -20,20 +22,20 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
   }, [data]);
 
   const handleSendMail = async () => {
+    if(!sendToMail){
+      console.log('to email blank');
+      setError('* To Email is blank')
+      return;
+    }
+    setError('');
     setIsLoading(true);
     data['to_email'] = sendToMail;
-    // const sendData = {};
-    // sendData['id'] = data['id'];
-    // sendData['to_email'] = sendToMail;
-    // sendData['type'] = 'forward';
-    // sendData['includeAttachment'] = includeAttachment;
-    // sendData['fileAttached'] = fileAttached;
     
     const form_data = new FormData();
     form_data.append('id', data['id']);
     form_data.append('to_email', sendToMail);
     form_data.append('type', 'forward');
-    form_data.append('includeAttachment', includeAttachment);
+    form_data.append('includeAttachment', JSON.stringify(attachFiles));
 
     Object.keys(fileAttached).forEach((key) => {
       form_data.append('file '+ key, fileAttached[key]);
@@ -43,6 +45,20 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
     setIsLoading(false);
     onCancel(false);
     handleRefresh();
+  }
+  console.log('attached files ', attachFiles);
+  const handleOnChangeFile = (event) => {
+    console.log('event ', event);
+    // const files = [...attachFiles];
+    if(event.target.checked){
+      attachFiles[event.target.name] = event.target.value;
+    }
+    else{
+      delete attachFiles[event.target.name];
+    }
+    console.log('files ', attachFiles);
+
+    setAttachFiles(attachFiles);
   }
 
   return (
@@ -64,24 +80,54 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
           // isFooter={false}
         >
           <div className="wml-flex wml-justify-left wml-items-center wml-gap-4">
-            <span className="wml-font-bold wml-w-2/5">To</span>
-            <input type="text" className="text wml-w-3/5" onChange={(event) => setSendToMail(event.target.value)} />
+            <span className="wml-font-bold wml-w-4/12">To</span>
+            <input type="text" className="text wml-w-8/12" onChange={(event) => setSendToMail(event.target.value)} />
           </div>
           {
             data?.attachments === 'true' && (
               <>
               <div className="wml-flex wml-justify-left wml-items-center wml-mt-4 wml-gap-4">
-                <span className="wml-font-bold wml-w-2/5">Include Attachments</span>
-                <input type="checkbox" className="text wml-w-3/5" onChange={(event) =>
-                setIncludeAttachment(event.target.value)} />
+                <span className="wml-font-bold wml-w-4/12">Include Attachments</span>
+                {/* <input type="checkbox" className="text wml-w-3/5" onChange={(event) =>
+                setIncludeAttachment(event.target.value)} /> */}
+                <div className="wml-flex wml-flex-col wml-gap-2.5 wml-w-8/12">
+                {
+                  data?.dataFile.map((file) => 
+                  <>
+                    {
+                      file.exist && (
+                        <div className="wml-flex wml-items-center wml-gap-2.5">
+                          <input type="checkbox" className="wml-checkbox" value={file.path} id={file.name} name={file.name} onChange={(event) => handleOnChangeFile(event)} />
+                          <label htmlFor={file.name}> {file.name}</label>
+                          </div>
+                      )
+                    }
+                    {
+                      !file.exist && (
+                        <div className="wml-flex wml-items-center wml-gap-2.5">
+                          <span className="wml-text-red-600">X</span>
+                          <label htmlFor={file.name}> {file.name}</label>
+                        </div>
+                      )
+                    }
+                    </>
+                  )
+              }
               </div>
+              </div>
+              
               <div className="wml-flex wml-justify-left wml-items-center wml-mt-4 wml-mb-4 wml-gap-4">
-                <span className="wml-font-bold wml-w-2/5">Attach File</span>
-                <input type="file" className="text wml-w-3/5" multiple onChange={(event) =>
+                <span className="wml-font-bold wml-w-4/12">Attach File</span>
+                <input type="file" className="text wml-w-8/12" multiple onChange={(event) =>
                   setFileAttached(event.target.files)
                 } />
               </div>
               </>
+            )
+          }
+          {
+            error && (
+              <div className="wml-text-red-600">{error}</div>
             )
           }
         </Modal>

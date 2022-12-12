@@ -212,13 +212,19 @@ class API extends WP_REST_Controller {
 
 			if($row->files !== '' && $row->files !== null){
 				$files = explode(',',$row->files);
+				$attachments = [];
 				if($files){
 					foreach ($files as $key => $value) {
 						$url = wp_upload_dir()['baseurl'].$value;
 						$fileExist = file_exists(wp_upload_dir()['basedir'].$value);
 
-						// echo ' url ' . $url; var_dump(file_exists(wp_upload_dir()['basedir'].$value));
+						$attachments[$key] = [
+							'name'=> substr($value,strripos($value, '/') + 1, strlen($value)),
+							'path'=> $value,
+							'exist'=> $fileExist,
+						];
 						$value = '<span class="dashicons dashicons-admin-links"></span>';
+						
 						if(!$fileExist){
 							// echo ' not exist ';
 							$url = '#';
@@ -231,6 +237,7 @@ class API extends WP_REST_Controller {
 						}	
 					}
 					$row->files = implode(',', $files) ;
+					$row->dataFile = $attachments;
 				}
 			}
 			
@@ -374,7 +381,7 @@ class API extends WP_REST_Controller {
 		$params = $request->get_params();
 		$files = $request->get_file_params();
 		// echo '<pre>'; print_r($files); echo '</pre>'; die();
-		// echo '<pre>'; print_r($params['fileAttached']);  print_r($request); echo '</pre>'; die();
+		// echo '<pre>';  print_r($request); echo '</pre>'; die();
 		$id        = $params['id'];
 		$type      = $params['type'];
 		$mail_data = (array) $this->get_data_by_id( $id );
@@ -382,24 +389,30 @@ class API extends WP_REST_Controller {
 		$email       = $params['to_email'];
 		$subject     = $mail_data['subject'];
 		$message     = $mail_data['message'];
-		$attachments = '';
+		$attachments = [];
 		$newFiles = [];
-		if($params['includeAttachment'] === 'on'){
-			$attachments = explode(',',$mail_data['files']);
-			foreach ($attachments as $key => $value) {
+
+		$originalFiles = json_decode($params['includeAttachment']);
+
+		// Attach original files
+		if($originalFiles){
+			// $attachments = explode(',',$mail_data['files']);
+			foreach ($originalFiles as $key => $value) {
 				$attachments[$key] = wp_upload_dir()['baseurl'].$value;
 			}
-			foreach ($files as $key => $value) {
-				$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
-				// echo 'extension '. $extension . ' - ';
-				$time = time();
-				$targetFile = trailingslashit(wp_upload_dir()['basedir']). $time . '.' . $extension;
-				$targetUrl = trailingslashit(wp_upload_dir()['baseurl']). $time . '.' . $extension;
-				
-				move_uploaded_file($files[$key]['tmp_name'],  $targetFile);
-				$attachments[$key] = $targetUrl;
-				$newFiles[] = $targetFile;
-			}
+		}
+
+		// Attach Uploaded files
+		foreach ($files as $key => $value) {
+			$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
+			// echo 'extension '. $extension . ' - ';
+			$time = time();
+			$targetFile = trailingslashit(wp_upload_dir()['basedir']). $time . '.' . $extension;
+			$targetUrl = trailingslashit(wp_upload_dir()['baseurl']). $time . '.' . $extension;
+			
+			move_uploaded_file($files[$key]['tmp_name'],  $targetFile);
+			$attachments[$key] = $targetUrl;
+			$newFiles[] = $targetFile;
 		}
 
 		$headers     = '';
@@ -408,7 +421,7 @@ class API extends WP_REST_Controller {
 		} else {
 			$headers = $params['headers'];
 		}
-		
+
 		$response = wp_mail( $email, $subject, $message, $headers, $attachments );
 		foreach ($newFiles as $key => $value) {
 			wp_delete_file($value);
