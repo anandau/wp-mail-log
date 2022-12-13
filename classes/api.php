@@ -218,25 +218,23 @@ class API extends WP_REST_Controller {
 						$url = wp_upload_dir()['baseurl'].$value;
 						$fileExist = file_exists(wp_upload_dir()['basedir'].$value);
 
+						$fileName = substr($value,strripos($value, '/') + 1, strlen($value));
 						$attachments[$key] = [
-							'name'=> substr($value,strripos($value, '/') + 1, strlen($value)),
+							'name'=> $fileName,
 							'path'=> $value,
 							'exist'=> $fileExist,
 						];
-						$value = '<span class="dashicons dashicons-admin-links"></span>';
+						$icon = '<span class="dashicons dashicons-admin-links"></span>';
 						
 						if(!$fileExist){
-							// echo ' not exist ';
 							$url = '#';
-							$value = 'x';
-							$files[$key] = 'X';
+							$files[$key] = '<div class="wml-tooltip">X<span class="wml-tooltiptext">'.$fileName.' - File Not Exist</span></div>';
 						}
 						else{
-							// echo ' exist ';
-							$files[$key] = '<a href="'.$url.'" target="_blank">'. $value .'</a>';
+							$files[$key] = '<div class="wml-tooltip"><a href="'.$url.'" target="_blank">'. $icon .'</a><span class="wml-tooltiptext">'. $fileName.'</span></div>';
 						}	
 					}
-					$row->files = implode(',', $files) ;
+					$row->files = implode(' ', $files) ;
 					$row->dataFile = $attachments;
 				}
 			}

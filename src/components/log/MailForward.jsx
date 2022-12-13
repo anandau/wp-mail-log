@@ -85,7 +85,7 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
             data?.attachments === 'true' && (
               <>
               <div className="wml-flex wml-justify-left wml-items-center wml-mt-4 wml-gap-4">
-                <span className="wml-font-bold wml-w-4/12">Original Attachments</span>
+                <span className="wml-font-bold wml-w-4/12 wml-self-baseline">Original Attachments</span>
                 <div className="wml-flex wml-flex-col wml-gap-2.5 wml-w-8/12">
                 {
                   data?.dataFile.map((file) => 
@@ -101,7 +101,7 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
                     {
                       !file.exist && (
                         <div className="wml-flex wml-items-center wml-gap-2.5">
-                          <div className="wml-text-red-600 wml-tooltip">X
+                          <div className="wml-text-red-600 wml-tooltip wml-self-baseline">X
                             <span className="wml-tooltiptext">Attachment not exist</span>
                           </div>
                           <label htmlFor={file.name}> {file.name}</label>
