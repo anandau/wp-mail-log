@@ -9,7 +9,6 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
   const [isLoading, setIsLoading] = useState(false);
   const [fileAttached, setFileAttached] = useState([]);
   const [attachFiles, setAttachFiles] = useState({});
-  const [error, setError] = useState('');
   
   const [mailData, setMailData] = useState([]);
   
@@ -21,13 +20,15 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
         })));
   }, [data]);
 
+  useEffect(() => {
+    data?.dataFile?.map((file)=> {
+      file.exist && (
+        attachFiles[file.name] = file.path
+      )
+    });
+  }, [data.dataFile]);
+
   const handleSendMail = async () => {
-    if(!sendToMail){
-      console.log('to email blank');
-      setError('* To Email is blank')
-      return;
-    }
-    setError('');
     setIsLoading(true);
     data['to_email'] = sendToMail;
     
@@ -46,17 +47,14 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
     onCancel(false);
     handleRefresh();
   }
-  console.log('attached files ', attachFiles);
+
   const handleOnChangeFile = (event) => {
-    console.log('event ', event);
-    // const files = [...attachFiles];
     if(event.target.checked){
       attachFiles[event.target.name] = event.target.value;
     }
     else{
       delete attachFiles[event.target.name];
     }
-    console.log('files ', attachFiles);
 
     setAttachFiles(attachFiles);
   }
@@ -65,7 +63,7 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
       <>
       <div className="wml-forward-popup popup-overlay">
         <Modal
-          disabledOkButton={false}
+          disabledOkButton={sendToMail.trim() === ''}
           title="Mail Forward"
           description={""}
           open={showForwardPopup}
@@ -87,9 +85,7 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
             data?.attachments === 'true' && (
               <>
               <div className="wml-flex wml-justify-left wml-items-center wml-mt-4 wml-gap-4">
-                <span className="wml-font-bold wml-w-4/12">Include Attachments</span>
-                {/* <input type="checkbox" className="text wml-w-3/5" onChange={(event) =>
-                setIncludeAttachment(event.target.value)} /> */}
+                <span className="wml-font-bold wml-w-4/12">Original Attachments</span>
                 <div className="wml-flex wml-flex-col wml-gap-2.5 wml-w-8/12">
                 {
                   data?.dataFile.map((file) => 
@@ -97,7 +93,7 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
                     {
                       file.exist && (
                         <div className="wml-flex wml-items-center wml-gap-2.5">
-                          <input type="checkbox" className="wml-checkbox" value={file.path} id={file.name} name={file.name} onChange={(event) => handleOnChangeFile(event)} />
+                          <input type="checkbox" className="wml-checkbox" value={file.path} id={file.name} name={file.name} defaultChecked={true} onChange={(event) => handleOnChangeFile(event)} />
                           <label htmlFor={file.name}> {file.name}</label>
                           </div>
                       )
@@ -105,7 +101,9 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
                     {
                       !file.exist && (
                         <div className="wml-flex wml-items-center wml-gap-2.5">
-                          <span className="wml-text-red-600">X</span>
+                          <div className="wml-text-red-600 wml-tooltip">X
+                            <span className="wml-tooltiptext">Attachment not exist</span>
+                          </div>
                           <label htmlFor={file.name}> {file.name}</label>
                         </div>
                       )
@@ -123,11 +121,6 @@ function MailForward({ data, setOpen, showForwardPopup, onCancel, handleRefresh 
                 } />
               </div>
               </>
-            )
-          }
-          {
-            error && (
-              <div className="wml-text-red-600">{error}</div>
             )
           }
         </Modal>
