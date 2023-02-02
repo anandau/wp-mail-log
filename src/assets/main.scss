@@ -1,0 +1,41 @@
+.wml-date-picker-popup{
+  z-index: 99999 !important;
+}
+
+.wml-left-actions {
+  display: flex;
+  gap: 20px;
+
+  .el-button+.el-button{
+    margin-left: 10px;
+  }
+}
+
+.wml-right-actions{
+
+  button{
+    margin-left: 10px;
+  }
+}
+
+.wml-cell{
+  vertical-align: top !important;
+  padding:12px 10px !important;
+
+  &.el-table-column--selection{
+    padding:12px 0 !important;
+  }
+}
+.wml-subject, .wml-message, .wml-headers{
+  .cell{
+    overflow: hidden;
+    max-width: 15rem;
+    text-overflow: ellipsis;
+    white-space:nowrap;
+    display: inherit;
+  }
+}
+
+.wml-header-row th{
+  padding:12px 10px !important;
+}

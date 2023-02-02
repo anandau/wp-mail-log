@@ -87,7 +87,12 @@ class WP_MAIL_LOG {
 		add_filter( 'admin_footer_text', [ $this, 'admin_footer_text' ] );
 
 		add_action( 'admin_init', [ $this, 'wpv_mail_review' ], 10 );
+
+		// Add Script type module
+		add_filter('script_loader_tag', [ $this, 'add_type_attribute' ] , 10, 3);
 	}
+
+	
 
 	/**
 	 * Add admin menu
@@ -305,10 +310,9 @@ class WP_MAIL_LOG {
 		if ( $screen->id !== 'toplevel_page_wp-mail-log' ) {
 			return;
 		}
-		wp_enqueue_style( 'log-style', WML_URL . 'assets/js/app.css', [], WML_VERSION );
-		wp_enqueue_script( 'log-js', WML_URL . 'assets/js/app.js', [], WML_VERSION, true );
-		// wp_enqueue_script( 'wpml-setting-js', WML_URL . 'assets/js/settings.js', [], WML_VERSION, true );
-		// wp_enqueue_style( 'wml-setting-style', WML_URL . 'assets/js/settings.css', [], WML_VERSION );
+		wp_enqueue_style( 'log-style', WML_URL . 'build/css/index.css', [], WML_VERSION );
+		wp_enqueue_script( 'log-js', WML_URL . 'build/js/index.js', [], WML_VERSION, true );
+		
 		wp_localize_script(
 			'log-js',
 			'WmlGlobalVar',
@@ -326,6 +330,18 @@ class WP_MAIL_LOG {
 			]
 		);
 	}
+
+	function add_type_attribute($tag, $handle, $src){
+		// if not your script, do nothing and return original $tag
+		if ( 'log-js' !== $handle ) {
+			return $tag;
+		}
+		// change the script tag by adding type="module" and return it.
+		$tag = '<script type="module" src="' . esc_url( $src ) . '"></script>';
+		return $tag;
+	}
+
+	
 
 	/**
 	 * Add Api endopints

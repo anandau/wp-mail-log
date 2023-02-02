@@ -23,36 +23,5 @@ define( 'WML_BASE', plugin_basename( __FILE__ ) );
 define( 'WML_FILE', __FILE__ );
 define( 'WML_VERSION', '1.0.1' );
 
-if ( ! function_exists( 'wml_fs' ) ) {
-	// Create a helper function for easy SDK access.
-	function wml_fs() {
-		global $wml_fs;
-		if ( ! isset( $wml_fs ) ) {
-			// Include Freemius SDK.
-			require_once dirname( __FILE__ ) . '/freemius/start.php';
-			$wml_fs = fs_dynamic_init(
-				[
-					'id'             => '10460',
-					'slug'           => 'wp-mail-log',
-					'type'           => 'plugin',
-					'public_key'     => 'pk_af9097a9b1f4b708e6e16fc7f0eec',
-					'is_premium'     => false,
-					'has_addons'     => false,
-					'has_paid_plans' => false,
-					'menu'           => [
-						'slug'    => 'wp-mail-log',
-						'account' => false,
-						'contact' => false,
-					],
-				]
-			);
-		}
-		return $wml_fs;
-	}
-	// Init Freemius.
-	wml_fs();
-	// Signal that SDK was initiated.
-	do_action( 'wml_fs_loaded' );
-}
 
 require WML_PATH . 'includes/bootstrap.php';
