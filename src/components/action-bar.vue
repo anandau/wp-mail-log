@@ -7,7 +7,7 @@
 
     const store = useMailLogStore();
     
-    const { selectedItems, disableDelete, disableSingleSelectActions } = storeToRefs(store);
+    const { selectedItems, disableDelete, disableSingleSelectActions, isLoading } = storeToRefs(store);
     console.log("disableDelete", disableDelete);
 
     function refresh(){
@@ -15,8 +15,7 @@
     }
 
     function handleDelete(){
-        console.log(selectedItems.value);
-        // Trigger Delete Action
+        store.deleteLog();
     }
 
     
@@ -27,18 +26,32 @@
         <div class="wml-left-actions">
             <DatePicker />
             <div class="wml-action-wrapper">
-                <el-button title="Delete" type="primary" @click="handleDelete" :disabled="disableDelete" :icon="Delete" circle />
+
+                <el-popconfirm
+                    width="220"
+                    confirm-button-text="OK"
+                    cancel-button-text="No, Thanks"
+                    icon=""
+                    title="Are you sure to delete this?"
+                    @confirm="handleDelete"
+                >
+                    <template #reference>
+                        <el-button title="Delete" type="primary" :disabled="disableDelete" :icon="Delete" circle />
+                    </template>
+                </el-popconfirm> 
+                
+                
                 <el-button title="Forward" :icon="Right" type="primary" :disabled="disableSingleSelectActions" circle />
                 <el-button titie="Resend" :icon="RefreshRight" type="primary" :disabled="disableSingleSelectActions" circle />
             </div>
         </div>
 
         <div class="wml-right-actions">
-            Show Raw Html <el-switch />
-            <el-button @click="refresh" :icon="Refresh" circle />
+            <el-button :loading="isLoading" type="primary" @click="refresh" :icon="Refresh" circle />
         </div>
-       
     </div>
+
+
 </template>
 <style>
 #wml-content .wml-control-wrapper {

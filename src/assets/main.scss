@@ -21,9 +21,18 @@
 .wml-cell{
   vertical-align: top !important;
   padding:12px 10px !important;
+  overflow: hidden;
 
   &.el-table-column--selection{
     padding:12px 0 !important;
+  }
+
+  &.el-table__cell .cell{
+    padding:0;
+  }
+
+  &.el-table-column--selection .cell{
+    padding:0 12px;
   }
 }
 .wml-subject, .wml-message, .wml-headers{
@@ -32,10 +41,79 @@
     max-width: 15rem;
     text-overflow: ellipsis;
     white-space:nowrap;
-    display: inherit;
+    display: inline;
   }
 }
 
 .wml-header-row th{
   padding:12px 10px !important;
+
+  .cell{
+    padding: 0;
+  }
+}
+
+.wml-pagination{
+
+  display: flex;
+  justify-content: end;
+  margin-top: 10px;
+
+  .el-pagination__sizes{
+    .el-input__inner{
+      background: inherit;
+      border:none;
+
+      &:focus{
+        box-shadow: none;
+      }
+    }
+  } 
+  .el-pager{
+    li{
+      margin-bottom: 0;
+    }
+  }
+}
+
+.wml-mail-preview{
+
+  display: flex;
+  flex-direction: column;
+  row-gap: 7px;
+
+  .el-input__inner{
+    border:none;
+  }
+
+  .wml-body-wrapper {
+    border: var(--el-border);
+    padding: 20px;
+  }
+
+  .info-item{
+    border: var(--el-border);
+    padding: 20px;
+    h4{
+      margin:0 0 5px 0;
+    }
+  }
+}
+
+.el-dialog__header{
+  display: flex;
+  justify-content: space-between;
+  padding: 0px 0;
+  margin-right: 0;
+  border-bottom:1px solid #EEE;
+  align-items: stretch;
+
+  button{
+    border-radius: 0;
+    height: auto;
+  }
+
+  .wml-mail-actions{
+    padding:10px 20px;
+  }
 }
