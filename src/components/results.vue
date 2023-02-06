@@ -6,7 +6,7 @@
     import { CircleCloseFilled } from "@element-plus/icons-vue"
 
     const store = useMailLogStore();
-    const { mails, selectedItems, totalRows, currentPage, pageSize } = storeToRefs(store);
+    const { mails, selectedItems, totalRows, currentPage, pageSize, isLoading } = storeToRefs(store);
     
     const openDrawer = ref(false);
     const currentMail = ref();
@@ -54,6 +54,7 @@
         :header-row-class-name="headerRowClassName"
         @selection-change="handleSelectionChange"
         @row-click="openFullMail"
+        v-loading="isLoading"
         >
         <!-- <el-table-column type="expand">
             <template #default="props">Hello</template>
