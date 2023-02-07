@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { onMounted } from 'vue';
 import axios from "axios";
 import ActionBar from "./components/action-bar.vue";
 import Results from "./components/results.vue";
@@ -15,8 +15,10 @@ onMounted( () => {
 </script>
 
 <template>
-  <ActionBar />
-  <Results />
+  <div>
+    <ActionBar :store="store" />
+    <Results />
+  </div>
 </template>
 
 <style scoped>

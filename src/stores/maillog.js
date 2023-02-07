@@ -29,7 +29,11 @@ export const useMailLogStore = defineStore('maillogs', {
     }, 
     disableSingleSelectActions: (state) => {
       return (state.selectedItems.length && state.selectedItems.length == 1 )? false: true;
+    },
+    singleMailSelectedData: (state) => {
+      return state.mails.filter((mail) => mail.id === state.selectedItems[0])[0]
     }
+
   },
   actions: { 
     fetchLogs(){
@@ -95,6 +99,38 @@ export const useMailLogStore = defineStore('maillogs', {
           position: 'bottom-right',
         })
         that.fetchLogs();
+      })
+      .catch(function (error) {
+        this.isLoading = false;
+        console.log(error);
+      })
+    },
+    forwardEmail(data){
+      console.log('forward email ', data);
+      const that = this;
+      const { rest_url } = WmlGlobalVar;
+
+      const config = {
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-WP-Nonce': WmlGlobalVar.nonce,
+        }
+      }
+
+      axios.post(`${rest_url}wml/v1/wml_logs/send_mail`, {
+        ...data
+      }, config)
+      .then(function (response) {
+        console.log('response ', response);
+        // console.log("Delete Success", response.data);
+        // ElNotification({
+        //   title: 'Deleted',
+        //   message: `${that.selectedItems.length} item(s) deleted successfully.`,
+        //   type: 'success',
+        //   position: 'bottom-right',
+        // })
+        // that.fetchLogs();
       })
       .catch(function (error) {
         this.isLoading = false;

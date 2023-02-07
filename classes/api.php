@@ -92,7 +92,7 @@ class API extends WP_REST_Controller {
 		);
 		register_rest_route(
 			$this->namespace,
-			'/send_mail',
+			'/wml_logs/send_mail',
 			// Save Settings done
 			[
 				[
@@ -376,10 +376,10 @@ class API extends WP_REST_Controller {
 	 */
 
 	public function send_email( WP_REST_Request $request ) {
-		$params = $request->get_params();
-		$files = $request->get_file_params();
-		// echo '<pre>'; print_r($files); echo '</pre>'; die();
-		// echo '<pre>';  print_r($request); echo '</pre>'; die();
+		$params = $this->get_params( $request );
+		$files =  [];
+		// echo '<pre>'; print_r($files); echo '</pre>';
+		// echo '<pre>';  print_r($params); echo '</pre>'; die();
 		$id        = $params['id'];
 		$type      = $params['type'];
 		$mail_data = (array) $this->get_data_by_id( $id );
@@ -391,14 +391,20 @@ class API extends WP_REST_Controller {
 		$newFiles = [];
 
 		$originalFiles = json_decode($params['includeAttachment']);
-
+		
 		// Attach original files
 		if($originalFiles){
 			// $attachments = explode(',',$mail_data['files']);
 			foreach ($originalFiles as $key => $value) {
-				$attachments[$key] = wp_upload_dir()['baseurl'].$value;
+				$attachments[$key] = wp_upload_dir()['baseurl'].$key;
 			}
 		}
+
+		// echo '<pre>';
+		// print_r($originalFiles);
+		// print_r($attachments);
+		// echo '</pre>';
+		// die();
 
 		// Attach Uploaded files
 		foreach ($files as $key => $value) {

@@ -1,13 +1,14 @@
 <script setup>
-    import { computed } from "@vue/reactivity";
+    import { computed, ref } from "@vue/reactivity";
     import DatePicker from "./date-picker.vue";
     import { Delete, Right, RefreshRight, Refresh } from "@element-plus/icons-vue";
     import { storeToRefs } from "pinia";
     import { useMailLogStore} from "../stores/maillog";
+    import mailForward from "./mail-forward.vue";
 
     const store = useMailLogStore();
-    
-    const { selectedItems, disableDelete, disableSingleSelectActions, isLoading } = storeToRefs(store);
+    const centerDialogVisible = ref(false)    
+    const { selectedItems, disableDelete, disableSingleSelectActions, isLoading,singleMailSelectedData } = storeToRefs(store);
     console.log("disableDelete", disableDelete);
 
     function refresh(){
@@ -17,8 +18,6 @@
     function handleDelete(){
         store.deleteLog();
     }
-
-    
 
 </script>
 <template>
@@ -40,8 +39,8 @@
                     </template>
                 </el-popconfirm> 
                 
-                
-                <el-button title="Forward" :icon="Right" type="primary" :disabled="disableSingleSelectActions" circle />
+                <mailForward />
+                <!-- <el-button title="Forward" :icon="Right" type="primary" :disabled="disableSingleSelectActions" circle /> -->
                 <el-button titie="Resend" :icon="RefreshRight" type="primary" :disabled="disableSingleSelectActions" circle />
             </div>
         </div>
