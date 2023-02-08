@@ -3,7 +3,8 @@ import { ref } from 'vue';
 import { storeToRefs } from "pinia";
 import { useMailLogStore} from "../stores/maillog";
 import { Right } from "@element-plus/icons-vue";
-  
+
+
 const store = useMailLogStore();
 const { disableSingleSelectActions,singleMailSelectedData } = storeToRefs(store);
 const showForwardDialog = ref(false)
@@ -12,6 +13,7 @@ const sendToEmail = ref('')
 const attachments = ref('');
 const attachedFiles = ref('');
 const selectedFiles = ref({});
+const fileList = ref([]);
 
 const onOpen = (e) => {
     showForwardDialog.value = true;
@@ -26,14 +28,25 @@ const onConfirm = (e) => {
     // showForwardDialog.value = false;
     console.log('data ', singleMailSelectedData);
 
-    const data = {};
-    data['id'] = singleMailSelectedData.value['id'];
-    data['to_email'] = sendToEmail.value;
-    data['type'] = 'forward';
-    data['includeAttachment'] = JSON.stringify(selectedFiles.value);
+    // const data = {};
+    // data['id'] = singleMailSelectedData.value['id'];
+    // data['to_email'] = sendToEmail.value;
+    // data['type'] = 'forward';
+    // data['includeAttachment'] = JSON.stringify(selectedFiles.value);
+    // data['fileList'] = fileList.value;
 
-    store.forwardEmail(data);
-    console.log('form data ', data);
+    const form_data = new FormData();
+    form_data.append('id', singleMailSelectedData.value['id']);
+    form_data.append('to_email', sendToEmail.value);
+    form_data.append('type', 'forward');
+    form_data.append('includeAttachment', JSON.stringify(selectedFiles.value));
+
+    Object.keys(fileList.value).forEach((key) => {
+        form_data.append('file '+ key, fileList.value[key].raw);
+    });
+
+    store.forwardEmail(form_data);
+    
     sendToEmail.value = '';
 }
 
@@ -52,6 +65,13 @@ const onCheckChange = (checked,checkbox) => {
     }
 }
 
+const handleRemove = (file, uploadFiles) => {
+  fileList.value = uploadFiles;
+}
+
+const handleOnChange = (uploadFile, uploadFiles) => {
+    fileList.value = uploadFiles;
+}
 </script>
 <script>
 </script>
@@ -80,8 +100,17 @@ const onCheckChange = (checked,checkbox) => {
     </el-row>
     <el-row v-if="attachments">
         <el-checkbox v-for="(file,index) in attachedFiles" :key="index" :disabled="!file.exist"
-         :label="file.exist ? file.name : 'File not exist'" :name="file.path" :value="file.path" :v-model="file.path"
+         :label="file.exist ? file.name : file.name" :name="file.path" :value="file.path" :v-model="file.path"
          @change="(checked,event) => onCheckChange(checked,event)" validate-event="true" />
+         <el-upload
+            v-model="fileList"
+            class="upload-demo"
+            multiple
+            :on-remove="handleRemove"
+            :on-change="handleOnChange"
+        >
+            <el-button type="primary">Click to upload</el-button>
+        </el-upload>
     </el-row>
       <template #footer>
         <span class="dialog-footer">

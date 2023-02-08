@@ -107,20 +107,22 @@ export const useMailLogStore = defineStore('maillogs', {
     },
     forwardEmail(data){
       console.log('forward email ', data);
+      
       const that = this;
       const { rest_url } = WmlGlobalVar;
 
       const config = {
         headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
+          // Accept: 'application/json',
+          // 'Content-Type': 'application/json',
           'X-WP-Nonce': WmlGlobalVar.nonce,
         }
       }
-
-      axios.post(`${rest_url}wml/v1/wml_logs/send_mail`, {
-        ...data
-      }, config)
+      
+      
+      axios.post(`${rest_url}wml/v1/wml_logs/send_mail`, 
+        data,config
+      )
       .then(function (response) {
         console.log('response ', response);
         // console.log("Delete Success", response.data);
@@ -136,6 +138,6 @@ export const useMailLogStore = defineStore('maillogs', {
         this.isLoading = false;
         console.log(error);
       })
-    }
+    },
   }
 })

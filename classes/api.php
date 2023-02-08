@@ -376,8 +376,8 @@ class API extends WP_REST_Controller {
 	 */
 
 	public function send_email( WP_REST_Request $request ) {
-		$params = $this->get_params( $request );
-		$files =  [];
+		$params = $request->get_body_params();
+		$files =  $request->get_file_params();
 		// echo '<pre>'; print_r($files); echo '</pre>';
 		// echo '<pre>';  print_r($params); echo '</pre>'; die();
 		$id        = $params['id'];
