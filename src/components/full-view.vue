@@ -1,6 +1,7 @@
 <script setup>
     const props = defineProps([ 'currentMail', 'rawHtml' ]);
-    console.log(props.currentMail);
+    console.log('current mail ', props.currentMail);
+
 </script>
 
 <template>
@@ -18,15 +19,22 @@
         <el-input v-model="currentMail.subject" disabled>
             <template #prepend>Subject:</template>
         </el-input>
-
-        <div class="wml-body-wrapper" v-if="rawHtml">{{ currentMail.message }}</div>
-        <div class="wml-body-wrapper" v-else v-html="currentMail.message"></div>
         
-        
-        <div class="info-item">
-            <h4>Headers:</h4> 
-            {{ currentMail.headers }}
-        </div>
+        <el-collapse model-value="content" >
+            <el-collapse-item title="Mail Content" name="content">
+                <div class="wml-body-wrapper" v-if="rawHtml">{{ currentMail.message }}</div>
+                <div class="wml-body-wrapper" v-else v-html="currentMail.message"></div>
+            </el-collapse-item>
+            <el-collapse-item v-if="currentMail.attachments == 'true'" title="Attachments" name="attachments" class="wpv-me-attach">
+                <div class="info-item" v-html="currentMail.files">
+                </div>
+            </el-collapse-item>
+            <el-collapse-item title="Headers" name="header">
+                <div class="info-item">
+                    {{ currentMail.headers }}
+                </div>
+            </el-collapse-item>
+        </el-collapse>
             
     </div>
 </template>

@@ -105,9 +105,8 @@ export const useMailLogStore = defineStore('maillogs', {
         console.log(error);
       })
     },
-    forwardEmail(data){
+    async forwardEmail(data){
       console.log('forward email ', data);
-      this.isLoading = true;
       const that = this;
       const { rest_url } = WmlGlobalVar;
 
@@ -117,12 +116,10 @@ export const useMailLogStore = defineStore('maillogs', {
         }
       }
       
-      axios.post(`${rest_url}wml/v1/wml_logs/send_mail`, 
+      await axios.post(`${rest_url}wml/v1/wml_logs/send_mail`, 
         data,config
       )
       .then(function (response) {
-        this.isLoading = true;
-        console.log('response ', response);
         // console.log("Delete Success", response.data);
         // ElNotification({
         //   title: 'Deleted',
@@ -130,7 +127,7 @@ export const useMailLogStore = defineStore('maillogs', {
         //   type: 'success',
         //   position: 'bottom-right',
         // })
-        // that.fetchLogs();
+        that.fetchLogs();
       })
       .catch(function (error) {
         this.isLoading = false;

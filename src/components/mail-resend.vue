@@ -2,12 +2,13 @@
 import { ref } from 'vue';
 import { storeToRefs } from "pinia";
 import { useMailLogStore} from "../stores/maillog";
-import { RefreshRight } from "@element-plus/icons-vue";
+import { RefreshRight,CircleCloseFilled, Loading } from "@element-plus/icons-vue";
 
 const store = useMailLogStore();
 const { disableSingleSelectActions,singleMailSelectedData } = storeToRefs(store);
 const showResendDialog = ref(false);
 const attachedFiles = ref('');
+const isSending = ref(false);
 
 const toEmail = ref([]);
 const ccEmail = ref([]);
@@ -82,8 +83,8 @@ const bccEmailCheckChange = (checked,checkbox) => {
     console.log('send bcc ', sendBccEmail.value);
 }
 
-const onConfirm = (e) => {
-    console.log('on confirm');
+const onConfirm = async (e) => {
+    isSending.value = true;
     mailHeader.value['Cc'] = sendCcEmail.value;
     mailHeader.value['Bcc'] = sendBccEmail.value;
 
@@ -100,7 +101,9 @@ const onConfirm = (e) => {
     form_data.append('type', 'resend');
     form_data.append('headers', headerStr);
 
-    store.forwardEmail(form_data);
+    await store.forwardEmail(form_data);
+    isSending.value=false;
+    showResendDialog.value = false;
     // const response = await sendMail(sendData);
 }
 </script>
@@ -108,46 +111,72 @@ const onConfirm = (e) => {
 <template>
     <span>
         <el-button titie="Resend" :icon="RefreshRight" type="primary" @click="onOpen"  :disabled="disableSingleSelectActions" circle />
-        <el-dialog
-            v-model="showResendDialog"
-            title="Notice"
-            width="30%"
-            destroy-on-close
-            center
+        <div class="wml-mail-resend">
+            <el-dialog
+                v-model="showResendDialog"
+                width="30%"
+                :with-header="true"
+                :show-close="false"
             >
-        <el-row :gutter="20">
-            Resend Content
-        </el-row>
-        <el-row v-if="toEmail.length">
-            To 
-            <el-checkbox v-for="(email,index) in toEmail" :key="index" checked
-            :id="email" :label="email" :name="email" @change="(checked,event) => onToEmailCheckChange(checked,event)"/>
-         </el-row>
-         <el-row v-if="ccEmail.length">
-            CC
-            <el-checkbox v-for="(email,index) in ccEmail" :key="index" checked
-            :id="email" :label="email" :name="email" @change="(checked,event) => ccEmailCheckChange(checked,event)"/>
-         </el-row>
-         <el-row v-if="bccEmail.length">
-            BCC
-            <el-checkbox v-for="(email,index) in bccEmail" :key="index" checked
-            :id="email" :label="email" :name="email" @change="(checked,event) => bccEmailCheckChange(checked,event)"/>
-         </el-row>
-         <el-row v-if="attachedFiles">
-            Attachments
-            <div v-for="(file,index) in attachedFiles" :key="index">
-                {{file.exist ? file.name : file.name + ' (not exist)'}}
+            <template #header="{ close, titleId, titleClass }">
+            <div class="wml-mail-actions">
+                <div class="wml-input-group">
+                    Resend Email
+                </div>
             </div>
-         </el-row>
-         <template #footer>
-            <span class="dialog-footer">
-            <el-button @click="showResendDialog = false">Cancel</el-button>
-            <el-button type="primary" @click="onConfirm">
-                Confirm
+            
+            <el-button type="danger" :round="false" @click="close">
+                <el-icon class="el-icon--left"><CircleCloseFilled /></el-icon>
+                Close
             </el-button>
-            </span>
         </template>
-        </el-dialog>
+            <el-row v-if="toEmail.length">
+                <el-col :span="8">
+                    To
+                </el-col>
+                <el-col :span="16">
+                    <el-checkbox v-for="(email,index) in toEmail" :key="index" checked
+                        :id="email" :label="email" :name="email" @change="(checked,event) => onToEmailCheckChange(checked,event)"/>
+                </el-col>
+            </el-row>
+            <el-row v-if="ccEmail.length">
+                <el-col :span="8">
+                    CC Email
+                </el-col>
+                <el-col :span="16">
+                    <el-checkbox v-for="(email,index) in ccEmail" :key="index" checked
+                    :id="email" :label="email" :name="email" @change="(checked,event) => ccEmailCheckChange(checked,event)"/>
+                </el-col>
+            </el-row>
+            <el-row v-if="bccEmail.length">
+                <el-col :span="8">
+                    BCC Email
+                </el-col>
+                <el-col :span="16">
+                    <el-checkbox v-for="(email,index) in bccEmail" :key="index" checked
+                    :id="email" :label="email" :name="email" @change="(checked,event) => bccEmailCheckChange(checked,event)"/>
+                </el-col>
+            </el-row>
+            <el-row v-if="attachedFiles">
+                <el-col :span="8">
+                    Attachents
+                </el-col>
+                <el-col :span="16">
+                    <div v-for="(file,index) in attachedFiles" :key="index">
+                        {{file.exist ? file.name : file.name + ' (not exist)'}}
+                    </div>
+                </el-col>
 
+            </el-row>
+            <template #footer>
+                <span class="dialog-footer">
+                <el-button @click="showResendDialog = false">Cancel</el-button>
+                <el-button type="primary" :icon="isSending ? Loading : ''" @click="onConfirm">
+                    Confirm
+                </el-button>
+                </span>
+            </template>
+            </el-dialog>
+        </div>
     </span>
 </template>

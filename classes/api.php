@@ -417,13 +417,13 @@ class API extends WP_REST_Controller {
 		} else {
 			$orignalFiles = explode(',',$mail_data['files']);
 			foreach ($orignalFiles as $key => $value ) {
-				$attachments[$value] = wp_upload_dir()['baseurl'].trim($value);
+				if($value){
+					$attachments[$value] = wp_upload_dir()['baseurl'].trim($value);
+				}
 			}
 			$headers = $params['headers'];
 		}
 		
-
-
 		$response = wp_mail( $email, $subject, $message, $headers, $attachments );
 		foreach ($newFiles as $key => $value) {
 			wp_delete_file($value);

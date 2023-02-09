@@ -70,6 +70,7 @@
     
     <el-empty 
         v-if="!mails.length" 
+        v-loading="isLoading"
         :image-size="200"
         description="No data found for the selected date range"    
     />

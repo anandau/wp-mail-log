@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { storeToRefs } from "pinia";
 import { useMailLogStore} from "../stores/maillog";
-import { Right } from "@element-plus/icons-vue";
+import { Right,CircleCloseFilled, Loading} from "@element-plus/icons-vue";
 
 
 const store = useMailLogStore();
@@ -14,6 +14,7 @@ const attachments = ref('');
 const attachedFiles = ref('');
 const selectedFiles = ref({});
 const fileList = ref([]);
+const isSending = ref(false);
 
 const onOpen = (e) => {
     showForwardDialog.value = true;
@@ -24,9 +25,9 @@ const onOpen = (e) => {
     console.log('files ', attachedFiles.value);
     
 }
-const onConfirm = (e) => {
-    // showForwardDialog.value = false;
-    console.log('data ', singleMailSelectedData);
+const onConfirm = async (e) => {
+
+    isSending.value = true;
     const form_data = new FormData();
     form_data.append('id', singleMailSelectedData.value['id']);
     form_data.append('to_email', sendToEmail.value);
@@ -37,9 +38,11 @@ const onConfirm = (e) => {
         form_data.append('file '+ key, fileList.value[key].raw);
     });
 
-    store.forwardEmail(form_data);
+    await store.forwardEmail(form_data);
     
     sendToEmail.value = '';
+    isSending.value = false;
+    showForwardDialog.value = false;
 }
 
 const onCheckChange = (checked,checkbox) => {
@@ -71,48 +74,71 @@ const handleOnChange = (uploadFile, uploadFiles) => {
     <span>
     <el-button title="Forward" :icon="Right" type="primary" :disabled="disableSingleSelectActions" 
     @click="onOpen" circle />
-    
-    <el-dialog
-      v-model="showForwardDialog"
-      title="Notice"
-      width="30%"
-      destroy-on-close
-      center
-    >
-    <el-row :gutter="20">
-      <span class="ml-3 w-35 text-gray-600 inline-flex items-center" style="width: 35%;"
-        >To Email</span
+    <div class="wml-mail-forward">
+      <el-dialog
+        v-model="showForwardDialog"
+        width="30%"
+        :with-header="true"
+        :show-close="false"
       >
-      <el-input
-        v-model="sendToEmail"
-        class="w-50 m-2"
-        placeholder="Send To Email"
-        style="width: 50%;"
-      />
-    </el-row>
-    <el-row v-if="attachments">
-        <el-checkbox v-for="(file,index) in attachedFiles" :key="index" :disabled="!file.exist"
-         :label="file.exist ? file.name : file.name" :name="file.path" :value="file.path" :v-model="file.path"
-         @change="(checked,event) => onCheckChange(checked,event)" validate-event="true" />
-         <el-upload
-            v-model="fileList"
-            class="upload-demo"
-            multiple
-            :on-remove="handleRemove"
-            :on-change="handleOnChange"
-        >
-            <el-button type="primary">Click to upload</el-button>
-        </el-upload>
-    </el-row>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="showForwardDialog = false">Cancel</el-button>
-          <el-button type="primary" @click="onConfirm">
-            Confirm
-          </el-button>
-        </span>
-      </template>
-    </el-dialog>
+        <template #header="{ close, titleId, titleClass }">
+            <div class="wml-mail-actions">
+                <div class="wml-input-group">
+                    Forward Email
+                </div>
+            </div>
+            
+            <el-button type="danger" :round="false" @click="close">
+                <el-icon class="el-icon--left"><CircleCloseFilled /></el-icon>
+                Close
+            </el-button>
+        </template>
+      <el-row>
+        <el-col :span="8">
+          To
+        </el-col>
+        <el-col :span="16">
+          <el-input v-model="sendToEmail"></el-input>  
+        </el-col>
+        
+      </el-row>
+      <el-row v-if="attachments" >
+        <el-col :span="8">
+          Attached Files
+        </el-col>
+        <el-col :span="16">
+          <el-checkbox v-for="(file,index) in attachedFiles" :key="index" :disabled="!file.exist"
+          :label="file.exist ? file.name : file.name" :name="file.path" :value="file.path" :v-model="file.path"
+          @change="(checked,event) => onCheckChange(checked,event)" validate-event="true" />
+        </el-col>
+      </el-row>
+      <el-row>
+        <el-col :span="8">
+          Attachments
+        </el-col>
+        <el-col :span="16">
+          <el-upload
+              v-model="fileList"
+              class="upload-demo"
+              multiple
+              :on-remove="handleRemove"
+              :on-change="handleOnChange"
+          >
+              <el-button type="primary">Click to upload</el-button>
+          </el-upload>
+        </el-col>
+        
+      </el-row>
+        <template #footer>
+          <span class="dialog-footer">
+            <el-button @click="showForwardDialog = false">Cancel</el-button>
+            <el-button type="primary" :icon="isSending ? Loading : ''" @click="onConfirm">
+              Confirm
+            </el-button>
+          </span>
+        </template>
+      </el-dialog>
+    </div> 
     </span>
   </template>
   

@@ -75,7 +75,10 @@
     }
   }
 }
-
+.wml-action-wrapper{
+  display: flex;
+  gap: 8px  ;
+}
 .wml-mail-preview{
 
   display: flex;
@@ -115,5 +118,28 @@
 
   .wml-mail-actions{
     padding:10px 20px;
+  }
+}
+
+.wml-mail-forward, .wml-mail-resend{
+
+  .el-input__wrapper.is-focus{
+    box-shadow: none;
+  }
+  .el-input__inner{
+    border:none;
+  }
+  .el-dialog__body{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+
+    .el-row{
+      align-items: baseline;
+    }
+  }
+  .el-dialog__footer{
+    padding-top: 0;
   }
 }
