@@ -390,26 +390,18 @@ class API extends WP_REST_Controller {
 		$attachments = [];
 		$newFiles = [];
 
-		$originalFiles = json_decode($params['includeAttachment']);
+		$includeAttachment = json_decode($params['includeAttachment']);
 		
 		// Attach original files
-		if($originalFiles){
-			// $attachments = explode(',',$mail_data['files']);
-			foreach ($originalFiles as $key => $value) {
+		if($includeAttachment){
+			foreach ($includeAttachment as $key => $value) {
 				$attachments[$key] = wp_upload_dir()['baseurl'].$key;
 			}
 		}
 
-		// echo '<pre>';
-		// print_r($originalFiles);
-		// print_r($attachments);
-		// echo '</pre>';
-		// die();
-
 		// Attach Uploaded files
 		foreach ($files as $key => $value) {
 			$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
-			// echo 'extension '. $extension . ' - ';
 			$time = time();
 			$targetFile = trailingslashit(wp_upload_dir()['basedir']). $time . '.' . $extension;
 			$targetUrl = trailingslashit(wp_upload_dir()['baseurl']). $time . '.' . $extension;
@@ -423,8 +415,14 @@ class API extends WP_REST_Controller {
 		if ( $type === 'forward' ) {
 			$headers = $mail_data['headers'];
 		} else {
+			$orignalFiles = explode(',',$mail_data['files']);
+			foreach ($orignalFiles as $key => $value ) {
+				$attachments[$value] = wp_upload_dir()['baseurl'].trim($value);
+			}
 			$headers = $params['headers'];
 		}
+		
+
 
 		$response = wp_mail( $email, $subject, $message, $headers, $attachments );
 		foreach ($newFiles as $key => $value) {

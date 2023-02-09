@@ -24,6 +24,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'build',
+    target: '',
     rollupOptions: {
       output: {
         assetFileNames: (assetInfo) => {

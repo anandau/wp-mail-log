@@ -27,14 +27,6 @@ const onOpen = (e) => {
 const onConfirm = (e) => {
     // showForwardDialog.value = false;
     console.log('data ', singleMailSelectedData);
-
-    // const data = {};
-    // data['id'] = singleMailSelectedData.value['id'];
-    // data['to_email'] = sendToEmail.value;
-    // data['type'] = 'forward';
-    // data['includeAttachment'] = JSON.stringify(selectedFiles.value);
-    // data['fileList'] = fileList.value;
-
     const form_data = new FormData();
     form_data.append('id', singleMailSelectedData.value['id']);
     form_data.append('to_email', sendToEmail.value);

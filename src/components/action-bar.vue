@@ -5,6 +5,7 @@
     import { storeToRefs } from "pinia";
     import { useMailLogStore} from "../stores/maillog";
     import mailForward from "./mail-forward.vue";
+    import mailResend from "./mail-resend.vue";
 
     const store = useMailLogStore();
     const centerDialogVisible = ref(false)    
@@ -41,7 +42,8 @@
                 
                 <mailForward />
                 <!-- <el-button title="Forward" :icon="Right" type="primary" :disabled="disableSingleSelectActions" circle /> -->
-                <el-button titie="Resend" :icon="RefreshRight" type="primary" :disabled="disableSingleSelectActions" circle />
+                <mailResend />
+                <!-- <el-button titie="Resend" :icon="RefreshRight" type="primary" :disabled="disableSingleSelectActions" circle /> -->
             </div>
         </div>
 
