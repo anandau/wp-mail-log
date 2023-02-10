@@ -89,18 +89,15 @@
     border:none;
   }
 
-  .wml-body-wrapper {
-    border: var(--el-border);
-    padding: 20px;
-  }
-
   .info-item{
-    border: var(--el-border);
-    padding: 20px;
     h4{
       margin:0 0 5px 0;
     }
   }
+  .wml-attach-files .el-collapse-item__content{
+    display: flex;
+    gap: 8px;
+}
 }
 
 .el-dialog__header{
@@ -141,5 +138,8 @@
   }
   .el-dialog__footer{
     padding-top: 0;
+  }
+  .el-divider--horizontal{
+    margin: 10px 0;
   }
 }

@@ -327,6 +327,7 @@ class WP_MAIL_LOG {
 				'date-formate' => get_option( 'date_format' ),
 				'temp_date'    => date( get_option( 'date_format' ) ),
 				'settings'     => $settings,
+				'upload_dir'	=> wp_upload_dir()['baseurl'],
 			]
 		);
 	}

@@ -100,7 +100,7 @@ const handleOnChange = (uploadFile, uploadFiles) => {
         <el-col :span="16">
           <el-input v-model="sendToEmail"></el-input>  
         </el-col>
-        
+        <el-divider />
       </el-row>
       <el-row v-if="attachments" >
         <el-col :span="8">
@@ -111,6 +111,7 @@ const handleOnChange = (uploadFile, uploadFiles) => {
           :label="file.exist ? file.name : file.name" :name="file.path" :value="file.path" :v-model="file.path"
           @change="(checked,event) => onCheckChange(checked,event)" validate-event="true" />
         </el-col>
+        <el-divider />
       </el-row>
       <el-row>
         <el-col :span="8">
@@ -127,7 +128,7 @@ const handleOnChange = (uploadFile, uploadFiles) => {
               <el-button type="primary">Click to upload</el-button>
           </el-upload>
         </el-col>
-        
+        <el-divider />
       </el-row>
         <template #footer>
           <span class="dialog-footer">

@@ -138,6 +138,8 @@ const onConfirm = async (e) => {
                     <el-checkbox v-for="(email,index) in toEmail" :key="index" checked
                         :id="email" :label="email" :name="email" @change="(checked,event) => onToEmailCheckChange(checked,event)"/>
                 </el-col>
+                <el-divider />
+
             </el-row>
             <el-row v-if="ccEmail.length">
                 <el-col :span="8">
@@ -147,6 +149,7 @@ const onConfirm = async (e) => {
                     <el-checkbox v-for="(email,index) in ccEmail" :key="index" checked
                     :id="email" :label="email" :name="email" @change="(checked,event) => ccEmailCheckChange(checked,event)"/>
                 </el-col>
+                <el-divider />
             </el-row>
             <el-row v-if="bccEmail.length">
                 <el-col :span="8">
@@ -156,6 +159,7 @@ const onConfirm = async (e) => {
                     <el-checkbox v-for="(email,index) in bccEmail" :key="index" checked
                     :id="email" :label="email" :name="email" @change="(checked,event) => bccEmailCheckChange(checked,event)"/>
                 </el-col>
+                <el-divider />
             </el-row>
             <el-row v-if="attachedFiles">
                 <el-col :span="8">
@@ -163,10 +167,10 @@ const onConfirm = async (e) => {
                 </el-col>
                 <el-col :span="16">
                     <div v-for="(file,index) in attachedFiles" :key="index">
-                        {{file.exist ? file.name : file.name + ' (not exist)'}}
+                        {{file.exist ? file.name : file.name}}
                     </div>
                 </el-col>
-
+                <el-divider />
             </el-row>
             <template #footer>
                 <span class="dialog-footer">

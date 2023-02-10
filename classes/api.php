@@ -223,16 +223,7 @@ class API extends WP_REST_Controller {
 							'name'=> $fileName,
 							'path'=> $value,
 							'exist'=> $fileExist,
-						];
-						$icon = '<span class="dashicons dashicons-admin-links"></span>';
-						
-						if(!$fileExist){
-							$url = '#';
-							$files[$key] = '<div class="wml-tooltip">X<span class="wml-tooltiptext">'.$fileName.' - File Not Exist</span></div>';
-						}
-						else{
-							$files[$key] = '<div class="wml-tooltip"><a href="'.$url.'" target="_blank">'. $icon .'</a><span class="wml-tooltiptext">'. $fileName.'</span></div>';
-						}	
+						];	
 					}
 					$row->files = implode(' ', $files) ;
 					$row->dataFile = $attachments;
