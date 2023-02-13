@@ -21,7 +21,9 @@ export const useMailLogStore = defineStore('maillogs', {
       pageSize: 10,
       currentPage: 1,
       totalRows:20,
-      isLoading:false
+      isLoading:false,
+      filterRelation: 'OR',
+      filters:[],
   }),
   getters: {
     disableDelete: (state) => {
@@ -60,7 +62,10 @@ export const useMailLogStore = defineStore('maillogs', {
         startDate: this.dates[0],
         endDate: this.dates[1],
         pageIndex: this.currentPage - 1,
-        pageSize: this.pageSize
+        pageSize: this.pageSize,
+        filterRelation: this.filterRelation,
+        filter: this.filters
+
       }, config)
       .then(function (response) {
         that.mails = response.data.data;
@@ -134,5 +139,11 @@ export const useMailLogStore = defineStore('maillogs', {
         console.log(error);
       })
     },
+    setFilters(data){
+      console.log('this filter before ', this.filters);
+      this.filters = data;
+      console.log('this filter relation ', this.filterRelation);
+      console.log('this filter ', this.filters);
+    }
   }
 })

@@ -1,16 +1,17 @@
 <script setup>
     import { computed, ref } from "@vue/reactivity";
     import DatePicker from "./date-picker.vue";
-    import { Delete, Right, RefreshRight, Refresh } from "@element-plus/icons-vue";
+    import { Delete, Right, RefreshRight, Refresh, Filter } from "@element-plus/icons-vue";
     import { storeToRefs } from "pinia";
     import { useMailLogStore} from "../stores/maillog";
     import mailForward from "./mail-forward.vue";
     import mailResend from "./mail-resend.vue";
+    import filters from "./filters.vue";
 
     const store = useMailLogStore();
-    const centerDialogVisible = ref(false)    
+    const centerDialogVisible = ref(false);   
+    const showFilter = ref(false);
     const { selectedItems, disableDelete, disableSingleSelectActions, isLoading,singleMailSelectedData } = storeToRefs(store);
-    console.log("disableDelete", disableDelete);
 
     function refresh(){
         store.fetchLogs();
@@ -22,6 +23,7 @@
 
 </script>
 <template>
+    <div>
     <div class="wml-control-wrapper">
         <div class="wml-left-actions">
             <DatePicker />
@@ -41,17 +43,19 @@
                 </el-popconfirm> 
                 
                 <mailForward />
-                <!-- <el-button title="Forward" :icon="Right" type="primary" :disabled="disableSingleSelectActions" circle /> -->
                 <mailResend />
-                <!-- <el-button titie="Resend" :icon="RefreshRight" type="primary" :disabled="disableSingleSelectActions" circle /> -->
+                <el-button title="Filter" :icon="Filter" type="primary" @click="showFilter = !showFilter" circle />
             </div>
         </div>
 
         <div class="wml-right-actions">
             <el-button :loading="isLoading" type="primary" @click="refresh" :icon="Refresh" circle />
         </div>
+        
     </div>
-
+    
+    <filters v-if="showFilter" />
+</div>
 
 </template>
 <style>

@@ -167,15 +167,16 @@ class API extends WP_REST_Controller {
 		$vars = [];
 		if($params['filter']){
 			foreach ($params['filter'] as $key => $value) {
-				if($value['filter'] !== ''){
+				if($value['key'] !== ''){
 					$operator = $value['operator'];
-					if ( $operator === 'LIKE' || $operator === 'NOT LIKE' ) {
+					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
 						$value['value'] = "%{$value['value']}%";
 					}
-					$vars[] = " ( {$value['filter']} {$value['operator']} '{$value['value']}' ) ";
+					$vars[] = " ( {$value['key']} {$value['operator']} '{$value['value']}' ) ";
 				}
 				
 			}
+
 			if($vars){
 				$where[] = implode( $params['filterRelation'], $vars );
 			}
@@ -190,10 +191,8 @@ class API extends WP_REST_Controller {
 			$limit = ' limit ' . $params['pageSize'];
 		}
 		$entry_query .= ' WHERE ' . implode( ' and ', $where ) . $orderby . $limit;
-
-		// print_r($entry_query);
-		// die('');
-
+		// echo 'query ' . $entry_query;
+		// die();
 		$sql = $wpdb->get_results( $entry_query );
 
 		$cols = [];
