@@ -1,5 +1,5 @@
 <script setup>
-import { Document,CloseBold } from "@element-plus/icons-vue"
+import { Document,CloseBold, Plus } from "@element-plus/icons-vue"
 import { ref } from "vue";
 import { storeToRefs } from "pinia";
 import conditions from "./conditions.vue";
@@ -27,7 +27,7 @@ const addFilter = (e) => {
             value: '',
         }
     ];
-    console.log('add filter ', filters.value);
+   
 }
 
 const removeFilter = (e,id) => {
@@ -44,10 +44,10 @@ const applyFilter = (e) => {
 <template>
     <div class="wml-filters-wrapper">
         <el-row class="wml-filter-row">
-            <el-col :span="4">
+            <el-col :span="2">
                 Filter Relation
             </el-col>
-            <el-col :span="20">
+            <el-col :span="2">
                 <el-select v-model="store.filterRelation" placeholder="OR">
                     <el-option
                         v-for="item in filterRelation"
@@ -60,7 +60,7 @@ const applyFilter = (e) => {
         </el-row>
         <conditions v-for="(filter,index) in filters" :filterData="filter" :key="index" :removeFilter="removeFilter" :id="index" />
 
-        <el-button @click="addFilter" >Add Filter</el-button>
-        <el-button @click="applyFilter" >Apply Filter</el-button>
+        <el-button @click="addFilter" :icon="Plus" >Add Filter</el-button>
+        <el-button @click="applyFilter" type="primary" >Apply Filter</el-button>
     </div>
 </template>
