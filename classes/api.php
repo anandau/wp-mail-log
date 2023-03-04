@@ -134,7 +134,6 @@ class API extends WP_REST_Controller {
 	public function view_log( WP_REST_Request $request ) {
 		global $wpdb;
 		$params = $this->get_params( $request );
-		// echo '<pre>'; print_r($params); echo '</pre>'; //die();
 
 		$table_name = $wpdb->prefix . 'wml_entries';
 
@@ -205,8 +204,7 @@ class API extends WP_REST_Controller {
 		$entry_result = $wpdb->get_var( $entry_count_query );
 		$rowcount     = $wpdb->num_rows;
 		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date', 'files' ];
-		
-		// echo '<pre>';print_r(wp_upload_dir()); echo '</pre>'; die();
+
 		foreach ( $sql as $key => $row ) {
 
 			if($row->files !== '' && $row->files !== null){
@@ -233,8 +231,7 @@ class API extends WP_REST_Controller {
 			// $formatedTag  = wp_kses( $row->message, $this->wml_kses_allowed_html( 'post' ) );
 			// $row->message = $formatedTag;
 		}
-		// echo 'later';
-		// echo '<pre>'; print_r($sql); echo '</pre>'; die();
+
 		$res = [
 			'columns'   => $columns,
 			'data'      => $sql,
@@ -366,14 +363,15 @@ class API extends WP_REST_Controller {
 	 */
 
 	public function send_email( WP_REST_Request $request ) {
+		$uploadDir = trailingslashit(wp_get_upload_dir()['basedir']);
+		
 		$params = $request->get_body_params();
 		$files =  $request->get_file_params();
-		// echo '<pre>'; print_r($files); echo '</pre>';
-		// echo '<pre>';  print_r($params); echo '</pre>'; die();
+
 		$id        = $params['id'];
 		$type      = $params['type'];
 		$mail_data = (array) $this->get_data_by_id( $id );
-		// echo '<pre>'; print_r($params); echo '</pre>'; //die();
+
 		$email       = $params['to_email'];
 		$subject     = $mail_data['subject'];
 		$message     = $mail_data['message'];
@@ -385,7 +383,7 @@ class API extends WP_REST_Controller {
 		// Attach original files
 		if($includeAttachment){
 			foreach ($includeAttachment as $key => $value) {
-				$attachments[$key] = wp_upload_dir()['baseurl'].$key;
+				$attachments[] = $uploadDir . $key;
 			}
 		}
 
@@ -394,10 +392,10 @@ class API extends WP_REST_Controller {
 			$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
 			$time = time();
 			$targetFile = trailingslashit(wp_upload_dir()['basedir']). $time . '.' . $extension;
-			$targetUrl = trailingslashit(wp_upload_dir()['baseurl']). $time . '.' . $extension;
-			
+			$targetUrl = $uploadDir .$time . '.' . $extension;
+
 			move_uploaded_file($files[$key]['tmp_name'],  $targetFile);
-			$attachments[$key] = $targetUrl;
+			$attachments[] = $targetUrl;
 			$newFiles[] = $targetFile;
 		}
 
@@ -408,13 +406,14 @@ class API extends WP_REST_Controller {
 			$orignalFiles = explode(',',$mail_data['files']);
 			foreach ($orignalFiles as $key => $value ) {
 				if($value){
-					$attachments[$value] = wp_upload_dir()['baseurl'].trim($value);
+					$attachments[] = $uploadDir . trim($value);
 				}
 			}
 			$headers = $params['headers'];
 		}
-		
+
 		$response = wp_mail( $email, $subject, $message, $headers, $attachments );
+		
 		foreach ($newFiles as $key => $value) {
 			wp_delete_file($value);
 		}

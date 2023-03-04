@@ -21,7 +21,6 @@ class Capture_Mail {
 	 * @return array unmodified $mail_info
 	 */
 	public static function log_email( $mail_info ) {
-		// echo '<pre>'; print_r($mail_info); echo '</pre>'; die();
 		global $wpdb;
 		$table_name         = $wpdb->prefix . 'wml_entries';
 		$attachment_present = ( is_array( $mail_info['attachments'] ) && count( $mail_info['attachments'] ) > 0 ) ? 'true' : 'false';
@@ -35,6 +34,7 @@ class Capture_Mail {
 		$attachedFiles = [];
 		if($attachment_present){
 			$files = $mail_info['attachments'];
+
 			foreach ($files as $key => $value) {
 				$attachedFiles[] = substr($value,strpos($value,'/uploads/') +  strlen('/uploads/') - 1,strlen($value));
 			}
