@@ -8,7 +8,6 @@ default_start.setTime(default_start.getTime() - 3600 * 1000 * 24 * 555)
 
 const default_start_string = `${default_start.getFullYear()}-${default_start.getMonth() + 1}-${default_start.getDate()}`;
 const default_end_string = `${default_end.getFullYear()}-${default_end.getMonth() + 1}-${default_end.getDate()}`;
-console.log('Default Dates: ', default_start_string + "  " + default_end_string);
 
 export const useMailLogStore = defineStore('maillogs', {
 
@@ -72,7 +71,6 @@ export const useMailLogStore = defineStore('maillogs', {
         that.columns = response.data.columns
         that.totalRows = Number(response.data.totalRows)
         that.isLoading = false;
-        console.log(response.data);
       })
       .catch(function (error) {
         this.isLoading = false;
@@ -96,13 +94,6 @@ export const useMailLogStore = defineStore('maillogs', {
         ...this.selectedItems
       }, config)
       .then(function (response) {
-        console.log("Delete Success", response.data);
-        ElNotification({
-          title: 'Deleted',
-          message: `${that.selectedItems.length} item(s) deleted successfully.`,
-          type: 'success',
-          position: 'bottom-right',
-        })
         that.fetchLogs();
       })
       .catch(function (error) {
@@ -111,7 +102,6 @@ export const useMailLogStore = defineStore('maillogs', {
       })
     },
     async forwardEmail(data){
-      console.log('forward email ', data);
       const that = this;
       const { rest_url } = WmlGlobalVar;
 
@@ -125,13 +115,6 @@ export const useMailLogStore = defineStore('maillogs', {
         data,config
       )
       .then(function (response) {
-        // console.log("Delete Success", response.data);
-        // ElNotification({
-        //   title: 'Deleted',
-        //   message: `${that.selectedItems.length} item(s) deleted successfully.`,
-        //   type: 'success',
-        //   position: 'bottom-right',
-        // })
         that.fetchLogs();
       })
       .catch(function (error) {
@@ -140,10 +123,7 @@ export const useMailLogStore = defineStore('maillogs', {
       })
     },
     setFilters(data){
-      console.log('this filter before ', this.filters);
       this.filters = data;
-      console.log('this filter relation ', this.filterRelation);
-      console.log('this filter ', this.filters);
     }
   }
 })

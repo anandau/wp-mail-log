@@ -20,6 +20,9 @@
     function handleDelete(){
         store.deleteLog();
     }
+    const closeClick = (e) => {
+        showFilter.value = !showFilter.value;
+    }
 
 </script>
 <template>
@@ -54,7 +57,7 @@
         
     </div>
     
-    <filters v-if="showFilter" />
+    <filters v-if="showFilter" :closeClick="closeClick" />
 </div>
 
 </template>

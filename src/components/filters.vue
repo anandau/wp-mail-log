@@ -1,5 +1,5 @@
 <script setup>
-import { Document,CloseBold, Plus } from "@element-plus/icons-vue"
+import { CloseBold } from "@element-plus/icons-vue"
 import { ref } from "vue";
 import { storeToRefs } from "pinia";
 import conditions from "./conditions.vue";
@@ -7,6 +7,7 @@ import { useMailLogStore} from "../stores/maillog";
 
 const store = useMailLogStore();
 const filters = ref([]);
+const props = defineProps([ 'closeClick',]);
 
 const filterRelation = [
     {
@@ -41,7 +42,8 @@ const applyFilter = (e) => {
 </script>
 
 <template>
-    <div class="wml-filters-wrapper">
+    <div class="wml-filters-wrapper" style="position: relative;">
+        <el-icon class="wml-close-filter" @click="closeClick"><CloseBold /></el-icon>
         <el-row class="wml-filter-row">
             <el-col :span="2">
                 Filter Relation
@@ -58,8 +60,9 @@ const applyFilter = (e) => {
             </el-col>
         </el-row>
         <conditions v-for="(filter,index) in filters" :filterData="filter" :key="index" :removeFilter="removeFilter" :id="index" />
-
+        
         <el-button @click="addFilter" :icon="Plus" >Add Filter</el-button>
         <el-button @click="applyFilter" type="primary" >Apply Filter</el-button>
+        
     </div>
 </template>
