@@ -28,7 +28,7 @@ const operatorOptions = [
             value: 'NOT LIKE', label: 'Not Contain', operator: 'NOT LIKE'
         }
 ];
-console.log('props a', props.filterData);
+
 </script>
 
 <template>

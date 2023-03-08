@@ -15,18 +15,14 @@ const attachedFiles = ref('');
 const selectedFiles = ref({});
 const fileList = ref([]);
 const isSending = ref(false);
+const uploadRef = ref(null);
 
 const onOpen = (e) => {
     showForwardDialog.value = true;
     attachments.value = singleMailSelectedData.value?.attachments == 'true';
     attachedFiles.value = singleMailSelectedData.value?.dataFile;
-
-
-    console.log('files ', attachedFiles.value);
-    
 }
 const onConfirm = async (e) => {
-
     isSending.value = true;
     const form_data = new FormData();
     form_data.append('id', singleMailSelectedData.value['id']);
@@ -48,10 +44,9 @@ const onConfirm = async (e) => {
 const onCheckChange = (checked,checkbox) => {
     const checkedFile = attachedFiles.value.filter((file) => file.path === checkbox.target.name )[0];
     
-    // remove coment -> commentted to test
-    // if(!checkedFile.exist){
-    //     return;
-    // }
+    if(!checkedFile.exist){
+        return;
+    }
     if(checked){
         selectedFiles.value[checkbox.target.name] = checkbox.target.value;
     }
@@ -67,6 +62,13 @@ const handleRemove = (file, uploadFiles) => {
 const handleOnChange = (uploadFile, uploadFiles) => {
     fileList.value = uploadFiles;
 }
+
+const closeDialog = (e) => {
+  selectedFiles.value = {};
+  uploadRef.value.clearFiles();
+  sendToEmail.value = '';
+  fileList.value = [];
+}
 </script>
 <script>
 </script>
@@ -80,6 +82,7 @@ const handleOnChange = (uploadFile, uploadFiles) => {
         width="30%"
         :with-header="true"
         :show-close="false"
+        @close="closeDialog"
       >
         <template #header="{ close, titleId, titleClass }">
             <div class="wml-mail-actions">
@@ -102,7 +105,7 @@ const handleOnChange = (uploadFile, uploadFiles) => {
         </el-col>
         <el-divider />
       </el-row>
-      <el-row v-if="attachments" >
+      <el-row v-if="attachments" style="overflow: hidden;" >
         <el-col :span="8">
           Attached Files
         </el-col>
@@ -120,6 +123,7 @@ const handleOnChange = (uploadFile, uploadFiles) => {
         <el-col :span="16">
           <el-upload
               v-model="fileList"
+              ref="uploadRef"
               class="upload-demo"
               multiple
               :on-remove="handleRemove"
@@ -133,7 +137,7 @@ const handleOnChange = (uploadFile, uploadFiles) => {
         <template #footer>
           <span class="dialog-footer">
             <el-button @click="showForwardDialog = false">Cancel</el-button>
-            <el-button type="primary" :icon="isSending ? Loading : ''" @click="onConfirm">
+            <el-button :disabled="sendToEmail === ''" type="primary" :icon="isSending ? Loading : ''" @click="onConfirm">
               Confirm
             </el-button>
           </span>

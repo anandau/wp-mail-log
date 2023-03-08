@@ -2,7 +2,6 @@
 import { Document,CloseBold } from "@element-plus/icons-vue"
 
     const props = defineProps([ 'currentMail', 'rawHtml' ]);
-    console.log('current mail ', props.currentMail);
 
     const uploadDir = WmlGlobalVar.upload_dir;
 </script>

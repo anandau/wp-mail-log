@@ -392,7 +392,7 @@ class API extends WP_REST_Controller {
 			$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
 			$time = time();
 			$targetFile = trailingslashit(wp_upload_dir()['basedir']). $time . '.' . $extension;
-			$targetUrl = $uploadDir .$time . '.' . $extension;
+			$targetUrl = $uploadDir . $time . '.' . $extension;
 
 			move_uploaded_file($files[$key]['tmp_name'],  $targetFile);
 			$attachments[] = $targetUrl;
@@ -402,6 +402,9 @@ class API extends WP_REST_Controller {
 		$headers     = '';
 		if ( $type === 'forward' ) {
 			$headers = $mail_data['headers'];
+			if($headers == ''){
+				$headers = 'Content-Type: text/html';
+			}
 		} else {
 			$orignalFiles = explode(',',$mail_data['files']);
 			foreach ($orignalFiles as $key => $value ) {

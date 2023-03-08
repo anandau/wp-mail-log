@@ -42,13 +42,10 @@ const onOpen = (e) => {
     sendToEmail.value = data['to_email'].split(",").map(item => item.trim());
     sendCcEmail.value = mailHeaderUpdate['Cc']?.split(',').map(item => item.trim()) || [];
     sendBccEmail.value = mailHeaderUpdate['Bcc']?.split(',').map(item => item.trim()) || [];
-
-    console.log('send to ... ', toEmail.value)
 }
 const onToEmailCheckChange = (checked,checkbox) => {
     var emails = sendToEmail.value;
-    console.log('emails ', emails);
-    console.log('email id ', checkbox.target.id);
+
     if (checked) {
         emails.push(checkbox.target.id.trim());
         // emails = emails.filter(e => e.trim() !== checkbox.target.id);
@@ -57,7 +54,6 @@ const onToEmailCheckChange = (checked,checkbox) => {
     }
 
     sendToEmail.value = emails;
-    console.log('send to ', sendToEmail.value);
 }
 const ccEmailCheckChange = (checked,checkbox) => {
     var emails = sendCcEmail.value;
@@ -68,7 +64,6 @@ const ccEmailCheckChange = (checked,checkbox) => {
     }
 
     sendCcEmail.value = emails;
-    console.log('send cc ', sendCcEmail.value);
 }
 
 const bccEmailCheckChange = (checked,checkbox) => {
@@ -80,7 +75,6 @@ const bccEmailCheckChange = (checked,checkbox) => {
     }
 
     sendBccEmail.value = emails;
-    console.log('send bcc ', sendBccEmail.value);
 }
 
 const onConfirm = async (e) => {

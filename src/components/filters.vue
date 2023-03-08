@@ -35,7 +35,6 @@ const removeFilter = (e,id) => {
 }
 
 const applyFilter = (e) => {
-    console.log('apply filter ', filters.value);
     store.setFilters(filters.value);
     store.fetchLogs();
 }
