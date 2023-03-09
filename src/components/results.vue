@@ -81,7 +81,7 @@
             layout="total, sizes, prev, pager, next" 
             :total="totalRows"
             :current-page="currentPage"
-            :page-sizes="[1, 5, 10, 20, 30, 40]" 
+            :page-sizes="[5, 10, 20, 30, 40, 50]" 
             :page-size="pageSize"
             @size-change="handleSizeChange"
             @current-change="handleCurrentChange"
