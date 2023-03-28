@@ -63,7 +63,11 @@
         <el-table-column prop="id" label="Id" width="65" />
         <el-table-column prop="to_email" label="To Email"/>
         <el-table-column prop="subject" label="Subject" />
-        <el-table-column prop="message" label="Message" />
+        <el-table-column label="Message" >
+            <template #default="scope">
+                <el-text truncated>{{ scope.row.message }}</el-text>
+            </template>
+        </el-table-column>
         <el-table-column prop="headers" label="Headers" />
         <el-table-column prop="sent_date" label="Sent Date" />
     </el-table>
