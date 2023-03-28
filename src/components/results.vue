@@ -65,7 +65,7 @@
         <el-table-column prop="subject" label="Subject" />
         <el-table-column label="Message" >
             <template #default="scope">
-                <el-text truncated>{{ scope.row.message }}</el-text>
+                <el-text>{{ scope.row.message.substring(0,25) }}...</el-text>
             </template>
         </el-table-column>
         <el-table-column prop="headers" label="Headers" />
