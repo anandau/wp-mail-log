@@ -39,13 +39,38 @@ class Capture_Mail {
 				$attachedFiles[] = substr($value,strpos($value,'/uploads/') +  strlen('/uploads/') - 1,strlen($value));
 			}
 		};
+
+		// sanitize email
+		if(is_array($mail_to)){
+			$mail_to = self::sanitize_to_email($mail_to);
+		} else if(strpos($mail_to, ',') !== false){
+			$mail_to = explode(',', $mail_to);
+			$mail_to = self::sanitize_to_email($mail_to);
+		} else {
+			$mail_to = self::sanitize_to_email([$mail_to]);
+		}
+
+		// implode email
+		$mail_to = implode(',', $mail_to);
+
+		// sanitize headers
+		if(is_array($mail_info['headers'])){
+			$mail_info['headers'] = self::sanitize_headers($mail_info['headers']);
+		} else if(strpos($mail_info['headers'], ',') !== false){
+			$mail_info['headers'] = explode(',', $mail_info['headers']);
+			$mail_info['headers'] = self::sanitize_headers($mail_info['headers']);
+		} else {
+			$mail_info['headers'] = self::sanitize_headers([$mail_info['headers']]);
+		}
+
 		// Log into the database
+		
 		$wpdb->insert(
 			$table_name,
 			[
 				'to_email'     => $mail_to,
-				'subject'      => $mail_info['subject'],
-				'message'      => $mail_info['message'],
+				'subject'      => sanitize_text_field($mail_info['subject']),
+				'message'      => sanitize_text_field($mail_info['message']),
 				'headers'      => $mail_info['headers'],
 				'attachments'  => $attachment_present,
 				'sent_date'    => current_time( 'mysql', $gmt = 0 ),
@@ -56,5 +81,33 @@ class Capture_Mail {
 
 		// return unmodifiyed array
 		return $mail_info;
+	}
+
+	public static function sanitize_to_email( $array ) {
+		
+		foreach ( $array as $key => &$value ) {
+			if ( is_array( $value ) ) {
+				$value = self::sanitize_to_email( $value );
+			} else {
+				$value = sanitize_email( $value );
+			}
+			print_r($value); echo '<hr/>';
+		}
+		
+		return $array;
+	}
+
+	public static function sanitize_headers( $array ) {
+		
+		foreach ( $array as $key => &$value ) {
+			if ( is_array( $value ) ) {
+				$value = self::sanitize_to_email( $value );
+			} else {
+				$value = sanitize_email( $value );
+			}
+			print_r($value); echo '<hr/>';
+		}
+		
+		return $array;
 	}
 }

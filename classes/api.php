@@ -232,6 +232,10 @@ class API extends WP_REST_Controller {
 			// $row->message = $formatedTag;
 		}
 
+		// sanitize $sql recursively
+		
+		$sql = $this->sanitize_recursive( $sql );
+
 		$res = [
 			'columns'   => $columns,
 			'data'      => $sql,
@@ -421,5 +425,16 @@ class API extends WP_REST_Controller {
 			wp_delete_file($value);
 		}
 		return rest_ensure_response( $response );
+	}
+
+	function sanitize_recursive( $array ) {
+		foreach ( $array as $key => &$value ) {
+			if ( is_object( $value ) ) {
+				$value = $this->sanitize_recursive( $value );
+			} else {
+				$value = sanitize_text_field( $value );
+			}
+		}
+		return $array;
 	}
 }
