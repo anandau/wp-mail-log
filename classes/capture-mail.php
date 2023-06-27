@@ -21,6 +21,9 @@ class Capture_Mail {
 	 * @return array unmodified $mail_info
 	 */
 	public static function log_email( $mail_info ) {
+
+		$original_mail_info = $mail_info;
+
 		global $wpdb;
 		$table_name         = $wpdb->prefix . 'wml_entries';
 		$attachment_present = ( is_array( $mail_info['attachments'] ) && count( $mail_info['attachments'] ) > 0 ) ? 'true' : 'false';
@@ -51,17 +54,15 @@ class Capture_Mail {
 		}
 
 		// implode email
-		$mail_to = implode(',', $mail_to);
+		$mail_to = implode(', ', $mail_to);
 
-		// sanitize headers
-		if(is_array($mail_info['headers'])){
-			$mail_info['headers'] = self::sanitize_headers($mail_info['headers']);
-		} else if(strpos($mail_info['headers'], ',') !== false){
-			$mail_info['headers'] = explode(',', $mail_info['headers']);
-			$mail_info['headers'] = self::sanitize_headers($mail_info['headers']);
-		} else {
-			$mail_info['headers'] = self::sanitize_headers([$mail_info['headers']]);
-		}
+		$mail_info['subject'] = sanitize_text_field($mail_info['subject']);
+		
+		$allowed_html = wp_kses_allowed_html('post');
+		$allowed_html['style'] = [];
+		//print_r($allowed_html); die();
+		// sanitize message but allow style tags
+		$mail_info['message'] = wp_kses($mail_info['message'], $allowed_html);
 
 		// Log into the database
 		
@@ -69,8 +70,8 @@ class Capture_Mail {
 			$table_name,
 			[
 				'to_email'     => $mail_to,
-				'subject'      => sanitize_text_field($mail_info['subject']),
-				'message'      => sanitize_text_field($mail_info['message']),
+				'subject'      => $mail_info['subject'],
+				'message'      => $mail_info['message'],
 				'headers'      => $mail_info['headers'],
 				'attachments'  => $attachment_present,
 				'sent_date'    => current_time( 'mysql', $gmt = 0 ),
@@ -80,7 +81,7 @@ class Capture_Mail {
 		);
 
 		// return unmodifiyed array
-		return $mail_info;
+		return $original_mail_info;
 	}
 
 	public static function sanitize_to_email( $array ) {
@@ -91,21 +92,6 @@ class Capture_Mail {
 			} else {
 				$value = sanitize_email( $value );
 			}
-			print_r($value); echo '<hr/>';
-		}
-		
-		return $array;
-	}
-
-	public static function sanitize_headers( $array ) {
-		
-		foreach ( $array as $key => &$value ) {
-			if ( is_array( $value ) ) {
-				$value = self::sanitize_to_email( $value );
-			} else {
-				$value = sanitize_email( $value );
-			}
-			print_r($value); echo '<hr/>';
 		}
 		
 		return $array;

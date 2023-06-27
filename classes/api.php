@@ -234,7 +234,7 @@ class API extends WP_REST_Controller {
 
 		// sanitize $sql recursively
 		
-		$sql = $this->sanitize_recursive( $sql );
+		$sql = $this->sanitize_data( $sql );
 
 		$res = [
 			'columns'   => $columns,
@@ -427,14 +427,26 @@ class API extends WP_REST_Controller {
 		return rest_ensure_response( $response );
 	}
 
-	function sanitize_recursive( $array ) {
-		foreach ( $array as $key => &$value ) {
-			if ( is_object( $value ) ) {
-				$value = $this->sanitize_recursive( $value );
-			} else {
-				$value = sanitize_text_field( $value );
-			}
+	function sanitize_data( $data ) {
+
+		$sanitized_data = [];
+		
+		$allowed_html = wp_kses_allowed_html('post');
+		$allowed_html['style'] = [];
+
+		foreach ( $data as $key => $row ) {
+			$sanitized_data[] = [
+				'id' 	=> $row->id,
+				'to_email' => $row->to_email,
+				'subject' => sanitize_text_field( $row->subject ),
+				'message' => wp_kses( $row->message, $allowed_html ),
+				'headers' =>  $row->headers,
+				'attachments' => $row->attachments,
+				'sent_date' => 	$row->sent_date,
+				'files' => $row->files,
+			];
 		}
-		return $array;
+
+		return $sanitized_data;
 	}
 }
