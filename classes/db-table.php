@@ -49,7 +49,7 @@ class DbTable {
             `attachments` VARCHAR(50) NOT NULL,
             `sent_date` VARCHAR(50) NOT NULL,
             `captured_gmt` VARCHAR(50) NOT NULL,
-			`attachments_file` TEXT,
+			`attachments_file` TEXT
             ) collate {$wpdb_collate};";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';

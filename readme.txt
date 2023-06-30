@@ -42,6 +42,12 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 == Changelog ==
 
+= 1.1.2 = 
+* Improved data sanitization and escaping for enhanced security
+
+= 1.1.1 = 
+* Fixed: Not creating required DB table in some cases
+
 = 1.1 = 
 * Improved UI & restructure code for better performance. 
 * Fixed: Resend emails appearing as plain text
