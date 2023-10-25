@@ -328,14 +328,14 @@ class API extends WP_REST_Controller {
 		return $allowed_tags;
 	}
 	/**
-	 * Check if the user has the permission to edit posts
+	 * Check if the user has the permission to manage posts
 	 * @access public
 	 * @since 0.3
 	 * @return bool|\WP_Error True on has permission, or WP_Error object on failure.
 	 */
 	public function check_permission() {
 		// Restrict endpoint to only users who have the edit_posts capability.
-		if ( ! current_user_can( 'edit_posts' ) ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
 			return new WP_Error( 'rest_forbidden', esc_html__( 'OMG you can not view private data.', 'wpv-wml' ), [ 'status' => 401 ] );
 		}
 
