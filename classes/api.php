@@ -134,7 +134,7 @@ class API extends WP_REST_Controller {
 	public function view_log( WP_REST_Request $request ) {
 		global $wpdb;
 		$params = $this->get_params( $request );
-		$params = esc_sql( $params );
+
 		$table_name = $wpdb->prefix . 'wml_entries';
 
 		$query_cols  = [ 'id', 'to_email', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date", 'attachments_file as files' ];
@@ -165,7 +165,6 @@ class API extends WP_REST_Controller {
 		// Filter Query
 		$vars = [];
 		if($params['filter']){
-			
 			foreach ($params['filter'] as $key => $value) {
 				if($value['key'] !== ''){
 					$operator = $value['operator'];
@@ -181,7 +180,7 @@ class API extends WP_REST_Controller {
 				$where[] = implode( $params['filterRelation'], $vars );
 			}
 		}
-		
+
 		// Order By
 		$orderby = ' order by id desc';
 
@@ -200,13 +199,14 @@ class API extends WP_REST_Controller {
 		foreach ( $wpdb->get_col( 'DESC ' . $table_name, 0 ) as $column_name ) {
 			$cols[] = $column_name;
 		}
-		
 		$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE ' . implode( ' and ', $where );
+
 		$entry_result = $wpdb->get_var( $entry_count_query );
 		$rowcount     = $wpdb->num_rows;
 		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date', 'files' ];
 
 		foreach ( $sql as $key => $row ) {
+
 			if($row->files !== '' && $row->files !== null){
 				$files = explode(',',$row->files);
 				$attachments = [];
@@ -371,13 +371,10 @@ class API extends WP_REST_Controller {
 		$files =  $request->get_file_params();
 		
 		$id        = $params['id'];
-		$id = absint($id);
-		if($id === 0){
-			return rest_ensure_response( 'Invalid ID' );
-		}
-		// SQL injection in endpoint 
-		$mail_data = (array) $this->get_data_by_id( $id );	
 		$type      = $params['type'];
+		// SQL injection in endpoint 
+		$mail_data = (array) $this->get_data_by_id( absint($id) );
+
 		$email       = $params['to_email'];
 		$subject     = $mail_data['subject'];
 		$message     = $mail_data['message'];
@@ -454,10 +451,8 @@ class API extends WP_REST_Controller {
 				'attachments' => $row->attachments,
 				'sent_date' => 	$row->sent_date,
 				'files' => $row->files,
+				'dataFile' => $row->dataFile,
 			];
-			if(property_exists($row, 'dataFile')){
-				$sanitized_data[$key]['dataFile'] = $row->dataFile;
-			}
 		}
 
 		return $sanitized_data;

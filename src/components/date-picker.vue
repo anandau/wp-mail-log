@@ -19,7 +19,6 @@
     import {ref} from "vue";
     import { useMailLogStore } from "../stores/maillog";
     import { storeToRefs } from "pinia";
-    import moment from 'moment';
 
     
     const store = useMailLogStore();
