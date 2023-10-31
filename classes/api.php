@@ -214,7 +214,6 @@ class API extends WP_REST_Controller {
 					foreach ($files as $key => $value) {
 						$url = wp_upload_dir()['baseurl'].$value;
 						$fileExist = file_exists(wp_upload_dir()['basedir'].$value);
-
 						$fileName = substr($value,strripos($value, '/') + 1, strlen($value));
 						$attachments[$key] = [
 							'name'=> $fileName,
@@ -242,7 +241,6 @@ class API extends WP_REST_Controller {
 			'totalRows' => $entry_result,
 			'rowCount'  => $rowcount,
 		];
-
 		return rest_ensure_response( $res );
 	}
 
@@ -371,33 +369,42 @@ class API extends WP_REST_Controller {
 		
 		$params = $request->get_body_params();
 		$files =  $request->get_file_params();
-
+		
 		$id        = $params['id'];
 		$type      = $params['type'];
-		$mail_data = (array) $this->get_data_by_id( $id );
+		// SQL injection in endpoint 
+		$mail_data = (array) $this->get_data_by_id( absint($id) );
 
 		$email       = $params['to_email'];
 		$subject     = $mail_data['subject'];
 		$message     = $mail_data['message'];
 		$attachments = [];
 		$newFiles = [];
-
-		$includeAttachment = json_decode($params['includeAttachment']);
 		
+		$includeAttachment = json_decode($params['includeAttachment']);
 		// Attach original files
+		// Local File Inclusion in
 		if($includeAttachment){
 			foreach ($includeAttachment as $key => $value) {
-				$attachments[] = $uploadDir . $key;
+				$realFilePath = realpath($uploadDir . $key);
+				$realBasePath = realpath($uploadDir) . DIRECTORY_SEPARATOR;
+				if ($realFilePath === false || strpos($realFilePath, $realBasePath) !== 0) {
+					return rest_ensure_response( 'File not found' );
+				}else{
+					$attachments[] = $uploadDir . $key;
+				}
 			}
 		}
-
 		// Attach Uploaded files
 		foreach ($files as $key => $value) {
 			$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
 			$time = time();
 			$targetFile = trailingslashit(wp_upload_dir()['basedir']). $time . '.' . $extension;
 			$targetUrl = $uploadDir . $time . '.' . $extension;
-
+			$wp_check_ext = wp_check_filetype_and_ext($targetFile, $value['name']);
+			if($wp_check_ext['ext'] === false){
+				return rest_ensure_response( 'File type not allowed' );
+			}
 			move_uploaded_file($files[$key]['tmp_name'],  $targetFile);
 			$attachments[] = $targetUrl;
 			$newFiles[] = $targetFile;
@@ -409,7 +416,7 @@ class API extends WP_REST_Controller {
 			if($headers == ''){
 				$headers = 'Content-Type: text/html';
 			}
-		} else {
+		}else{
 			$orignalFiles = explode(',',$mail_data['files']);
 			foreach ($orignalFiles as $key => $value ) {
 				if($value){
@@ -444,6 +451,7 @@ class API extends WP_REST_Controller {
 				'attachments' => $row->attachments,
 				'sent_date' => 	$row->sent_date,
 				'files' => $row->files,
+				'dataFile' => $row->dataFile,
 			];
 		}
 

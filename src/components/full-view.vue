@@ -1,15 +1,14 @@
 <script setup>
 import { Document,CloseBold } from "@element-plus/icons-vue"
-
+    let dataFile = [];
+    
     const props = defineProps([ 'currentMail', 'rawHtml' ]);
-
     const uploadDir = WmlGlobalVar.upload_dir;
 </script>
 
 <template>
     
     <div class="wml-mail-preview">
-
         <el-input v-model="currentMail.sent_date" disabled>
             <template #prepend>Sent Date:</template>
         </el-input>
@@ -28,6 +27,7 @@ import { Document,CloseBold } from "@element-plus/icons-vue"
                 <div class="wml-body-wrapper" v-else v-html="currentMail.message"></div>
             </el-collapse-item>
             <el-collapse-item v-if="currentMail.attachments == 'true'" title="Attachments" name="attachments" class="wml-attach-files">
+
                 <el-tooltip
                     class="box-item"
                     effect="dark"
