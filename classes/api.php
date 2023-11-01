@@ -134,7 +134,7 @@ class API extends WP_REST_Controller {
 	public function view_log( WP_REST_Request $request ) {
 		global $wpdb;
 		$params = $this->get_params( $request );
-		$params = esc_sql( $params );
+		$params =  $params;
 		$table_name = $wpdb->prefix . 'wml_entries';
 
 		$query_cols  = [ 'id', 'to_email', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date", 'attachments_file as files' ];
@@ -162,23 +162,27 @@ class API extends WP_REST_Controller {
 			}
 		}
 
+
+
 		// Filter Query
 		$vars = [];
 		if($params['filter']){
-			
 			foreach ($params['filter'] as $key => $value) {
+				$value = esc_sql($value);
 				if($value['key'] !== ''){
 					$operator = $value['operator'];
 					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
 						$value['value'] = "%{$value['value']}%";
 					}
-					$vars[] = " ( {$value['key']} {$value['operator']} '{$value['value']}' ) ";
+					$key = esc_sql($value['key']);
+					$opt = esc_sql($value['operator']);
+					$val = esc_sql($value['value']);
+					$vars[] = " ( {$key} {$opt} '{$val}' ) ";
 				}
 				
 			}
-
 			if($vars){
-				$where[] = implode( $params['filterRelation'], $vars );
+				$where[] = implode( esc_sql($params['filterRelation']), $vars );
 			}
 		}
 		
@@ -186,9 +190,9 @@ class API extends WP_REST_Controller {
 		$orderby = ' order by id desc';
 
 		if ( $params['pageIndex'] >= 1 ) {
-			$limit = ' limit ' . $params['pageSize'] * $params['pageIndex'] . ',' . $params['pageSize'];
+			$limit = ' limit ' . absint($params['pageSize']) * absint($params['pageIndex']) . ',' . absint($params['pageSize']);
 		} else {
-			$limit = ' limit ' . $params['pageSize'];
+			$limit = ' limit ' . absint($params['pageSize']);
 		}
 		$entry_query .= ' WHERE ' . implode( ' and ', $where ) . $orderby . $limit;
 		// echo 'query ' . $entry_query;
