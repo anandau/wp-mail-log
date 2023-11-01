@@ -134,7 +134,6 @@ class API extends WP_REST_Controller {
 	public function view_log( WP_REST_Request $request ) {
 		global $wpdb;
 		$params = $this->get_params( $request );
-		$params =  $params;
 		$table_name = $wpdb->prefix . 'wml_entries';
 
 		$query_cols  = [ 'id', 'to_email', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date", 'attachments_file as files' ];
@@ -162,13 +161,10 @@ class API extends WP_REST_Controller {
 			}
 		}
 
-
-
 		// Filter Query
 		$vars = [];
 		if($params['filter']){
 			foreach ($params['filter'] as $key => $value) {
-				$value = esc_sql($value);
 				if($value['key'] !== ''){
 					$operator = $value['operator'];
 					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
