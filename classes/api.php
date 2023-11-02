@@ -384,10 +384,13 @@ class API extends WP_REST_Controller {
 		$attachments = [];
 		$newFiles = [];
 		
-		$includeAttachment = json_decode($params['includeAttachment']);
+		if(isset($params['includeAttachment'])){
+			$includeAttachment = json_decode($params['includeAttachment']);
+		}
+		
 		// Attach original files
 		// Local File Inclusion in
-		if($includeAttachment){
+		if(is_array($includeAttachment) && count($includeAttachment) > 0){
 			foreach ($includeAttachment as $key => $value) {
 				$realFilePath = realpath($uploadDir . $key);
 				$realBasePath = realpath($uploadDir) . DIRECTORY_SEPARATOR;
