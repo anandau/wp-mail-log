@@ -161,6 +161,7 @@ class API extends WP_REST_Controller {
 			}
 		}
 
+	
 		// Filter Query
 		$vars = [];
 		if($params['filter']){
@@ -181,7 +182,7 @@ class API extends WP_REST_Controller {
 				$where[] = implode( esc_sql($params['filterRelation']), $vars );
 			}
 		}
-		
+
 		// Order By
 		$orderby = ' order by id desc';
 
@@ -190,9 +191,16 @@ class API extends WP_REST_Controller {
 		} else {
 			$limit = ' limit ' . absint($params['pageSize']);
 		}
+
+		// $entry_query = $wpdb->prepare(
+		// 	"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE %s order by id desc limit %d",
+		// 	$table_name,
+		// 	implode( ' and ', $where ),
+		// 	$limit
+		// );
+		
 		$entry_query .= ' WHERE ' . implode( ' and ', $where ) . $orderby . $limit;
-		// echo 'query ' . $entry_query;
-		// die();
+		
 		$sql = $wpdb->get_results( $entry_query );
 
 		$cols = [];
@@ -260,9 +268,17 @@ class API extends WP_REST_Controller {
 
 		$table_name = $wpdb->prefix . 'wml_entries';
 
-		$query_cols  = [ 'id', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date, attachments_file as files" ];
-		$entry_query = 'SELECT distinct ' . implode( ',', $query_cols ) . ' FROM ' . $table_name . ' WHERE id=' . $id;
+		$query_cols  = [ 'id', 'subject', 'message', 'headers', 'attachments', "DATE_FORMAT(sent_date, '%Y/%m/%d %H:%i:%S') as sent_date", "attachments_file as files" ];
 
+		// write query using wpdb->prepare 
+		$entry_query = $wpdb->prepare(
+			"SELECT DISTINCT id, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE id=%d",
+			$table_name,
+			$id
+		);
+		// $entry_query = 'SELECT distinct ' . implode( ',', $query_cols ) . ' FROM ' . $table_name . ' WHERE id=' . $id;
+		// var_dump($entry_query);
+		// die('dfaf');
 		$result = $wpdb->get_results( $entry_query );
 
 		return $result[0];
