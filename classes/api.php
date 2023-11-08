@@ -149,19 +149,19 @@ class API extends WP_REST_Controller {
 		if ( $params['startDate'] !== '' && $params['startDate'] !== null ) {
 			$orignalStartDateTS  = strtotime( $params['startDate'] );
 			$params['startDate'] = date( 'Y-m-d', $orignalStartDateTS );
-			$where[]             = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= '" . $params['startDate'] . "'";
+			//$where[]             = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= '" . $params['startDate'] . "'";
 		}
 		if ( $params['endDate'] !== '' && $params['endDate'] !== null ) {
 			$orignalEndDateTS  = strtotime( $params['endDate'] );
 			$params['endDate'] = date( 'Y-m-d', $orignalEndDateTS );
-			if ( $params['startDate'] !== '' ) {
-				$where[] = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= '" . $params['endDate'] . "'";
-			} else {
-				$where[] = "DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= '" . $params['endDate'] . "'";
-			}
+			// if ( $params['startDate'] !== '' ) {
+			// 	$where[] = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= '" . $params['endDate'] . "'";
+			// } else {
+			// 	$where[] = "DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= '" . $params['endDate'] . "'";
+			// }
 		}
+		//echo '<pre>';  print_r($params); echo '</pre>';
 
-	
 		// Filter Query
 		$vars = [];
 		if($params['filter']){
@@ -176,30 +176,44 @@ class API extends WP_REST_Controller {
 					$val = esc_sql($value['value']);
 					$vars[] = " ( {$key} {$opt} '{$val}' ) ";
 				}
-				
 			}
 			if($vars){
 				$where[] = implode( esc_sql($params['filterRelation']), $vars );
 			}
 		}
-
+		// echo '<pre>';  print_r($where); echo '</pre>';
+		// die('dfaf');
 		// Order By
 		$orderby = ' order by id desc';
 
-		if ( $params['pageIndex'] >= 1 ) {
-			$limit = ' limit ' . absint($params['pageSize']) * absint($params['pageIndex']) . ',' . absint($params['pageSize']);
-		} else {
-			$limit = ' limit ' . absint($params['pageSize']);
-		}
-
-		// $entry_query = $wpdb->prepare(
-		// 	"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE %s order by id desc limit %d",
-		// 	$table_name,
-		// 	implode( ' and ', $where ),
-		// 	$limit
-		// );
+		// if ( $params['pageIndex'] >= 1 ) {
+		// 	$limit = ' limit ' . absint($params['pageSize']) * absint($params['pageIndex']) . ',' . absint($params['pageSize']);
+		// } else {
+		// 	$limit = ' limit ' . absint($params['pageSize']);
+		// }
+		// $entry_query .= ' WHERE ' . implode( ' and ', $where ) . $orderby . $limit;
+		//$query_string = "SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s and ". $this->get_filter_parama($params) ."order by id desc limit %d";
 		
-		$entry_query .= ' WHERE ' . implode( ' and ', $where ) . $orderby . $limit;
+		if ( $params['pageIndex'] >= 1 ) {
+			$limit = absint($params['pageSize']) * absint($params['pageIndex']) . ',' . absint($params['pageSize']);
+		} else {
+			$limit = absint($params['pageSize']);	
+		}
+		
+		$entry_query = $wpdb->prepare(
+			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ". $this->get_filter_parama($params) ." order by id desc limit %d",
+			$table_name,
+			$params['startDate'],
+			$params['endDate'],
+			$limit
+		);
+		// var_dump($entry_query);
+		// die('dfaf');
+		// echo "-------";
+
+		// var_dump($entry_query);
+
+		
 		
 		$sql = $wpdb->get_results( $entry_query );
 
@@ -250,6 +264,31 @@ class API extends WP_REST_Controller {
 			'rowCount'  => $rowcount,
 		];
 		return rest_ensure_response( $res );
+	}
+
+	public function get_filter_parama($params){
+		// echo "*** Called ***";
+		$vars = [];
+		$filter = $params['filter'];
+		if($filter){
+			foreach ($filter as $key => $value) {
+				if($value['key'] !== ''){
+					$operator = $value['operator'];
+					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
+						$value['value'] = "%{$value['value']}%";
+					}
+					$key = esc_sql($value['key']);
+					$opt = esc_sql($value['operator']);
+					$val = esc_sql($value['value']);
+					$vars[] = " ( {$key} {$opt} '{$val}' ) ";
+				}
+			}
+			if($vars){
+				$filter_string =  implode( esc_sql($params['filterRelation']), $vars );
+				return 'and ' .$filter_string;
+			}
+		}
+		return;
 	}
 
 	/**
@@ -399,14 +438,8 @@ class API extends WP_REST_Controller {
 		$message     = $mail_data['message'];
 		$attachments = [];
 		$newFiles = [];
-		
-		if(isset($params['includeAttachment'])){
-			$includeAttachment = json_decode($params['includeAttachment']);
-		}
-		
-		// Attach original files
-		// Local File Inclusion in
-		if(is_array($includeAttachment) && count($includeAttachment) > 0){
+		if(array_key_exists('includeAttachment', $params)){
+			$includeAttachment = json_decode($params['includeAttachment'], true);
 			foreach ($includeAttachment as $key => $value) {
 				$realFilePath = realpath($uploadDir . $key);
 				$realBasePath = realpath($uploadDir) . DIRECTORY_SEPARATOR;
@@ -417,6 +450,10 @@ class API extends WP_REST_Controller {
 				}
 			}
 		}
+		// Attach original files
+		// Local File Inclusion in
+			
+		
 		// Attach Uploaded files
 		foreach ($files as $key => $value) {
 			$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
