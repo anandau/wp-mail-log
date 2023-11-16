@@ -207,22 +207,24 @@ class API extends WP_REST_Controller {
 		}
 		
 		$entry_query = $wpdb->prepare(
-			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ". $this->get_filter_params($params) ." order by id desc limit %d",
+			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ".$this->get_filter_params($params)." order by id desc limit %d",
 			$table_name,
 			$params['startDate'],
 			$params['endDate'],
 			$limit
 		);
 		
+		
 		$sql = $wpdb->get_results( $entry_query );
-
+		
 		$cols = [];
 
 		foreach ( $wpdb->get_col( 'DESC ' . $table_name, 0 ) as $column_name ) {
 			$cols[] = $column_name;
 		}
 		
-		$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE ' . $this->get_filter_params($params);
+		$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE 1 = 1 ' . $this->get_filter_params($params);
+		
 		$entry_result = $wpdb->get_var( $entry_count_query );
 		$rowcount     = $wpdb->num_rows;
 		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date', 'files' ];
@@ -278,31 +280,37 @@ class API extends WP_REST_Controller {
 		if($filter){
 			foreach ($filter as $key => $value) {
 				if($value['key'] !== ''){
-					$operator = $value['operator'];
-					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
-						$value['value'] = "%{$value['value']}%";
-					}
 
 					// check if key is allowed
-					if ( ! in_array( $key, $allowed_keys, true ) ) {
+					if ( ! in_array( $value['key'], $allowed_keys, true ) ) {
 						continue;
 					}
 					$key = esc_sql($value['key']);
 
 					// check if operator is allowed
-					if ( ! in_array( $operator, $allowed_operators, true ) ) {
+					if ( ! in_array( $value['operator'], $allowed_operators, true ) ) {
 						continue;
 					}
-					$opt = esc_sql($value['operator']);
-
-					// esc_like with esc_sql for escape chaining
-					$val = esc_sql($wpdb->esc_like($value['value']));
-					$vars[] = " ( {$key} {$opt} '{$val}' ) ";
+					$operator = esc_sql($value['operator']);
+					
+					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
+						$val = '%%'.$wpdb->esc_like($value['value']).'%%';
+					}else{
+						$val = esc_sql($value['value']);
+					}
+			
+					$vars[] = " ( {$key} {$operator} '{$val}' ) ";
 				}
 			}
+			
 			if($vars){
-				$filter_string =  implode( esc_sql($params['filterRelation']), $vars );
-				return 'and ' .$filter_string;
+				if ( ! in_array( $params['filterRelation'], $allowed_filter_relations, true ) ) {
+					$params['filterRelation'] = ' AND ';
+				}
+				
+				$filter_string =  implode( $params['filterRelation'], $vars );
+				
+				return ' and ' .$filter_string;
 			}
 		}
 		return;
