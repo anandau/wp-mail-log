@@ -158,6 +158,11 @@ class API extends WP_REST_Controller {
 
 		// Filter Query
 		$vars = [];
+
+		$allowed_keys = [ 'to_email', 'subject', 'message' ];
+		$allowed_operators = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
+		$allowed_filter_relations = [ 'AND', 'OR' ];
+
 		if($params['filter']){
 			foreach ($params['filter'] as $key => $value) {
 				if($value['key'] !== ''){
@@ -165,13 +170,31 @@ class API extends WP_REST_Controller {
 					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
 						$value['value'] = "%{$value['value']}%";
 					}
+
+					// check if key is allowed
+					if ( ! in_array( $key, $allowed_keys, true ) ) {
+						continue;
+					}
 					$key = esc_sql($value['key']);
+
+
+					// check if operator is allowed
+					if ( ! in_array( $operator, $allowed_operators, true ) ) {
+						continue;
+					}
 					$opt = esc_sql($value['operator']);
-					$val = esc_sql($value['value']);
+
+					// esc_like with esc_sql for escape chaining
+					$val = esc_sql($wpdb->esc_like($value['value']));
+
 					$vars[] = " ( {$key} {$opt} '{$val}' ) ";
 				}
 			}
 			if($vars){
+				// check if filter relation is allowed and set to default AND if not allowed
+				if ( ! in_array( $params['filterRelation'], $allowed_filter_relations, true ) ) {
+					$params['filterRelation'] = 'AND';
+				}
 				$where[] = implode( esc_sql($params['filterRelation']), $vars );
 			}
 		}
@@ -184,7 +207,7 @@ class API extends WP_REST_Controller {
 		}
 		
 		$entry_query = $wpdb->prepare(
-			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ". $this->get_filter_parama($params) ." order by id desc limit %d",
+			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ". $this->get_filter_params($params) ." order by id desc limit %d",
 			$table_name,
 			$params['startDate'],
 			$params['endDate'],
@@ -199,7 +222,7 @@ class API extends WP_REST_Controller {
 			$cols[] = $column_name;
 		}
 		
-		$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE ' . implode( ' and ', $where );
+		$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE ' . $this->get_filter_params($params);
 		$entry_result = $wpdb->get_var( $entry_count_query );
 		$rowcount     = $wpdb->num_rows;
 		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date', 'files' ];
@@ -242,9 +265,15 @@ class API extends WP_REST_Controller {
 		return rest_ensure_response( $res );
 	}
 
-	public function get_filter_parama($params){
-		// echo "*** Called ***";
+	public function get_filter_params($params){
+		
+		global $wpdb;
 		$vars = [];
+
+		$allowed_keys = [ 'to_email', 'subject', 'message' ];
+		$allowed_operators = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
+		$allowed_filter_relations = [ 'AND', 'OR' ];
+
 		$filter = $params['filter'];
 		if($filter){
 			foreach ($filter as $key => $value) {
@@ -253,9 +282,21 @@ class API extends WP_REST_Controller {
 					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
 						$value['value'] = "%{$value['value']}%";
 					}
+
+					// check if key is allowed
+					if ( ! in_array( $key, $allowed_keys, true ) ) {
+						continue;
+					}
 					$key = esc_sql($value['key']);
+
+					// check if operator is allowed
+					if ( ! in_array( $operator, $allowed_operators, true ) ) {
+						continue;
+					}
 					$opt = esc_sql($value['operator']);
-					$val = esc_sql($value['value']);
+
+					// esc_like with esc_sql for escape chaining
+					$val = esc_sql($wpdb->esc_like($value['value']));
 					$vars[] = " ( {$key} {$opt} '{$val}' ) ";
 				}
 			}
