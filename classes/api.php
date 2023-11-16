@@ -222,8 +222,15 @@ class API extends WP_REST_Controller {
 		foreach ( $wpdb->get_col( 'DESC ' . $table_name, 0 ) as $column_name ) {
 			$cols[] = $column_name;
 		}
+
+		$entry_count_query = $wpdb->prepare(
+            "SELECT count(id)   FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ". $this->get_filter_params($params),
+            $table_name,
+            $params['startDate'],
+            $params['endDate'],
+        );
 		
-		$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE 1 = 1 ' . $this->get_filter_params($params);
+		//$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE 1 = 1 ' . $this->get_filter_params($params);
 		
 		$entry_result = $wpdb->get_var( $entry_count_query );
 		$rowcount     = $wpdb->num_rows;
