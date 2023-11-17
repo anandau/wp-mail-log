@@ -155,50 +155,6 @@ class API extends WP_REST_Controller {
 			$orignalEndDateTS  = strtotime( $params['endDate'] );
 			$params['endDate'] = date( 'Y-m-d', $orignalEndDateTS );
 		}
-
-		// Filter Query
-		$vars = [];
-
-		$allowed_keys = [ 'to_email', 'subject', 'message' ];
-		$allowed_operators = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
-		$allowed_filter_relations = [ 'AND', 'OR' ];
-
-		if($params['filter']){
-			foreach ($params['filter'] as $key => $value) {
-				if($value['key'] !== ''){
-					$operator = $value['operator'];
-					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
-						$value['value'] = "%{$value['value']}%";
-					}
-
-					// check if key is allowed
-					if ( ! in_array( $key, $allowed_keys, true ) ) {
-						continue;
-					}
-					$key = esc_sql($value['key']);
-
-
-					// check if operator is allowed
-					if ( ! in_array( $operator, $allowed_operators, true ) ) {
-						continue;
-					}
-					$opt = esc_sql($value['operator']);
-
-					// esc_like with esc_sql for escape chaining
-					$val = esc_sql($wpdb->esc_like($value['value']));
-
-					$vars[] = " ( {$key} {$opt} '{$val}' ) ";
-				}
-			}
-			if($vars){
-				// check if filter relation is allowed and set to default AND if not allowed
-				if ( ! in_array( $params['filterRelation'], $allowed_filter_relations, true ) ) {
-					$params['filterRelation'] = 'AND';
-				}
-				$where[] = implode( esc_sql($params['filterRelation']), $vars );
-			}
-		}
-		
 		
 		if ( $params['pageIndex'] >= 1 ) {
 			$limit = absint($params['pageSize']) * absint($params['pageIndex']) . ',' . absint($params['pageSize']);
@@ -301,7 +257,7 @@ class API extends WP_REST_Controller {
 					$operator = esc_sql($value['operator']);
 					
 					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
-						$val = '%%'.$wpdb->esc_like($value['value']).'%%';
+						$val = '%%'.esc_sql($wpdb->esc_like($value['value'])).'%%';
 					}else{
 						$val = esc_sql($value['value']);
 					}
