@@ -63,6 +63,7 @@ class Review_Reminder {
         $this->option_name = $this->config['plugin_slug'] . '_review_reminder';
         $this->maybe_init_options();
         $this->register_hooks();
+
     }
 
     public function load() {
@@ -105,13 +106,17 @@ class Review_Reminder {
             // Notice is less intrusive, modal is more attention-grabbing
             'display_type'       => 'notice',
             
+            // URL to the plugin logo to display in the notice (optional)
+            // Recommended size: 60px × 60px
+            'logo_url'           => '',
+            
             // Customizable messages shown to the user
             'messages'           => [
                 // Main message asking for a review, supports placeholders:
                 // {plugin_name} - Name of your plugin
                 // {days_used} - Days since installation
                 // {usage_count} - Number of times the plugin has been used
-                'notice' => __('Enjoying {plugin_name}? Please consider leaving a review on WordPress.org. It helps a lot!', 'review-reminder'),
+                'notice' => __('Enjoying <b>{plugin_name}</b>? Please consider leaving a review on WordPress.org. It helps a lot!', 'review-reminder'),
                 
                 // Thank you message shown after user agrees to leave a review
                 'thanks' => __('Thank you for your support!', 'review-reminder'),
@@ -165,7 +170,7 @@ class Review_Reminder {
     private function register_hooks() {
         
         // Check conditions and show notice if needed
-        add_action('admin_init', [$this, 'maybe_show_notice']);
+        add_action('current_screen', [$this, 'maybe_show_notice']);
         
         // AJAX handlers
         add_action('wp_ajax_review_reminder_action', [$this, 'handle_reminder_action']);
@@ -362,6 +367,23 @@ class Review_Reminder {
             position: relative;
             padding: 10px 15px;
             border-left-color: #2271b1;
+            display: flex;
+            align-items: center;
+        }
+        
+        .review-reminder-notice-logo {
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .review-reminder-notice-logo img {
+            width: 60px;
+            height: auto;
+            border-radius: 3px;
+        }
+        
+        .review-reminder-notice-content {
+            flex-grow: 1;
         }
         
         .review-reminder-notice p {
@@ -394,6 +416,19 @@ class Review_Reminder {
             width: 100%;
             position: relative;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        
+        .review-reminder-modal-logo {
+            margin: 0 auto 15px;
+            width: 60px;
+            height: 60px;
+        }
+        
+        .review-reminder-modal-logo img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 3px;
         }
         
         .review-reminder-modal h2 {
@@ -539,18 +574,26 @@ class Review_Reminder {
         $plugin_name = esc_html($this->config['plugin_name']);
         ?>
         <div class="notice notice-info is-dismissible review-reminder-notice" data-plugin="<?php echo esc_attr($this->config['plugin_slug']); ?>">
-            <p><?php echo wp_kses_post($notice_message); ?></p>
-            <p>
-                <a href="<?php echo $review_url; ?>" class="button button-primary review-reminder-action" data-action="already_reviewed" target="_blank">
-                    <?php esc_html_e('Leave a Review', 'review-reminder'); ?>
-                </a>
-                <a href="#" class="button review-reminder-action" data-action="remind_later">
-                    <?php esc_html_e('Remind Me Later', 'review-reminder'); ?>
-                </a>
-                <a href="#" class="button review-reminder-action" data-action="already_reviewed">
-                    <?php esc_html_e('Already Done', 'review-reminder'); ?>
-                </a>
-            </p>
+            <?php if (!empty($this->config['logo_url'])) : ?>
+            <div class="review-reminder-notice-logo">
+                <img src="<?php echo esc_url($this->config['logo_url']); ?>" alt="<?php echo esc_attr($plugin_name); ?> logo">
+            </div>
+            <?php endif; ?>
+            
+            <div class="review-reminder-notice-content">
+                <p><?php echo wp_kses_post($notice_message); ?></p>
+                <p>
+                    <a href="<?php echo $review_url; ?>" class="button button-primary review-reminder-action" data-action="already_reviewed" target="_blank">
+                        <?php esc_html_e('Leave a Review', 'review-reminder'); ?>
+                    </a>
+                    <a href="#" class="button review-reminder-action" data-action="remind_later">
+                        <?php esc_html_e('Remind Me Later', 'review-reminder'); ?>
+                    </a>
+                    <a href="#" class="button review-reminder-action" data-action="already_reviewed">
+                        <?php esc_html_e('Already Done', 'review-reminder'); ?>
+                    </a>
+                </p>
+            </div>
         </div>
         <?php
     }
@@ -568,6 +611,13 @@ class Review_Reminder {
         <div class="review-reminder-modal-overlay" data-plugin="<?php echo esc_attr($this->config['plugin_slug']); ?>">
             <div class="review-reminder-modal">
                 <span class="review-reminder-close dashicons dashicons-no-alt"></span>
+                
+                <?php if (!empty($this->config['logo_url'])) : ?>
+                <div class="review-reminder-modal-logo">
+                    <img src="<?php echo esc_url($this->config['logo_url']); ?>" alt="<?php echo esc_attr($plugin_name); ?> logo">
+                </div>
+                <?php endif; ?>
+                
                 <h2><?php printf(esc_html__('Enjoying %s?', 'review-reminder'), $plugin_name); ?></h2>
                 <p><?php echo wp_kses_post($notice_message); ?></p>
                 <div class="review-reminder-actions">
@@ -577,8 +627,8 @@ class Review_Reminder {
                     <a href="#" class="button review-reminder-action" data-action="remind_later">
                         <?php esc_html_e('Remind Me Later', 'review-reminder'); ?>
                     </a>
-                    <a href="#" class="button review-reminder-action" data-action="dismiss">
-                        <?php esc_html_e('Never Show Again', 'review-reminder'); ?>
+                    <a href="#" class="button review-reminder-action" data-action="already_reviewed">
+                        <?php esc_html_e('Already Done', 'review-reminder'); ?>
                     </a>
                 </div>
             </div>
