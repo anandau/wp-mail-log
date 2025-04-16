@@ -1,6 +1,6 @@
 .wml-topbar {
   margin: 0 0 0 -20px;
-  padding: 5px 20px 5px 20px;
+  padding: 10px 20px 10px 20px;
   background: #fff;
   border: 1px solid #ccd0d4;
   display: flex;
@@ -10,10 +10,24 @@
 .wml-branding {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
 }
-
-.wml-topbar .wml-branding h1 {
-  margin: 0px 10px 0px 10px;
+.wml-branding .wml-logo{
+  display: flex;
+}
+.wml-topbar .wml-branding h2 {
+  color: rgba(31, 41, 55, 1);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  align-self: flex-end;
+  margin: 0;
+}
+.wml-topbar .wml-branding .wml-version {
+  align-self: flex-end;
+}
+.wml-topbar .wml-logo svg{
+  width: 48px;
 }
 .wml-topbar .wml-nav ul {
   display: flex;
@@ -78,8 +92,55 @@
 }
 .wml-notice-link {
   margin: 10px;
+  text-decoration: none;
 }
 .wml-notice-link span {
   text-decoration: none;
   margin-right: 4px;
+}
+.wml-form-row{
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+}
+.wml-submissions-filter-wrapper {
+  margin-bottom: 1.25rem;
+  border-radius: 0.125rem;
+  --tw-bg-opacity: 1;
+  background-color: rgba(255, 255, 255, var(--tw-bg-opacity));
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.wml-form-row{
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+}
+.wml-tooltip {
+  position: relative;
+  display: inline-block;
+  margin-left: 3px;
+}
+
+.wml-tooltip .wml-tooltiptext {
+  visibility: hidden;
+  width: 140px;
+  background-color: black;
+  color: #fff;
+  text-align: center;
+  border-radius: 6px;
+  padding: 5px 0;
+  
+  /* Position the tooltip */
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  left: 50%;
+  margin-left: -70px;
+}
+
+.wml-tooltip:hover .wml-tooltiptext {
+  visibility: visible;
 }
