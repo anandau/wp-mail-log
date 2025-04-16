@@ -6,6 +6,7 @@
 namespace WML;
 
 use WML\Classes\Settings;
+use WML\Classes\Review_Reminder;
 
 /**
  * Main Functionality File
@@ -87,6 +88,18 @@ class WP_MAIL_LOG {
 
 		// Add Script type module
 		add_filter('script_loader_tag', [ $this, 'add_type_attribute' ] , 10, 3);
+
+		Review_Reminder::init([
+			'plugin_slug' => 'wp-mail-log',
+			'plugin_name' => 'WP Mail Log',
+			'days_before_display' => 0,
+			'usage_count' => 1,
+			'review_url' => 'https://wordpress.org/support/plugin/wp-mail-log/reviews/',
+			'reminder_delay' => 7,
+			'display_type' => 'notice',
+			'screen_ids' => ['toplevel_page_wp-mail-log'],
+		
+		]);
 	}
 
 	

@@ -80,6 +80,8 @@ class Capture_Mail {
 			]
 		);
 
+		do_action('review_reminder_usage', 'wp-mail-log');
+
 		// return unmodifiyed array
 		return $original_mail_info;
 	}
