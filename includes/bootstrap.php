@@ -5,7 +5,6 @@
 // phpcs:disable WordPress.PHP.DevelopmentFunctions.error_log_print_r
 namespace WML;
 
-use WML\Classes\Admin_Notice;
 use WML\Classes\Settings;
 
 /**
@@ -81,8 +80,6 @@ class WP_MAIL_LOG {
 
 		// for admin scripts & styles
 		add_action( 'admin_enqueue_scripts', [ $this, 'wml_admin_enqueue_scripts' ] );
-
-		add_action( 'admin_notices', [ $this, 'add_review_notice' ] );
 
 		add_filter( 'admin_footer_text', [ $this, 'admin_footer_text' ] );
 
@@ -171,24 +168,7 @@ class WP_MAIL_LOG {
 		<?php
 	}
 
-	public function add_review_notice() {
-		if ( is_admin() ) {
-			$remind_later = get_transient( 'wml_remind_later' );
-
-			$wml_review = get_option( 'wml_review' );
-
-			if ( $wml_review === 'done' || $remind_later ) {
-				return;
-			}
-
-			global $wpdb;
-			$rowcount = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wml_entries" );
-
-			if ( $rowcount > 10 ) {
-				$this->wml_review_box();
-			}
-		}
-	}
+	
 
 	public function sidebar() {
 		echo '<div>Sidebar Content</div>';
