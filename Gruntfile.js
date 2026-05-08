@@ -13,7 +13,7 @@ module.exports = function(grunt) {
                 files: [
 
                     // includes files within path and its sub-directories
-                    {expand: true, src: ['wp-mail-log.php', 'readme.txt', 'assets/**', 'build/**', 'classes/**', 'includes/**'], dest: 'dist/wp-mail-log/'}
+                    {expand: true, src: ['wp-mail-log.php', 'readme.txt', 'assets/**', 'build/**', 'classes/**', 'includes/**', 'vendor-prefixed/**'], dest: 'dist/wp-mail-log/'}
                 ]
             }
         }
