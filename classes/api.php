@@ -156,18 +156,16 @@ class API extends WP_REST_Controller {
 			$params['endDate'] = date( 'Y-m-d', $orignalEndDateTS );
 		}
 		
-		if ( $params['pageIndex'] >= 1 ) {
-			$limit = absint($params['pageSize']) * absint($params['pageIndex']) . ',' . absint($params['pageSize']);
-		} else {
-			$limit = absint($params['pageSize']);	
-		}
-		
+		$page_size   = absint( $params['pageSize'] );
+		$page_offset = absint( $params['pageIndex'] ) * $page_size;
+
 		$entry_query = $wpdb->prepare(
-			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ".$this->get_filter_params($params)." order by id desc limit %d",
+			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ".$this->get_filter_params($params)." order by id desc limit %d OFFSET %d",
 			$table_name,
 			$params['startDate'],
 			$params['endDate'],
-			$limit
+			$page_size,
+			$page_offset
 		);
 		
 		

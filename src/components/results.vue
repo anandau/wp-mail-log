@@ -18,6 +18,7 @@
 
     const handleSizeChange = (val) => {
         pageSize.value = val;
+        currentPage.value = 1;
         store.fetchLogs();
     }
 
@@ -81,12 +82,11 @@
     
     <div class="wml-pagination" v-if="mails.length">
         <el-pagination
-            :class="anand"
-            layout="total, sizes, prev, pager, next" 
+            layout="total, sizes, prev, pager, next"
             :total="totalRows"
-            :current-page="currentPage"
-            :page-sizes="[5, 10, 20, 30, 40, 50]" 
-            :page-size="pageSize"
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :page-sizes="[5, 10, 20, 30, 40, 50]"
             @size-change="handleSizeChange"
             @current-change="handleCurrentChange"
         />

@@ -19,7 +19,7 @@ export const useMailLogStore = defineStore('maillogs', {
       selectedItems : [],
       pageSize: 10,
       currentPage: 1,
-      totalRows:20,
+      totalRows: 0,
       isLoading:false,
       filterRelation: 'OR',
       filters:[],
@@ -124,6 +124,7 @@ export const useMailLogStore = defineStore('maillogs', {
     },
     setFilters(data){
       this.filters = data;
+      this.currentPage = 1;
     }
   }
 })

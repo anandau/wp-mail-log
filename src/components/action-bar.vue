@@ -9,11 +9,12 @@
     import filters from "./filters.vue";
 
     const store = useMailLogStore();
-    const centerDialogVisible = ref(false);   
+    const centerDialogVisible = ref(false);
     const showFilter = ref(false);
-    const { selectedItems, disableDelete, disableSingleSelectActions, isLoading,singleMailSelectedData } = storeToRefs(store);
+    const { selectedItems, disableDelete, disableSingleSelectActions, isLoading, singleMailSelectedData } = storeToRefs(store);
 
     function refresh(){
+        store.currentPage = 1;
         store.fetchLogs();
     }
 
