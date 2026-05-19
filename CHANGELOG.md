@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.1.5] - 2026-05-18
+
+### Added
+- Review reminder prompt displayed on the WP Mail Log admin screen after 14 days of use, encouraging a WordPress.org rating. Powered by the `wpvibes/review-reminder` library, namespaced via Strauss to prevent conflicts with other WPVibes plugins.
+
+### Fixed
+- Pagination returning identical results on pages 2 and higher. Root cause: a `LIMIT offset,count` string was passed to a single `%d` placeholder in `$wpdb->prepare()`, silently dropping the offset. Corrected to use `LIMIT %d OFFSET %d` with two separate parameters.
+
+### Improved
+- Page number now resets to 1 automatically when changing page size, applying or clearing filters, or clicking Refresh, preventing stale or empty result views.
+
+## [1.1.2]
+
+### Improved
+- Data sanitization and escaping for enhanced security.
+
+## [1.1.1]
+
+### Fixed
+- DB table not being created in some cases.
+
+## [1.1]
+
+### Added
+- Initial filter and date range support.
+
+## [1.0.2]
+
+### Fixed
+- Minor bug fixes.
+
+## [1.0.1]
+
+### Fixed
+- Initial release fixes.

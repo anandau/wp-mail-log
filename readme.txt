@@ -2,7 +2,7 @@
 Contributors: wpvibes , anandau14, satishprajapati
 Tags: email, logs, email log, mail, email logger, mail log, capture emails, capture
 Requires at least: 5.0
-Tested up to: 6.2
+Tested up to: 7.0
 Stable tag: trunk
 Requires PHP: 7.4
 License: GPLv2 or later
@@ -42,7 +42,12 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 == Changelog ==
 
-= 1.1.2 = 
+= 1.1.5 - 2026-05-18 =
+* Added: Review reminder prompt shown on the WP Mail Log screen after 14 days of use, asking for a WordPress.org rating
+* Fixed: Browsing to page 2 or higher always returned the same results as page 1
+* Improved: Page number resets to 1 automatically when changing page size, applying filters, or clicking Refresh
+
+= 1.1.2 =
 * Improved data sanitization and escaping for enhanced security
 
 = 1.1.1 = 

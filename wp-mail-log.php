@@ -33,9 +33,13 @@ add_action( 'plugins_loaded', function () {
 			'plugin_file'   => WML_FILE,
 			'text_domain'   => 'wpv-wml',
 			'triggers'      => [
-				'time' => 14 * DAY_IN_SECONDS,
+				'time'  => 5 * DAY_IN_SECONDS,
+				'usage' => [
+					'option_key' => 'emails_logged',
+					'threshold'  => 10,
+				],
 			],
-			'trigger_logic' => 'TIME_ONLY',
+			'trigger_logic' => 'OR',
 			'screens'       => [ 'toplevel_page_wp-mail-log' ],
 			'capability'    => 'manage_options',
 			'icon_url'      => WML_URL . 'assets/images/wp-mail-log-logo.svg',

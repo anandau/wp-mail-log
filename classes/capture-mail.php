@@ -80,6 +80,10 @@ class Capture_Mail {
 			]
 		);
 
+		if ( $wpdb->insert_id ) {
+			\WPVibes\WPMailLog\Vendor\WPVibes\ReviewReminder\ReviewReminder::increment( 'wp-mail-log', 'emails_logged' );
+		}
+
 		// return unmodifiyed array
 		return $original_mail_info;
 	}
