@@ -80,7 +80,7 @@ class Capture_Mail {
 			]
 		);
 
-		if ( $wpdb->insert_id ) {
+		if ( $wpdb->insert_id && class_exists( \WPVibes\WPMailLog\Vendor\WPVibes\ReviewReminder\ReviewReminder::class ) ) {
 			\WPVibes\WPMailLog\Vendor\WPVibes\ReviewReminder\ReviewReminder::increment( 'wp-mail-log', 'emails_logged' );
 		}
 

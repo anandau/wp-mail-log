@@ -159,13 +159,11 @@ class API extends WP_REST_Controller {
 		$page_size   = absint( $params['pageSize'] );
 		$page_offset = absint( $params['pageIndex'] ) * $page_size;
 
+		[ $filter_sql, $filter_values ] = $this->get_filter_params( $params );
+
 		$entry_query = $wpdb->prepare(
-			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date ,attachments_file as files  FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ".$this->get_filter_params($params)." order by id desc limit %d OFFSET %d",
-			$table_name,
-			$params['startDate'],
-			$params['endDate'],
-			$page_size,
-			$page_offset
+			"SELECT DISTINCT id, to_email, subject, message, headers, attachments, DATE_FORMAT(sent_date, '%%Y/%%m/%%d %%H:%%i:%%S') as sent_date, attachments_file as files FROM %i WHERE 1 = 1 AND DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s AND DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s {$filter_sql} ORDER BY id DESC LIMIT %d OFFSET %d",
+			array_merge( [ $table_name, $params['startDate'], $params['endDate'] ], $filter_values, [ $page_size, $page_offset ] )
 		);
 		
 		
@@ -173,16 +171,14 @@ class API extends WP_REST_Controller {
 		
 		$cols = [];
 
-		foreach ( $wpdb->get_col( 'DESC ' . $table_name, 0 ) as $column_name ) {
+		foreach ( $wpdb->get_col( $wpdb->prepare( 'DESC %i', $table_name ), 0 ) as $column_name ) {
 			$cols[] = $column_name;
 		}
 
 		$entry_count_query = $wpdb->prepare(
-            "SELECT count(id)   FROM  %i  WHERE 1 = 1 and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s and DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s ". $this->get_filter_params($params),
-            $table_name,
-            $params['startDate'],
-            $params['endDate'],
-        );
+			"SELECT count(id) FROM %i WHERE 1 = 1 AND DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= %s AND DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) <= %s {$filter_sql}",
+			array_merge( [ $table_name, $params['startDate'], $params['endDate'] ], $filter_values )
+		);
 		
 		//$entry_count_query = 'SELECT count(id) from ' . $table_name . ' WHERE 1 = 1 ' . $this->get_filter_params($params);
 		
@@ -228,54 +224,51 @@ class API extends WP_REST_Controller {
 		return rest_ensure_response( $res );
 	}
 
-	public function get_filter_params($params){
-		
-		global $wpdb;
-		$vars = [];
+	public function get_filter_params( $params ) {
+      global $wpdb;
+      $clauses = [];
+      $values  = [];
 
-		$allowed_keys = [ 'to_email', 'subject', 'message' ];
-		$allowed_operators = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
-		$allowed_filter_relations = [ 'AND', 'OR' ];
+      $allowed_keys      = [ 'to_email', 'subject', 'message' ];
+      $allowed_operators = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
+      $allowed_relations = [ 'AND', 'OR' ];
 
-		$filter = $params['filter'];
-		if($filter){
-			foreach ($filter as $key => $value) {
-				if($value['key'] !== ''){
+      $filter = $params['filter'] ?? [];
+      if ( $filter ) {
+          foreach ( $filter as $value ) {
+              if ( empty( $value['key'] ) ) {
+                  continue;
+              }
+              if ( ! in_array( $value['key'], $allowed_keys, true ) ) {
+                  continue;
+              }
+              if ( ! in_array( $value['operator'], $allowed_operators, true ) ) {
+                  continue;
+              }
 
-					// check if key is allowed
-					if ( ! in_array( $value['key'], $allowed_keys, true ) ) {
-						continue;
-					}
-					$key = esc_sql($value['key']);
+              $col      = $value['key'];
+              $operator = $value['operator'];
 
-					// check if operator is allowed
-					if ( ! in_array( $value['operator'], $allowed_operators, true ) ) {
-						continue;
-					}
-					$operator = esc_sql($value['operator']);
-					
-					if ( $operator === 'LIKE' || $operator == 'NOT LIKE' ) {
-						$val = '%%'.esc_sql($wpdb->esc_like($value['value'])).'%%';
-					}else{
-						$val = esc_sql($value['value']);
-					}
-			
-					$vars[] = " ( {$key} {$operator} '{$val}' ) ";
-				}
-			}
-			
-			if($vars){
-				if ( ! in_array( $params['filterRelation'], $allowed_filter_relations, true ) ) {
-					$params['filterRelation'] = ' AND ';
-				}
-				
-				$filter_string =  implode( $params['filterRelation'], $vars );
-				
-				return ' and ' .$filter_string;
-			}
-		}
-		return;
-	}
+              if ( $operator === 'LIKE' || $operator === 'NOT LIKE' ) {
+                  $clauses[] = "( {$col} {$operator} %s )";
+                  $values[]  = '%' . $wpdb->esc_like( $value['value'] ) . '%';
+              } else {
+                  $clauses[] = "( {$col} {$operator} %s )";
+                  $values[]  = $value['value'];
+              }
+          }
+
+          if ( $clauses ) {
+              $relation = in_array( $params['filterRelation'] ?? '', $allowed_relations, true )
+                  ? $params['filterRelation']
+                  : 'AND';
+
+              return [ ' AND ' . implode( " {$relation} ", $clauses ), $values ];
+          }
+      }
+
+      return [ '', [] ];
+  }
 
 	/**
 	 * This function is called on wml_log api endpoint with deletable method.
@@ -391,7 +384,13 @@ class API extends WP_REST_Controller {
 	public function save_settings( WP_REST_Request $request ) {
 		// TODO :: need to update return type with wp_rest_respnse
 		$params   = $this->get_params( $request );
-		$callback = $params['callback'];
+		$callback = $params['callback'] ?? '';
+
+		$allowed_callbacks = [ 'wml_save_config' ];
+		if ( ! in_array( $callback, $allowed_callbacks, true ) ) {
+			return new WP_Error( 'invalid_callback', __( 'Invalid callback.', 'wpv-wml' ), [ 'status' => 400 ] );
+		}
+
 		$settings = new Settings();
 		$res      = $settings->$callback( $params );
 		wp_send_json( $res );
@@ -457,17 +456,17 @@ class API extends WP_REST_Controller {
 		$headers     = '';
 		if ( $type === 'forward' ) {
 			$headers = $mail_data['headers'];
-			if($headers == ''){
+			if ( $headers == '' ) {
 				$headers = 'Content-Type: text/html';
 			}
-		}else{
-			$orignalFiles = explode(',',$mail_data['files']);
-			foreach ($orignalFiles as $key => $value ) {
-				if($value){
-					$attachments[] = $uploadDir . trim($value);
+		} else {
+			$orignalFiles = explode( ',', $mail_data['files'] );
+			foreach ( $orignalFiles as $key => $value ) {
+				if ( $value ) {
+					$attachments[] = $uploadDir . trim( $value );
 				}
 			}
-			$headers = $params['headers'];
+			$headers = sanitize_textarea_field( $params['headers'] ?? '' );
 		}
 
 		$response = wp_mail( $email, $subject, $message, $headers, $attachments );

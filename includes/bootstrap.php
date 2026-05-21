@@ -120,12 +120,13 @@ class WP_MAIL_LOG {
 	 *
 	*/
 	public function wpml_settings() {
-		if ( isset( $_GET['wml_nonce'] ) && ! wp_verify_nonce( $_GET['wml_nonce'], 'wp_rest' ) ) {
-			die( 'Sorry, your nonce did not verify!' );
-		}
+		$setting_pages_keys = [ 'general' ];
 
 		if ( isset( $_GET['tab'] ) ) {
-			$this->current_tab = sanitize_text_field( wp_unslash( $_GET['tab'] ) );
+			$tab = sanitize_key( wp_unslash( $_GET['tab'] ) );
+			if ( in_array( $tab, $setting_pages_keys, true ) ) {
+				$this->current_tab = $tab;
+			}
 		}
 
 		$setting_pages = [
@@ -141,7 +142,7 @@ class WP_MAIL_LOG {
 						<?php
 						foreach ( $setting_pages as $key => $label ) {
 							?>
-							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settings&tab=<?php echo esc_html( $key . add_query_arg( 'wml_nonce', wp_create_nonce( 'wp_rest' ) ) ); ?>"><?php echo esc_html( $label ); ?></a>
+							<a class="wml-nav-tab <?php echo ( ( '' === $this->current_tab && 'general' === $key ) || $key === $this->current_tab ) ? 'wml-tab-active' : ''; ?>" href="admin.php?page=wpv-wpml-settings&tab=<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></a>
 							<?php
 						}
 						?>
@@ -297,7 +298,7 @@ class WP_MAIL_LOG {
 				'ajax_nonce'   => wp_create_nonce( 'wml_ajax_nonce' ),
 				'locale'       => get_locale(),
 				'date-formate' => get_option( 'date_format' ),
-				'temp_date'    => date( get_option( 'date_format' ) ),
+				'temp_date'    => wp_date( get_option( 'date_format' ) ),
 				'settings'     => $settings,
 				'upload_dir'	=> wp_upload_dir()['baseurl'],
 			]

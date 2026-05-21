@@ -45,7 +45,7 @@ class Admin_Notice {
 	 *
 	 */
 	public function __construct() {
-		add_filter( 'wpv-mail/admin_notices', [ $this, 'review_notice' ] );
+		// Review notice is now handled by wpvibes/review-reminder library.
 	}
 
 	/**

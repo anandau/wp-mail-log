@@ -9,7 +9,7 @@
  * Author URI: https://wpvibes.com/
  * License:      GNU General Public License v2 or later
  * License URI:  http://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: wml-wts
+ * Text Domain: wpv-wml
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,9 +23,14 @@ define( 'WML_BASE', plugin_basename( __FILE__ ) );
 define( 'WML_FILE', __FILE__ );
 define( 'WML_VERSION', '1.1.5' );
 
-require WML_PATH . 'vendor-prefixed/autoload.php';
+if ( file_exists( WML_PATH . 'vendor-prefixed/autoload.php' ) ) {
+	require WML_PATH . 'vendor-prefixed/autoload.php';
+}
 
 add_action( 'plugins_loaded', function () {
+	if ( ! class_exists( \WPVibes\WPMailLog\Vendor\WPVibes\ReviewReminder\ReviewReminder::class ) ) {
+		return;
+	}
 	\WPVibes\WPMailLog\Vendor\WPVibes\ReviewReminder\ReviewReminder::register(
 		[
 			'plugin_slug'   => 'wp-mail-log',
