@@ -186,14 +186,15 @@ class API extends WP_REST_Controller {
 		$rowcount     = $wpdb->num_rows;
 		$columns      = [ 'id', 'to_email', 'subject', 'message', 'headers', 'sent_date', 'files' ];
 
+		$upload_info = wp_upload_dir();
 		foreach ( $sql as $key => $row ) {
 			if($row->files !== '' && $row->files !== null){
 				$files = explode(',',$row->files);
 				$attachments = [];
 				if($files){
 					foreach ($files as $key => $value) {
-						$url = wp_upload_dir()['baseurl'].$value;
-						$fileExist = file_exists(wp_upload_dir()['basedir'].$value);
+						$url = $upload_info['baseurl'] . $value;
+						$fileExist = file_exists( $upload_info['basedir'] . $value );
 						$fileName = substr($value,strripos($value, '/') + 1, strlen($value));
 						$attachments[$key] = [
 							'name'=> $fileName,
@@ -417,8 +418,15 @@ class API extends WP_REST_Controller {
 		}
 		// SQL injection in endpoint 
 		$mail_data = (array) $this->get_data_by_id( $id );	
-		$type      = $params['type'];
-		$email       = $params['to_email'];
+		$type = sanitize_key( $params['type'] ?? 'resend' );
+		if ( ! in_array( $type, [ 'forward', 'resend' ], true ) ) {
+			return new WP_Error( 'invalid_type', __( 'Invalid type.', 'wpv-wml' ), [ 'status' => 400 ] );
+		}
+
+		$email = sanitize_email( $params['to_email'] ?? '' );
+		if ( ! is_email( $email ) ) {
+			return new WP_Error( 'invalid_email', __( 'Invalid recipient email.', 'wpv-wml' ), [ 'status' => 400 ] );
+		}
 		$subject     = $mail_data['subject'];
 		$message     = $mail_data['message'];
 		$attachments = [];
@@ -462,8 +470,10 @@ class API extends WP_REST_Controller {
 		} else {
 			$orignalFiles = explode( ',', $mail_data['files'] );
 			foreach ( $orignalFiles as $key => $value ) {
+				$value = trim( $value );
 				if ( $value ) {
-					$attachments[] = $uploadDir . trim( $value );
+					// Stored paths begin with /uploads/... — resolve from ABSPATH to avoid double basedir prefix.
+					$attachments[] = trailingslashit( wp_upload_dir()['basedir'] ) . ltrim( preg_replace( '#^/uploads/#', '', $value ), '/' );
 				}
 			}
 			$headers = sanitize_textarea_field( $params['headers'] ?? '' );

@@ -80,8 +80,8 @@ class Settings {
 	public function wml_save_config( $data ) {
 		// TODO :: return method response update
 		$wpv_wml_settings               = [];
-		$wpv_wml_settings['deleteDays'] = $data['deleteDays'];
-		$wpv_wml_settings['deleteLogs'] = $data['deleteLogs'];
+		$wpv_wml_settings['deleteDays'] = absint( $data['deleteDays'] );
+		$wpv_wml_settings['deleteLogs'] = (bool) $data['deleteLogs'];
 
 		$message = [];
 		if ( current_user_can( 'manage_options' ) ) {
