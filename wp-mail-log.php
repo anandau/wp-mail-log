@@ -43,6 +43,8 @@ add_action( 'plugins_loaded', function () {
 			'screens'       => [ 'toplevel_page_wp-mail-log' ],
 			'capability'    => 'manage_options',
 			'icon_url'      => WML_URL . 'assets/images/wp-mail-log-logo.svg',
+			'message_heading' => 'Enjoying WP Mail Log?',
+            'message_body'    => "Glad it's helping you keep an eye on your 	emails! If it's been useful, a quick review on WordPress.org would mean a lot to our team and helps other folks discover the plugin.",
 		]
 	);
 } );
