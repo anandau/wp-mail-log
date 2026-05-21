@@ -1,6 +1,9 @@
 <?php
 // phpcs:disable WordPress.DateTime.RestrictedFunctions.date_date
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
+
+defined( 'ABSPATH' ) || exit;
+
 namespace WML\Classes;
 
 use WML\Classes\Settings;
@@ -117,9 +120,6 @@ class API extends WP_REST_Controller {
 	private function get_params( $request ) {
 		return $request->get_json_params();
 	}
-	private function make_params() {
-	}
-
 	/**
 	 * This function is called on wml_log api endpoint with creatable method.
 	 *
@@ -326,12 +326,12 @@ class API extends WP_REST_Controller {
 		$deleteRow = $wpdb->prepare( "Delete from {$table_name} where id IN ($idsPlaceholder)", $ids );
 
 		$dl1 = $wpdb->query( $deleteRow );
-		if ( $dl1 === 0 ) {
+		if ( $dl1 === false ) {
 			$message['status']  = 'failed';
-			$message['message'] = 'Could not able to delete Entries';
+			$message['message'] = 'Database error';
 		} else {
 			$message['status']  = 'passed';
-			$message['message'] = 'Entries Deleted';
+			$message['message'] = sprintf( '%d entries deleted', $dl1 );
 		}
 		return rest_ensure_response( $message );
 	}
