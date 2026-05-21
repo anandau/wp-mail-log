@@ -73,7 +73,7 @@ export const useMailLogStore = defineStore('maillogs', {
         that.isLoading = false;
       })
       .catch(function (error) {
-        this.isLoading = false;
+        that.isLoading = false;
         console.log(error);
       })
     },
@@ -97,7 +97,7 @@ export const useMailLogStore = defineStore('maillogs', {
         that.fetchLogs();
       })
       .catch(function (error) {
-        this.isLoading = false;
+        that.isLoading = false;
         console.log(error);
       })
     },
@@ -118,7 +118,7 @@ export const useMailLogStore = defineStore('maillogs', {
         that.fetchLogs();
       })
       .catch(function (error) {
-        this.isLoading = false;
+        that.isLoading = false;
         console.log(error);
       })
     },
