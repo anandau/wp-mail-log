@@ -3,14 +3,21 @@ import { Document } from "@element-plus/icons-vue"
 import { computed } from 'vue';
 
 const props = defineProps([ 'currentMail', 'rawHtml' ]);
+const baseUrl = WmlGlobalVar.upload_dir.replace(/\/$/, '');
 
 const attachmentFiles = computed(() => {
     if (!props.currentMail.files) {
         return [];
     }
     return props.currentMail.files.split(',')
-        .map(file => file.trim().split('/').pop())
-        .filter(name => name !== '');
+        .map(file => {
+            const path = file.trim();
+            if (!path) return null;
+            const name = path.split('/').pop();
+            const url  = baseUrl + '/' + path.replace(/^\//, '');
+            return { name, url };
+        })
+        .filter(f => f !== null);
 });
 </script>
 
@@ -38,11 +45,13 @@ const attachmentFiles = computed(() => {
                 <el-tooltip
                     class="box-item"
                     effect="dark"
-                    :content="name"
+                    :content="file.name"
                     placement="top"
-                    v-for="(name, index) in attachmentFiles" :key="index"
+                    v-for="(file, index) in attachmentFiles" :key="index"
                 >
-                    <el-icon><Document /></el-icon>
+                    <a :href="file.url" target="_blank">
+                        <el-icon><Document /></el-icon>
+                    </a>
                 </el-tooltip>
             </el-collapse-item>
             <el-collapse-item title="Headers" name="header">
