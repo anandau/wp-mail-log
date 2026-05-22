@@ -1,10 +1,7 @@
 <?php
-// phpcs:disable WordPress.DateTime.RestrictedFunctions.date_date
-// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
+namespace WML\Classes;
 
 defined( 'ABSPATH' ) || exit;
-
-namespace WML\Classes;
 
 use WML\Classes\Settings;
 

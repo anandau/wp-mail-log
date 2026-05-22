@@ -1,8 +1,7 @@
 <?php
 
-defined( 'ABSPATH' ) || exit;
-
 namespace WML\Classes;
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Settings

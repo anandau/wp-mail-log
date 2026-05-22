@@ -1,8 +1,9 @@
 <?php
+namespace WML\Classes;
 
 defined( 'ABSPATH' ) || exit;
 
-namespace WML\Classes;
+
 
 /**
  * Capture Mail

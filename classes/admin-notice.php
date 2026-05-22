@@ -1,8 +1,7 @@
 <?php
+namespace WML\Classes;
 
 defined( 'ABSPATH' ) || exit;
-
-namespace WML\Classes;
 
 /**
  * Admin Notices
