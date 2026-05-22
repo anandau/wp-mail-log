@@ -420,7 +420,7 @@ class WP_MAIL_LOG {
 
 		$table_name = $wpdb->prefix . 'wml_entries';
 
-		$query = $wpdb->prepare( "DELETE FROM {$table_name} WHERE DATE_FORMAT(captured_gmt,GET_FORMAT(DATE,'JIS')) <= %s", $date );
+		$query = $wpdb->prepare( "DELETE FROM %i WHERE DATE_FORMAT(captured_gmt,GET_FORMAT(DATE,'JIS')) <= %s", $table_name, $date );
 
 		$dl1 = $wpdb->query( $query );
 

@@ -144,13 +144,28 @@ class API extends WP_REST_Controller {
 			$params['endDate'] = date( 'Y-m-d H:i:s' );
 		}
 		if ( $params['startDate'] !== '' && $params['startDate'] !== null ) {
-			$orignalStartDateTS  = strtotime( $params['startDate'] );
-			$params['startDate'] = date( 'Y-m-d', $orignalStartDateTS );
-			//$where[]             = " DATE_FORMAT(sent_date,GET_FORMAT(DATE,'JIS')) >= '" . $params['startDate'] . "'";
+			$start = sanitize_text_field( $params['startDate'] );
+			if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $start ) ) {
+				$start = date( 'Y-m-d', strtotime( '-30 days' ) );
+			} else {
+				[ $y, $m, $d ] = explode( '-', $start );
+				if ( ! checkdate( (int) $m, (int) $d, (int) $y ) ) {
+					$start = date( 'Y-m-d', strtotime( '-30 days' ) );
+				}
+			}
+			$params['startDate'] = $start;
 		}
 		if ( $params['endDate'] !== '' && $params['endDate'] !== null ) {
-			$orignalEndDateTS  = strtotime( $params['endDate'] );
-			$params['endDate'] = date( 'Y-m-d', $orignalEndDateTS );
+			$end = sanitize_text_field( $params['endDate'] );
+			if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $end ) ) {
+				$end = date( 'Y-m-d' );
+			} else {
+				[ $y, $m, $d ] = explode( '-', $end );
+				if ( ! checkdate( (int) $m, (int) $d, (int) $y ) ) {
+					$end = date( 'Y-m-d' );
+				}
+			}
+			$params['endDate'] = $end;
 		}
 		
 		$page_size   = absint( $params['pageSize'] );
@@ -297,7 +312,7 @@ class API extends WP_REST_Controller {
 		// die('dfaf');
 		$result = $wpdb->get_results( $entry_query );
 
-		return $result[0];
+		return $result[0] ?? null;
 	}
 	/**
 	 * This function is called on wml_log api endpoint with deletable method.
@@ -316,19 +331,29 @@ class API extends WP_REST_Controller {
 		$ids     = $this->get_params( $request );
 		$message = [];
 
+		if ( ! is_array( $ids ) || empty( $ids ) ) {
+			return new WP_Error( 'invalid_ids', __( 'No IDs provided.', 'wpv-wml' ), [ 'status' => 400 ] );
+		}
+		$ids = array_map( 'absint', $ids );
+		$ids = array_filter( $ids );
+		if ( empty( $ids ) ) {
+			return new WP_Error( 'invalid_ids', __( 'Invalid IDs.', 'wpv-wml' ), [ 'status' => 400 ] );
+		}
+
 		$table_name = $wpdb->prefix . 'wml_entries';
-		// $deleteRow  =  "Delete from {$table_name} where id IN (" . implode( ',', $ids ) . ')';
 		$idsPlaceholder = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
-		// PHPCS:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-		$deleteRow = $wpdb->prepare( "Delete from {$table_name} where id IN ($idsPlaceholder)", $ids );
+		$deleteRow = $wpdb->prepare(
+			"DELETE FROM %i WHERE id IN ({$idsPlaceholder})",
+			array_merge( [ $table_name ], $ids )
+		);
 
 		$dl1 = $wpdb->query( $deleteRow );
 		if ( $dl1 === false ) {
 			$message['status']  = 'failed';
-			$message['message'] = 'Database error';
+			$message['message'] = __( 'Database error', 'wpv-wml' );
 		} else {
 			$message['status']  = 'passed';
-			$message['message'] = sprintf( '%d entries deleted', $dl1 );
+			$message['message'] = sprintf( _n( '%d entry deleted', '%d entries deleted', $dl1, 'wpv-wml' ), $dl1 );
 		}
 		return rest_ensure_response( $message );
 	}
@@ -380,7 +405,6 @@ class API extends WP_REST_Controller {
 	 * @return \WP_REST_Response Response object on success
 	 */
 	public function save_settings( WP_REST_Request $request ) {
-		// TODO :: need to update return type with wp_rest_respnse
 		$params   = $this->get_params( $request );
 		$callback = $params['callback'] ?? '';
 
@@ -391,7 +415,7 @@ class API extends WP_REST_Controller {
 
 		$settings = new Settings();
 		$res      = $settings->$callback( $params );
-		wp_send_json( $res );
+		return rest_ensure_response( $res );
 	}
 
 	/**
@@ -413,8 +437,11 @@ class API extends WP_REST_Controller {
 		if($id === 0){
 			return rest_ensure_response( 'Invalid ID' );
 		}
-		// SQL injection in endpoint 
-		$mail_data = (array) $this->get_data_by_id( $id );	
+		$mail_data = $this->get_data_by_id( $id );
+		if ( empty( $mail_data ) ) {
+			return new WP_Error( 'not_found', __( 'Log entry not found.', 'wpv-wml' ), [ 'status' => 404 ] );
+		}
+		$mail_data = (array) $mail_data;
 		$type = sanitize_key( $params['type'] ?? 'resend' );
 		if ( ! in_array( $type, [ 'forward', 'resend' ], true ) ) {
 			return new WP_Error( 'invalid_type', __( 'Invalid type.', 'wpv-wml' ), [ 'status' => 400 ] );
@@ -447,7 +474,7 @@ class API extends WP_REST_Controller {
 		foreach ($files as $key => $value) {
 			$extension = pathinfo($files[$key]['name'], PATHINFO_EXTENSION);
 			$time = time();
-			$targetFile = trailingslashit(wp_upload_dir()['basedir']). $time . '.' . $extension;
+			$targetFile = $uploadDir . $time . '.' . $extension;
 			$targetUrl = $uploadDir . $time . '.' . $extension;
 			$wp_check_ext = wp_check_filetype_and_ext($targetFile, $value['name']);
 			if($wp_check_ext['ext'] === false){
@@ -470,7 +497,7 @@ class API extends WP_REST_Controller {
 				$value = trim( $value );
 				if ( $value ) {
 					// Stored paths begin with /uploads/... — resolve from ABSPATH to avoid double basedir prefix.
-					$attachments[] = trailingslashit( wp_upload_dir()['basedir'] ) . ltrim( preg_replace( '#^/uploads/#', '', $value ), '/' );
+					$attachments[] = $uploadDir . ltrim( preg_replace( '#^/uploads/#', '', $value ), '/' );
 				}
 			}
 			$headers = sanitize_textarea_field( $params['headers'] ?? '' );
@@ -484,7 +511,7 @@ class API extends WP_REST_Controller {
 		return rest_ensure_response( $response );
 	}
 
-	function sanitize_data( $data ) {
+	private function sanitize_data( $data ) {
 
 		$sanitized_data = [];
 		
