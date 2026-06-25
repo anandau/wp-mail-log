@@ -6,9 +6,8 @@ const default_end = new Date()
 const default_start = new Date()
 default_start.setTime(default_start.getTime() - 3600 * 1000 * 24 * 555)
 
-const pad = (n) => String(n).padStart(2, '0');
-const default_start_string = `${default_start.getFullYear()}-${pad(default_start.getMonth() + 1)}-${pad(default_start.getDate())}`;
-const default_end_string = `${default_end.getFullYear()}-${pad(default_end.getMonth() + 1)}-${pad(default_end.getDate())}`;
+const default_start_string = `${default_start.getFullYear()}-${default_start.getMonth() + 1}-${default_start.getDate()}`;
+const default_end_string = `${default_end.getFullYear()}-${default_end.getMonth() + 1}-${default_end.getDate()}`;
 
 export const useMailLogStore = defineStore('maillogs', {
 
@@ -39,6 +38,7 @@ export const useMailLogStore = defineStore('maillogs', {
   },
   actions: { 
     fetchLogs(){
+      
       // Return if date is not set
       if(this.dates.length < 1){
         return;
