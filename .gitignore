@@ -1,2 +1,13 @@
+.DS_Store
 node_modules
-zip
+build
+dist
+/vendor/
+/vendor-prefixed/
+composer.lock
+
+# Playwright
+playwright-report/
+test-results/
+tests/e2e/.auth/
+tests/e2e/.env

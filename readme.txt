@@ -1,8 +1,8 @@
 === WP Mail Log ===
-Contributors: wpvibes , anandau14
+Contributors: wpvibes , anandau14, satishprajapati
 Tags: email, logs, email log, mail, email logger, mail log, capture emails, capture
-Requires at least: 6.0
-Tested up to: 6.7
+Requires at least: 5.0
+Tested up to: 7.0
 Stable tag: trunk
 Requires PHP: 7.4
 License: GPLv2 or later
@@ -42,14 +42,19 @@ No, it is plug 'n' play plugin. Just install the plugin and it will start captur
 
 == Changelog ==
 
-= 1.1.4 = 
+= 1.1.5 - 2026-05-18 =
+* Fixed: Pagination bug fixed
+
+= 1.1.4 =
 * Compatibility check with latest WordPress release
 
-= 1.1.3 = 
+= 1.1.3 =
 * Improved database queries for better security 
 
-= 1.1.2 = 
+= 1.1.2 =
 * Improved data sanitization and escaping for enhanced security
+
+
 
 = 1.1.1 = 
 * Fixed: Not creating required DB table in some cases
