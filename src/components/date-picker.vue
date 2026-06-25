@@ -9,7 +9,7 @@
         popper-class="wml-date-picker-popup"
         :size="default"
         :shortcuts="shortcuts"
-        value-format="YYYY-M-D"
+        value-format="YYYY-MM-DD"
         :default-value="default_dates"
         @change="updateResult"
       />
