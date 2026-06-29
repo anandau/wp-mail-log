@@ -144,11 +144,11 @@ class API extends WP_REST_Controller {
 			$params['endDate'] = date( 'Y-m-d H:i:s' );
 		}
 		if ( $params['startDate'] !== '' && $params['startDate'] !== null ) {
-			$orignalStartDateTS  = strtotime( $params['startDate'] );
+			$orignalStartDateTS  = strtotime( sanitize_text_field( $params['startDate'] ) );
 			$params['startDate'] = date( 'Y-m-d', $orignalStartDateTS );
 		}
 		if ( $params['endDate'] !== '' && $params['endDate'] !== null ) {
-			$orignalEndDateTS  = strtotime( $params['endDate'] );
+			$orignalEndDateTS  = strtotime( sanitize_text_field( $params['endDate'] ) );
 			$params['endDate'] = date( 'Y-m-d', $orignalEndDateTS );
 		}
 		
