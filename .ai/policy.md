@@ -17,4 +17,15 @@ New checkpoint or phase; scope, architectural/ADR decisions, Free/Pro allocation
 - Later phases: not authorized. No public deployment, release or merge authorized.
 
 ## Operating rules
-Independent review must identify the exact current SHA. CI must pass before owner merge. Any new push invalidates prior approval of the diff. No agent approves its own decisions. One active implementation task per repository. At most three review-fix rounds or three consecutive CI-fix attempts before escalation. Only Anand merges and records approval; never force-push. No unattended agents. Confirmed by Anand on 2026-12-17. Agents must not expand its permissions.
+Independent review must identify the exact current SHA. CI must pass before owner merge. Any new push invalidates prior approval of the diff. No agent approves its own decisions. One active implementation task per repository. At most three review-fix rounds or three consecutive CI-fix attempts before escalation. Only Anand merges and records approval; never force-push. Agents must not expand their permissions.
+
+## Optional automatic Codex review
+
+<!-- aiw:allow-codex-review -->
+
+Anand may authorize the local workflow coordinator to run independent, read-only Codex reviews and post SHA-bound review comments. This exception takes effect only after owner merge into modernization. It does not authorize a review of this policy change itself.
+
+- Default to monitoring. Anand selects the PR, the required check names and the review allowance explicitly. Start with one call. Allow at most four calls per grant, including the initial review and up to three correction rounds.
+- Only review Anand's same-repository PRs targeting modernization after a current-SHA handover to the reviewer and successful required CI. Use the standard v1 markers in AGENTS.md. Apply all project privacy, protected-path and approval rules. Never submit credentials, real mail or customer data.
+- The coordinator may read GitHub and publish a validated review comment only. Recheck the base, head, authority and checks before posting. Stop for missing permission, stale context, exhausted allowance, a blocker or an owner decision.
+- All other unattended agent calls remain prohibited, including Claude implementation, corrections and CI fixes. No automated commits, pushes, decisions, merges, releases or deployments. Existing checkpoint approvals are unchanged.
