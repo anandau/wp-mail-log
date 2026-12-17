@@ -28,4 +28,16 @@ Anand may authorize the local workflow coordinator to run independent, read-only
 - Default to monitoring. Anand selects the PR, the required check names and the review allowance explicitly. Start with one call. Allow at most four calls per grant, including the initial review and up to three correction rounds.
 - Only review Anand's same-repository PRs targeting modernization after a current-SHA handover to the reviewer and successful required CI. Use the standard v1 markers in AGENTS.md. Apply all project privacy, protected-path and approval rules. Never submit credentials, real mail or customer data.
 - The coordinator may read GitHub and publish a validated review comment only. Recheck the base, head, authority and checks before posting. Stop for missing permission, stale context, exhausted allowance, a blocker or an owner decision.
-- All other unattended agent calls remain prohibited, including Claude implementation, corrections and CI fixes. No automated commits, pushes, decisions, merges, releases or deployments. Existing checkpoint approvals are unchanged.
+- The review grant alone permits no writes beyond the review comment. The separate correction grant below is required for any automated commit.
+
+## Optional automatic corrections on selected task PRs
+
+<!-- aiw:allow-claude-fixes -->
+
+This exception takes effect only after Anand merges this policy into modernization. It cannot authorize work on its own policy PR.
+
+- Anand explicitly selects the task PR, branch, production source files, trusted verification image, checks, time limit and paid-call allowances. Require a current handover. Default to monitoring. Only allow same-repository PRs by Anand targeting modernization. A push outside the coordinator invalidates the correction grant.
+- Claude may propose narrow corrections for validated changes-required findings and diagnosed failures of required CI jobs in an authorized checkpoint. No shell, credentials in prompts, raw CI logs, customer records, live mail or external side effects. The coordinator may transmit only non-sensitive project context to the authorized provider.
+- The coordinator verifies edits against the file grant and runs offline checks in an isolated, unprivileged container. Only after passing checks and revalidating the policy, PR and exact head may it commit to that task branch and post a new SHA-bound handover. Require fresh independent Codex review and all required GitHub checks on the resulting commit.
+- Limit each PR to three review corrections and three CI repairs. Pause on failed verification, exhausted limits, ambiguity, protected work, disagreement or a required decision. No changes to tests, CI, dependencies, policies, architecture, sensitive behavior or scope under this exception.
+- All other unattended operations remain prohibited. Anand alone authorizes tasks, resolves decisions, merges, releases and deploys. Existing checkpoint approvals are unchanged.
