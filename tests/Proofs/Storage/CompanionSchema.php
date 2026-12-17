@@ -15,8 +15,10 @@ namespace WPVibes\WPMailLog\Tests\Proofs\Storage;
  * Candidate DDL and expected structure for `{prefix}wml_entry_details`.
  *
  * Test-only prototype for ADR-0002. Nothing in the plugin runtime creates this
- * table. Details are keyed by the legacy entry ID plus an identity key, so a
- * reused legacy ID can never inherit another email's details.
+ * table. Details are keyed by the legacy entry ID plus a full identity key
+ * (EntryIdentity), so a reused legacy ID can never inherit another email's
+ * details. entry_id is deliberately not unique: stale details of a deleted
+ * email may coexist with the new email's details until swept.
  */
 final class CompanionSchema {
 
@@ -42,10 +44,6 @@ final class CompanionSchema {
 			'nullable' => false,
 		),
 		'entry_key'         => array(
-			'type'     => 'char(64)',
-			'nullable' => false,
-		),
-		'content_hash'      => array(
 			'type'     => 'char(64)',
 			'nullable' => false,
 		),
@@ -104,16 +102,43 @@ final class CompanionSchema {
 	);
 
 	/**
-	 * Expected indexes: name => ordered column list.
+	 * Columns whose information_schema EXTRA must match (all others must be empty).
 	 *
-	 * @var array<string, list<string>>
+	 * @var array<string, string>
+	 */
+	public const EXTRA = array( 'detail_id' => 'auto_increment' );
+
+	/**
+	 * Required storage engine.
+	 */
+	public const ENGINE = 'InnoDB';
+
+	/**
+	 * Expected indexes: name => uniqueness and ordered full-length columns.
+	 *
+	 * @var array<string, array{unique: bool, columns: list<string>}>
 	 */
 	public const INDEXES = array(
-		'PRIMARY'         => array( 'detail_id' ),
-		'attempt_uuid'    => array( 'attempt_uuid' ),
-		'entry_identity'  => array( 'entry_id', 'entry_key' ),
-		'status_captured' => array( 'status', 'captured_gmt' ),
-		'source_captured' => array( 'source_slug', 'captured_gmt' ),
+		'PRIMARY'         => array(
+			'unique'  => true,
+			'columns' => array( 'detail_id' ),
+		),
+		'attempt_uuid'    => array(
+			'unique'  => true,
+			'columns' => array( 'attempt_uuid' ),
+		),
+		'entry_identity'  => array(
+			'unique'  => false,
+			'columns' => array( 'entry_id', 'entry_key' ),
+		),
+		'status_captured' => array(
+			'unique'  => false,
+			'columns' => array( 'status', 'captured_gmt' ),
+		),
+		'source_captured' => array(
+			'unique'  => false,
+			'columns' => array( 'source_slug', 'captured_gmt' ),
+		),
 	);
 
 	/**
@@ -128,7 +153,6 @@ final class CompanionSchema {
 			detail_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			entry_id INT NOT NULL,
 			entry_key CHAR(64) NOT NULL,
-			content_hash CHAR(64) NOT NULL,
 			attempt_uuid CHAR(36) NOT NULL,
 			parent_entry_id INT NULL,
 			status VARCHAR(20) NOT NULL,

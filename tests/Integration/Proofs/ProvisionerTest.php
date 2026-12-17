@@ -101,6 +101,63 @@ final class ProvisionerTest extends ProofTestCase {
 	}
 
 	/**
+	 * Tables that look right by column names and index columns but differ in
+	 * uniqueness, auto-increment, index prefix length or engine are reported and
+	 * left untouched (review F3).
+	 *
+	 * @dataProvider lookalike_schemas
+	 *
+	 * @param string $search  Fragment of the candidate DDL to replace.
+	 * @param string $replace Lookalike fragment.
+	 * @param string $reason  Expected mismatch reason.
+	 */
+	public function test_lookalike_table_is_never_ready( string $search, string $replace, string $reason ): void {
+		global $wpdb;
+		$ddl = CompanionSchema::create_sql( self::details_table(), $wpdb->get_charset_collate() );
+		$this->assertStringContainsString( $search, $ddl );
+		$wpdb->query( str_replace( $search, $replace, $ddl ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Candidate DDL with a fixed test substitution.
+		$before = $wpdb->get_row( $wpdb->prepare( 'SHOW CREATE TABLE %i', self::details_table() ), ARRAY_N );
+
+		$result = ( new Provisioner( $wpdb ) )->provision( 7000 );
+
+		$this->assertSame( ProvisionResult::SCHEMA_MISMATCH, $result->state );
+		$this->assertSame( $reason, $result->reason );
+		$this->assertFalse( get_option( Provisioner::VERSION_OPTION ) );
+		$this->assertSame( $before, $wpdb->get_row( $wpdb->prepare( 'SHOW CREATE TABLE %i', self::details_table() ), ARRAY_N ) );
+	}
+
+	/**
+	 * Lookalike variations of the candidate DDL.
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function lookalike_schemas(): array {
+		return array(
+			'attempt_uuid index not unique' => array( 'UNIQUE KEY attempt_uuid (attempt_uuid)', 'KEY attempt_uuid (attempt_uuid)', 'indexes' ),
+			'attempt_uuid prefix index'     => array( 'UNIQUE KEY attempt_uuid (attempt_uuid)', 'UNIQUE KEY attempt_uuid (attempt_uuid(8))', 'indexes' ),
+			'detail_id not auto-increment'  => array( 'detail_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT', 'detail_id BIGINT UNSIGNED NOT NULL', 'columns' ),
+			'MyISAM engine'                 => array( 'ENGINE=InnoDB', 'ENGINE=MyISAM', 'engine' ),
+		);
+	}
+
+	/**
+	 * If the version option cannot be recorded, storage is not reported ready (review F3).
+	 */
+	public function test_unrecorded_version_is_not_ready(): void {
+		global $wpdb;
+		$refuse = static fn ( mixed $value, mixed $old_value ): mixed => $old_value;
+		add_filter( 'pre_update_option_' . Provisioner::VERSION_OPTION, $refuse, 10, 2 );
+
+		$result = ( new Provisioner( $wpdb ) )->provision( 8000 );
+		remove_filter( 'pre_update_option_' . Provisioner::VERSION_OPTION, $refuse, 10 );
+
+		$this->assertSame( ProvisionResult::FAILED, $result->state );
+		$this->assertSame( 'version_not_recorded', $result->reason );
+		$this->assertFalse( ( new Provisioner( $wpdb ) )->is_ready() );
+		$this->assertSame( '', ( new Provisioner( $wpdb ) )->structure_problem(), 'The verified table is left as it is.' );
+	}
+
+	/**
 	 * Without CREATE permission, provisioning fails safely and legacy writes continue.
 	 */
 	public function test_create_permission_denied_degrades_to_legacy_only(): void {

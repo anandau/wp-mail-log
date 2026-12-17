@@ -30,26 +30,73 @@ final class LegacyRowParityTest extends ProofTestCase {
 	 * @param array<string, mixed> $atts Final wp_mail() arguments.
 	 */
 	public function test_mapper_matches_legacy_capture( array $atts ): void {
+		$this->assert_parity( $atts, true );
+	}
+
+	/**
+	 * The parity check fails when v1.1.6 capture did not store a row: a skipped
+	 * comparison can never pass (review F4).
+	 */
+	public function test_parity_check_fails_without_a_stored_row(): void {
+		$this->expectException( \PHPUnit\Framework\AssertionFailedError::class );
+
+		$this->assert_parity(
+			array(
+				'to'      => 'one@example.test',
+				'subject' => 'Not captured',
+				'message' => 'Hello',
+			),
+			false
+		);
+	}
+
+	/**
+	 * Inputs v1.1.6 drops are asserted explicitly, not folded into parity:
+	 * a subject over VARCHAR(250) leaves no row and no error report.
+	 */
+	public function test_legacy_capture_drops_overlong_subject(): void {
+		global $wpdb;
+		$before = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::legacy_table() ) );
+
+		$suppress = $wpdb->suppress_errors( true );
+		$returned = \WML\Classes\Capture_Mail::log_email(
+			array(
+				'to'          => 'one@example.test',
+				'subject'     => str_repeat( 'S', 251 ),
+				'message'     => 'Hello',
+				'headers'     => '',
+				'attachments' => array(),
+			)
+		);
+		$wpdb->suppress_errors( $suppress );
+
+		$this->assertIsArray( $returned, 'Mail arguments are still returned to wp_mail().' );
+		$this->assertSame( $before, $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::legacy_table() ) ) );
+	}
+
+	/**
+	 * Runs v1.1.6 capture (optionally) and compares the newest row with the mapper.
+	 *
+	 * @param array<string, mixed> $atts    Final wp_mail() arguments.
+	 * @param bool                 $capture Whether to run the legacy capture.
+	 */
+	private function assert_parity( array $atts, bool $capture ): void {
 		global $wpdb;
 		$atts += array(
 			'headers'     => '',
 			'attachments' => array(),
 		);
 
-		$suppress = $wpdb->suppress_errors( true );
-		\WML\Classes\Capture_Mail::log_email( $atts );
-		$wpdb->suppress_errors( $suppress );
-
-		$stored = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT 1', self::legacy_table() ), ARRAY_A );
-		$mapped = LegacyRowMapper::map( $atts, 'ignored', 'ignored' );
-
-		if ( null === $stored ) {
-			// v1.1.6 could not store it; record which inputs it silently drops.
-			Evidence::record( 'parity.legacy_dropped.' . md5( (string) wp_json_encode( $atts ) ), array_keys( $atts ) );
-			$this->assertNotSame( '', $wpdb->last_error . 'dropped', 'Legacy capture dropped the row.' );
-			return;
+		if ( $capture ) {
+			$suppress = $wpdb->suppress_errors( true );
+			\WML\Classes\Capture_Mail::log_email( $atts );
+			$wpdb->suppress_errors( $suppress );
 		}
 
+		$stored = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT 1', self::legacy_table() ), ARRAY_A );
+		$this->assertIsArray( $stored, 'v1.1.6 capture stored no row, so parity is not proven.' );
+
+		$mapped = LegacyRowMapper::map( $atts, 'ignored', 'ignored' );
 		unset( $stored['id'], $stored['sent_date'], $stored['captured_gmt'], $mapped['sent_date'], $mapped['captured_gmt'] );
 		$this->assertSame( $stored, $mapped );
 	}

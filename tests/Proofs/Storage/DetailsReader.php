@@ -14,12 +14,15 @@ namespace WPVibes\WPMailLog\Tests\Proofs\Storage;
 use wpdb;
 
 /**
- * Reads legacy entries with the details row whose identity key matches.
+ * Reads legacy entries with the details row whose full identity key matches.
  *
- * A details row joins only when both entry_id and entry_key match the
- * current legacy row, so a reused ID shows "not_tracked" instead of another
- * email's outcome. Without verified companion storage, every entry is
- * "not_tracked" and the query is legacy-only.
+ * A details row joins only when entry_id and the full identity key
+ * (EntryIdentity, all stored columns) match the current legacy row, in the list
+ * and in the detail view (D15 B), so a reused ID shows "not_tracked" instead of
+ * another email's outcome. Without verified companion storage, or if the
+ * companion query fails (for example the table vanished after readiness was
+ * cached), readiness is invalidated and legacy rows are returned as
+ * "not_tracked": legacy logs are never hidden.
  */
 final class DetailsReader {
 
@@ -44,46 +47,21 @@ final class DetailsReader {
 	public function page( int $limit, int $offset ): array {
 		$limit  = max( 1, min( 100, $limit ) );
 		$offset = max( 0, $offset );
-		$legacy = $this->db->prefix . 'wml_entries';
 
 		if ( $this->provisioner->is_ready() ) {
-			// Deferred join: page through legacy IDs first, then verify details for
-			// that page only, so deep offsets do not evaluate the identity check
-			// for every skipped row.
-			$sql = $this->db->prepare(
-				'SELECT e.id, e.subject, COALESCE(d.status, %s) AS status FROM (SELECT id FROM %i ORDER BY id DESC LIMIT %d OFFSET %d) p JOIN %i e ON e.id = p.id LEFT JOIN %i d ON d.detail_id = (SELECT MAX(x.detail_id) FROM %i x WHERE x.entry_id = e.id AND x.entry_key = ' . EntryIdentity::SQL_EXPRESSION . ') ORDER BY e.id DESC',
-				'not_tracked',
-				$legacy,
-				$limit,
-				$offset,
-				$legacy,
-				$this->provisioner->table(),
-				$this->provisioner->table()
-			);
-		} else {
-			$sql = $this->db->prepare(
-				'SELECT e.id, e.subject, %s AS status FROM %i e ORDER BY e.id DESC LIMIT %d OFFSET %d',
-				'not_tracked',
-				$legacy,
-				$limit,
-				$offset
-			);
+			$rows = $this->query_rows( $this->joined_page_sql( $limit, $offset ) );
+			if ( null !== $rows ) {
+				return $rows;
+			}
+			// The companion query failed: stop trusting readiness and fall back once.
+			$this->provisioner->forget();
 		}
 
-		$rows = array();
-		foreach ( (array) $this->db->get_results( $sql, ARRAY_A ) as $row ) {
-			$rows[] = array(
-				'id'      => Row::int( $row, 'id' ),
-				'subject' => Row::str( $row, 'subject' ),
-				'status'  => Row::str( $row, 'status' ),
-			);
-		}
-
-		return $rows;
+		return $this->query_rows( $this->legacy_page_sql( $limit, $offset ) ) ?? array();
 	}
 
 	/**
-	 * Reads one entry with its details after verifying both identity tiers.
+	 * Reads one entry with its details after verifying full identity.
 	 *
 	 * @param int $id Legacy entry ID.
 	 * @return array{found: bool, status: string, identity: string, attempt_uuid: string|null, error_code: string|null}
@@ -110,18 +88,25 @@ final class DetailsReader {
 			return $missing;
 		}
 
-		$details = $this->db->get_results(
+		$suppress = $this->db->suppress_errors( true );
+		$details  = $this->db->get_results(
 			$this->db->prepare( 'SELECT * FROM %i WHERE entry_id = %d ORDER BY detail_id DESC', $this->provisioner->table(), $id ),
 			ARRAY_A
 		);
-		if ( array() === $details || ! is_array( $details ) ) {
+		$failed   = '' !== $this->db->last_error;
+		$this->db->suppress_errors( $suppress );
+
+		if ( $failed || ! is_array( $details ) ) {
+			$this->provisioner->forget();
+			return $missing;
+		}
+		if ( array() === $details ) {
 			return $missing;
 		}
 
-		$key  = EntryIdentity::entry_key( $row );
-		$hash = EntryIdentity::content_hash( $row );
+		$key = EntryIdentity::key( $row );
 		foreach ( $details as $detail ) {
-			if ( hash_equals( Row::str( $detail, 'entry_key' ), $key ) && hash_equals( Row::str( $detail, 'content_hash' ), $hash ) ) {
+			if ( hash_equals( Row::str( $detail, 'entry_key' ), $key ) ) {
 				return array(
 					'found'        => true,
 					'status'       => Row::str( $detail, 'status' ),
@@ -136,5 +121,74 @@ final class DetailsReader {
 		$missing['identity'] = 'mismatch';
 
 		return $missing;
+	}
+
+	/**
+	 * Deferred join: page through legacy IDs first, then verify details for that
+	 * page only, so deep offsets do not evaluate the identity check for every
+	 * skipped row.
+	 *
+	 * @param int $limit  Page size.
+	 * @param int $offset Offset.
+	 */
+	private function joined_page_sql( int $limit, int $offset ): string {
+		$legacy = $this->db->prefix . 'wml_entries';
+
+		return (string) $this->db->prepare(
+			'SELECT e.id, e.subject, COALESCE(d.status, %s) AS status FROM (SELECT id FROM %i ORDER BY id DESC LIMIT %d OFFSET %d) p JOIN %i e ON e.id = p.id LEFT JOIN %i d ON d.detail_id = (SELECT MAX(x.detail_id) FROM %i x WHERE x.entry_id = e.id AND x.entry_key = ' . EntryIdentity::SQL_EXPRESSION . ') ORDER BY e.id DESC',
+			'not_tracked',
+			$legacy,
+			$limit,
+			$offset,
+			$legacy,
+			$this->provisioner->table(),
+			$this->provisioner->table()
+		);
+	}
+
+	/**
+	 * Legacy-only page.
+	 *
+	 * @param int $limit  Page size.
+	 * @param int $offset Offset.
+	 */
+	private function legacy_page_sql( int $limit, int $offset ): string {
+		return (string) $this->db->prepare(
+			'SELECT e.id, e.subject, %s AS status FROM %i e ORDER BY e.id DESC LIMIT %d OFFSET %d',
+			'not_tracked',
+			$this->db->prefix . 'wml_entries',
+			$limit,
+			$offset
+		);
+	}
+
+	/**
+	 * Runs a page query; null when the query itself failed.
+	 *
+	 * @param string $sql Prepared query.
+	 * @return list<array{id: int, subject: string, status: string}>|null
+	 */
+	private function query_rows( string $sql ): ?array {
+		if ( '' === $sql ) {
+			return null;
+		}
+		$suppress = $this->db->suppress_errors( true );
+		$results  = $this->db->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared by the *_sql() helpers.
+		$failed   = '' !== $this->db->last_error;
+		$this->db->suppress_errors( $suppress );
+		if ( $failed || ! is_array( $results ) ) {
+			return null;
+		}
+
+		$rows = array();
+		foreach ( $results as $row ) {
+			$rows[] = array(
+				'id'      => Row::int( $row, 'id' ),
+				'subject' => Row::str( $row, 'subject' ),
+				'status'  => Row::str( $row, 'status' ),
+			);
+		}
+
+		return $rows;
 	}
 }

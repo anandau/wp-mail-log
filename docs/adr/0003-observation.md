@@ -14,3 +14,17 @@ Candidate decision for owner acceptance (D21):
 4. Phase 1 must add reconciliation of stale `pending` rows (fatal error or timeout) to `unknown`. Source attribution stays best effort (`medium`/`low` confidence) until integrations provide explicit context.
 
 Accepted limits: `sent` is transport-reported, not delivered. Mail that bypasses `wp_mail()` is invisible. Third-party transports were simulated, not installed.
+
+### Round-1 revision (2026-12-17, acceptance deferred: D21 C)
+Review round 0 showed that equal call depth does not prove the same invocation. Revised candidate:
+- no attribution at depth 0;
+- an attempt must be **armed** by `pre_wp_mail` in its own invocation, and a second `pre_wp_mail` for an armed attempt marks it `unknown`;
+- terminal events resolve only an armed attempt at the same depth with the same fingerprint;
+- start and outcome callbacks are isolated;
+- only an allowlisted error code and a fixed summary are stored.
+
+**Narrowed claim:** a positive status is attributed only to an invocation whose `wp_mail` and `pre_wp_mail` hooks were both observed. If both are bypassed, the terminal event is ignored, never attributed.
+
+Pinned limitation: a core `WP_Hook` quirk means any callback on `wp_mail_succeeded` (the observer included, like a no-op) changes which later callbacks run when a callback removes its own running priority.
+
+Evidence: report §3.

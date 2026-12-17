@@ -59,7 +59,7 @@ final class CompanionStorageTest extends ProofTestCase {
 
 		$this->assertCount( 3, $rows );
 		foreach ( $rows as $row ) {
-			$this->assertSame( $row['sql_key'], EntryIdentity::entry_key( $row ), 'Row ' . $row['id'] );
+			$this->assertSame( $row['sql_key'], EntryIdentity::key( $row ), 'Row ' . $row['id'] );
 		}
 	}
 
@@ -121,35 +121,152 @@ final class CompanionStorageTest extends ProofTestCase {
 		$this->assertSame( 'not_tracked', $entry['status'] );
 
 		$sweeper = new OrphanSweeper( $wpdb, $this->provisioner );
-		$this->assertSame( 1, $sweeper->sweep( 100 ) );
-		$this->assertSame( 0, $sweeper->sweep( 100 ) );
+		$this->assertSame( 1, $sweeper->sweep( 100 )['deleted'] );
+		$this->assertSame( 0, $sweeper->sweep( 100 )['deleted'] );
 		$this->assertSame( 'Different email', $wpdb->get_var( $wpdb->prepare( 'SELECT subject FROM %i WHERE id = %d', self::legacy_table(), $id ) ) );
 	}
 
 	/**
-	 * Same-second reuse with identical list fields but a different body is caught
-	 * by the content hash on the detail view (the residual list-view risk is
-	 * documented in the report).
+	 * A reused ID whose row differs from the original in exactly one stored
+	 * column never shows the original's (sent) status, in the list or the
+	 * detail view (review F2 and D15 B: full identity on list rows).
+	 *
+	 * @dataProvider single_column_changes
+	 *
+	 * @param array<string, string> $change Columns that differ in the reusing row.
 	 */
-	public function test_content_hash_catches_identical_list_fields(): void {
+	public function test_reuse_differing_in_one_column_is_never_verified( array $change ): void {
 		global $wpdb;
-		$writer  = $this->writer();
-		$written = $writer->record( self::row( 'Same subject' ), 'cccccccc-0000-4000-8000-000000000001', '2026-01-01 10:00:00' );
-		$id      = $written['legacy_id'];
+		$writer   = $this->writer();
+		$original = self::row( 'Same everywhere' );
+		$written  = $writer->record( $original, 'cccccccc-0000-4000-8000-000000000001', '2026-01-01 10:00:00' );
+		$writer->complete( 'cccccccc-0000-4000-8000-000000000001', 'sent', 'transport_reported_success', null, null, '2026-01-01 10:00:01', 1 );
+		$id = $written['legacy_id'];
 		$this->legacy_delete( array( $id ) );
 
-		$twin            = self::row( 'Same subject' );
-		$twin['id']      = (string) $id;
-		$twin['message'] = 'A different body';
-		$this->assertSame( 1, $wpdb->insert( self::legacy_table(), $twin ) );
+		$reused       = array_merge( $original, $change );
+		$reused['id'] = (string) $id;
+		$this->assertSame( 1, $wpdb->insert( self::legacy_table(), $reused ) );
 
-		$this->assertSame( 'pending', array_column( $this->reader()->page( 10, 0 ), 'status', 'id' )[ $id ], 'List key alone cannot tell these apart.' );
-		$this->assertSame( 'mismatch', $this->reader()->entry( $id )['identity'], 'Detail view must reject it.' );
-		Evidence::record( 'identity.residual_list_risk', 'Identical id+recipients+subject+both timestamps with a different body: list shows the old status, detail view rejects it.' );
+		$this->assertSame( 'not_tracked', array_column( $this->reader()->page( 10, 0 ), 'status', 'id' )[ $id ] );
+		$entry = $this->reader()->entry( $id );
+		$this->assertSame( 'mismatch', $entry['identity'] );
+		$this->assertSame( 'not_tracked', $entry['status'] );
+	}
+
+	/**
+	 * One-column differences, including attachment-only and separator shifts.
+	 *
+	 * @return array<string, array{array<string, string>}>
+	 */
+	public static function single_column_changes(): array {
+		return array(
+			'attachment reference only' => array( array( 'attachments_file' => '/uploads/2026/01/other.pdf' ) ),
+			'attachment flag only'      => array( array( 'attachments' => 'true' ) ),
+			'body only'                 => array( array( 'message' => 'A different body' ) ),
+			'headers only'              => array( array( 'headers' => 'X-Other: 1' ) ),
+			'recipients only'           => array( array( 'to_email' => 'someone-else@example.test' ) ),
+		);
+	}
+
+	/**
+	 * Moving bytes between adjacent columns changes the identity: length framing
+	 * makes "A" + "\x1fB" and "A\x1f" + "B" distinct (review F2).
+	 */
+	public function test_separator_shift_between_columns_is_not_verified(): void {
+		global $wpdb;
+		$writer              = $this->writer();
+		$original            = self::row( 'Shift' );
+		$original['message'] = 'A';
+		$original['headers'] = "\x1fB";
+		$written             = $writer->record( $original, 'cccccccc-0000-4000-8000-000000000002', '2026-01-01 10:00:00' );
+		$writer->complete( 'cccccccc-0000-4000-8000-000000000002', 'sent', 'transport_reported_success', null, null, '2026-01-01 10:00:01', 1 );
+		$id = $written['legacy_id'];
+		$this->legacy_delete( array( $id ) );
+
+		$shifted            = $original;
+		$shifted['id']      = (string) $id;
+		$shifted['message'] = "A\x1f";
+		$shifted['headers'] = 'B';
+		$this->assertSame( 1, $wpdb->insert( self::legacy_table(), $shifted ) );
+
+		$this->assertSame( 'not_tracked', array_column( $this->reader()->page( 10, 0 ), 'status', 'id' )[ $id ] );
+		$this->assertSame( 'mismatch', $this->reader()->entry( $id )['identity'] );
+	}
+
+	/**
+	 * A reader whose readiness was cached falls back to legacy-only rows when the
+	 * companion table disappears, instead of returning an empty page (review F6).
+	 */
+	public function test_same_reader_falls_back_when_companion_table_is_lost(): void {
+		global $wpdb;
+		$this->seed_legacy();
+		$reader = $this->reader();
+		$this->assertCount( 3, $reader->page( 10, 0 ) );
+
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', self::details_table() ) );
+
+		$page = $reader->page( 10, 0 );
+		$this->assertSame( array( 10003, 10002, 10001 ), array_column( $page, 'id' ) );
+		$this->assertSame( array( 'not_tracked' ), array_values( array_unique( array_column( $page, 'status' ) ) ) );
+		$entry = $reader->entry( 10001 );
+		$this->assertTrue( $entry['found'] );
+		$this->assertSame( 'not_tracked', $entry['status'] );
+		$this->assertFalse( $this->provisioner->is_ready(), 'Readiness is invalidated after the failure.' );
+	}
+
+	/**
+	 * The sweeper's work per call is bounded by a resumable cursor, even with no
+	 * orphans at all (review F9).
+	 */
+	public function test_sweeper_progresses_in_bounded_batches(): void {
+		global $wpdb;
+		$writer = $this->writer();
+		for ( $i = 1; $i <= 25; $i++ ) {
+			$writer->record( self::row( "Batch {$i}" ), sprintf( 'dddddddd-0000-4000-8000-%012d', $i ), '2026-01-01 10:00:00' );
+		}
+		$sweeper = new OrphanSweeper( $wpdb, $this->provisioner );
+
+		$batches = array();
+		$cursor  = 0;
+		do {
+			$result    = $sweeper->sweep( 10, $cursor );
+			$batches[] = array( $result['examined'], $result['deleted'] );
+			$cursor    = $result['next'];
+		} while ( 0 !== $cursor );
+
+		$this->assertSame( array( array( 10, 0 ), array( 10, 0 ), array( 5, 0 ) ), $batches );
+	}
+
+	/**
+	 * A details row whose legacy row is restored between selection and deletion
+	 * is kept: deletion re-checks orphan status (review F9).
+	 */
+	public function test_sweeper_rechecks_before_deleting(): void {
+		global $wpdb;
+		$written = $this->writer()->record( self::row( 'Restored mid-sweep' ), 'eeeeeeee-1111-4000-8000-000000000001', '2026-01-01 10:00:00' );
+		$id      = $written['legacy_id'];
+		$backup  = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', self::legacy_table(), $id ), ARRAY_A );
+		$this->assertIsArray( $backup );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id = %d', self::legacy_table(), $id ) );
+
+		$sweeper = new OrphanSweeper(
+			$wpdb,
+			$this->provisioner,
+			static function () use ( $wpdb, $backup ): void {
+				$wpdb->insert( self::legacy_table(), $backup );
+			}
+		);
+		$result  = $sweeper->sweep( 100 );
+
+		$this->assertSame( 1, $result['examined'] );
+		$this->assertSame( 0, $result['deleted'] );
+		$this->assertSame( 'verified', $this->reader()->entry( $id )['identity'] );
 	}
 
 	/**
 	 * Restoring exactly the same row (same bytes) keeps its details verified.
+	 * A byte-identical row is indistinguishable by design: it is the same record.
 	 */
 	public function test_restored_identical_row_keeps_details(): void {
 		global $wpdb;
@@ -236,7 +353,7 @@ final class CompanionStorageTest extends ProofTestCase {
 		$this->assertSame( 'sent', $statuses[ $kept['legacy_id'] ] );
 		$this->assertSame( 'not_tracked', $statuses[ $legacy_id ] );
 		$this->assertArrayNotHasKey( $gone['legacy_id'], $statuses );
-		$this->assertSame( 1, ( new OrphanSweeper( $wpdb, $again ) )->sweep( 100 ) );
+		$this->assertSame( 1, ( new OrphanSweeper( $wpdb, $again ) )->sweep( 100 )['deleted'] );
 
 		// Historical rows, schema and options are unchanged.
 		$after         = $this->legacy_snapshot();

@@ -88,8 +88,7 @@ final class AttemptWriter {
 			$this->provisioner->table(),
 			array(
 				'entry_id'          => $id,
-				'entry_key'         => EntryIdentity::entry_key( $stored ),
-				'content_hash'      => EntryIdentity::content_hash( $stored ),
+				'entry_key'         => EntryIdentity::key( $stored ),
 				'attempt_uuid'      => $attempt_uuid,
 				'status'            => 'pending',
 				'captured_gmt'      => $captured_gmt,

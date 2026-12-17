@@ -29,6 +29,13 @@ final class ScriptedMailer extends MockPHPMailer {
 	public array $script = array();
 
 	/**
+	 * Message of the next scripted failure (synthetic; may contain test markers).
+	 *
+	 * @var string
+	 */
+	public string $failure_message = 'SMTP Error: could not deliver to recipient@example.test using /var/secret/smtp.conf';
+
+	/**
 	 * Records the message or throws a scripted failure.
 	 *
 	 * @throws PHPMailerException Scripted failure.
@@ -36,7 +43,7 @@ final class ScriptedMailer extends MockPHPMailer {
 	public function postSend() {
 		$succeed = array() === $this->script ? true : array_shift( $this->script );
 		if ( ! $succeed ) {
-			throw new PHPMailerException( 'SMTP Error: could not deliver to recipient@example.test using /var/secret/smtp.conf', 42 );
+			throw new PHPMailerException( $this->failure_message, 42 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Synthetic transport error, never output.
 		}
 
 		return parent::postSend();

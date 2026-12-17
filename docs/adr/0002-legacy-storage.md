@@ -15,3 +15,12 @@ Candidate decision for owner acceptance (D20):
 5. Orphan sweep: explicit, bounded batches, identity-based; never deletes legacy rows.
 
 Open: D15 residual list-view risk (accept, or add `content_hash` to the list JOIN at extra I/O cost); D22 over-long values and array headers that v1.1.6 cannot store.
+
+### Round-1 revision (2026-12-17, still Proposed; D15 B, D20 B)
+After review round 0 the candidate changed:
+- one **full, length-framed identity key** over all nine stored legacy columns, verified in list and detail views (the partial list key and separate body hash are withdrawn);
+- provisioning verifies engine, column `EXTRA`, and index uniqueness and full length, and confirms the version through the Options API;
+- reads fall back to legacy rows when the companion query fails;
+- the orphan sweep is cursor-bounded and re-checks before deleting.
+
+Evidence: report §2 and §5. Acceptance (D20) awaits owner review of these revised proofs.

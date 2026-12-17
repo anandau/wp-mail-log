@@ -132,38 +132,67 @@ final class Provisioner {
 	 * Describes how the actual table differs from CompanionSchema, or '' when it matches.
 	 */
 	public function structure_problem(): string {
+		$engine = $this->db->get_var(
+			$this->db->prepare(
+				'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s',
+				$this->table()
+			)
+		);
+		if ( CompanionSchema::ENGINE !== $engine ) {
+			return 'engine';
+		}
+
 		$columns = $this->db->get_results(
 			$this->db->prepare(
-				'SELECT COLUMN_NAME AS name, COLUMN_TYPE AS type, IS_NULLABLE AS nullable FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s',
+				'SELECT COLUMN_NAME AS name, COLUMN_TYPE AS type, IS_NULLABLE AS nullable, EXTRA AS extra FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s',
 				$this->table()
 			),
 			ARRAY_A
 		);
 		$actual  = array();
+		$extras  = array();
 		foreach ( (array) $columns as $column ) {
-			$actual[ Row::str( $column, 'name' ) ] = array(
+			$name            = Row::str( $column, 'name' );
+			$actual[ $name ] = array(
 				// MySQL 5.7 reports display widths ("int(11)"); compare without them.
 				'type'     => (string) preg_replace( '/^(tinyint|smallint|mediumint|int|bigint)\(\d+\)/', '$1', strtolower( Row::str( $column, 'type' ) ) ),
 				'nullable' => 'YES' === Row::str( $column, 'nullable' ),
 			);
+			$extra           = strtolower( Row::str( $column, 'extra' ) );
+			if ( '' !== $extra ) {
+				$extras[ $name ] = $extra;
+			}
 		}
 		ksort( $actual );
 		$expected = CompanionSchema::COLUMNS;
 		ksort( $expected );
-		if ( $actual !== $expected ) {
+		ksort( $extras );
+		$expected_extras = CompanionSchema::EXTRA;
+		ksort( $expected_extras );
+		if ( $actual !== $expected || $extras !== $expected_extras ) {
 			return 'columns';
 		}
 
 		$rows    = $this->db->get_results(
 			$this->db->prepare(
-				'SELECT INDEX_NAME AS name, COLUMN_NAME AS col, SEQ_IN_INDEX AS seq FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s ORDER BY INDEX_NAME, SEQ_IN_INDEX',
+				'SELECT INDEX_NAME AS name, COLUMN_NAME AS col, NON_UNIQUE AS non_unique, SUB_PART AS sub_part FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s ORDER BY INDEX_NAME, SEQ_IN_INDEX',
 				$this->table()
 			),
 			ARRAY_A
 		);
 		$indexes = array();
 		foreach ( (array) $rows as $row ) {
-			$indexes[ Row::str( $row, 'name' ) ][] = Row::str( $row, 'col' );
+			if ( null !== Row::nullable_str( $row, 'sub_part' ) ) {
+				return 'indexes'; // Prefix indexes cannot enforce uniqueness of the full value.
+			}
+			$name = Row::str( $row, 'name' );
+			if ( ! isset( $indexes[ $name ] ) ) {
+				$indexes[ $name ] = array(
+					'unique'  => 0 === Row::int( $row, 'non_unique' ),
+					'columns' => array(),
+				);
+			}
+			$indexes[ $name ]['columns'][] = Row::str( $row, 'col' );
 		}
 		ksort( $indexes );
 		$expected_indexes = CompanionSchema::INDEXES;
@@ -197,6 +226,14 @@ final class Provisioner {
 		$this->step( 'before_version' );
 		update_option( self::VERSION_OPTION, CompanionSchema::VERSION, false );
 		$this->forget();
+
+		// Confirm the stored value through the same Options API (and connection) that
+		// wrote it, bypassing the object cache so a refused or failed write is seen.
+		wp_cache_delete( self::VERSION_OPTION, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+		if ( CompanionSchema::VERSION !== get_option( self::VERSION_OPTION ) ) {
+			return new ProvisionResult( ProvisionResult::FAILED, 'version_not_recorded' );
+		}
 
 		return new ProvisionResult( ProvisionResult::READY );
 	}

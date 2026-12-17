@@ -49,7 +49,7 @@ final class MeasurementTest extends ProofTestCase {
 		$start = hrtime( true );
 		$wpdb->query(
 			$wpdb->prepare(
-				'INSERT INTO %i (entry_id, entry_key, content_hash, attempt_uuid, status, captured_gmt) SELECT e.id, ' . EntryIdentity::SQL_EXPRESSION . ", SHA2(CONCAT(e.message, CHAR(31), e.headers), 256), UUID(), ELT(1 + MOD(e.id, 3), 'sent', 'failed', 'unknown'), e.captured_gmt FROM %i e WHERE MOD(e.id, 2) = 0",
+				'INSERT INTO %i (entry_id, entry_key, attempt_uuid, status, captured_gmt) SELECT e.id, ' . EntryIdentity::SQL_EXPRESSION . ", UUID(), ELT(1 + MOD(e.id, 3), 'sent', 'failed', 'unknown'), e.captured_gmt FROM %i e WHERE MOD(e.id, 2) = 0",
 				self::details_table(),
 				self::legacy_table()
 			)
@@ -68,26 +68,28 @@ final class MeasurementTest extends ProofTestCase {
 		$this->assertSame( self::ROWS, $page[0]['id'] );
 		$this->assertNotSame( 'not_tracked', $page[0]['status'] );
 		$this->assertSame( 'not_tracked', $page[1]['status'] );
-		$this->assertSame( 0, $sweeper->sweep( 1000 ) );
+		$first = $sweeper->sweep( 1000 );
+		$this->assertSame( 1000, $first['examined'] );
+		$this->assertSame( 0, $first['deleted'] );
 
 		Evidence::record(
 			'measurements.queries_100k',
 			array(
-				'rows'                             => self::ROWS,
-				'details_rows'                     => self::ROWS / 2,
-				'provision_ms'                     => round( $provision_ms, 1 ),
-				'details_bulk_fill_ms'             => round( $details_fill_ms, 1 ),
-				'legacy_v116_list_page1_ms'        => $this->median_ms( static fn () => $wpdb->get_results( $legacy ) ),
-				'legacy_v116_count_ms'             => $this->median_ms( static fn () => $wpdb->get_var( $count ) ),
-				'reader_page1_with_details_ms'     => $this->median_ms( static fn () => $reader->page( 20, 0 ) ),
-				'reader_page_offset_50000_ms'      => $this->median_ms( static fn () => $reader->page( 20, 50000 ) ),
-				'naive_join_offset_50000_ms'       => $this->median_ms( fn () => $wpdb->get_results( $this->naive_join_sql( 50000 ) ) ),
-				'legacy_v116_list_offset_50000_ms' => $this->median_ms( fn () => $wpdb->get_results( $this->legacy_list_sql( 50000 ) ) ),
-				'reader_entry_detail_ms'           => $this->median_ms( static fn () => $reader->entry( 50000 ) ),
-				'orphan_sweep_scan_no_orphans_ms'  => $this->median_ms( static fn () => $sweeper->sweep( 1000 ) ),
-				'readiness_check_uncached_ms'      => $this->median_ms( static fn () => ( new Provisioner( $wpdb ) )->is_ready() ),
-				'explain_legacy_list'              => $this->explain( $legacy ),
-				'explain_naive_join_page1'         => $this->explain( $this->naive_join_sql( 0 ) ),
+				'rows'                                  => self::ROWS,
+				'details_rows'                          => self::ROWS / 2,
+				'provision_ms'                          => round( $provision_ms, 1 ),
+				'details_bulk_fill_ms'                  => round( $details_fill_ms, 1 ),
+				'legacy_v116_list_page1_ms'             => $this->median_ms( static fn () => $wpdb->get_results( $legacy ) ),
+				'legacy_v116_count_ms'                  => $this->median_ms( static fn () => $wpdb->get_var( $count ) ),
+				'reader_page1_with_details_ms'          => $this->median_ms( static fn () => $reader->page( 20, 0 ) ),
+				'reader_page_offset_50000_ms'           => $this->median_ms( static fn () => $reader->page( 20, 50000 ) ),
+				'naive_join_offset_50000_ms'            => $this->median_ms( fn () => $wpdb->get_results( $this->naive_join_sql( 50000 ) ) ),
+				'legacy_v116_list_offset_50000_ms'      => $this->median_ms( fn () => $wpdb->get_results( $this->legacy_list_sql( 50000 ) ) ),
+				'reader_entry_detail_ms'                => $this->median_ms( static fn () => $reader->entry( 50000 ) ),
+				'orphan_sweep_batch_1000_no_orphans_ms' => $this->median_ms( static fn () => $sweeper->sweep( 1000, 25000 ) ),
+				'readiness_check_uncached_ms'           => $this->median_ms( static fn () => ( new Provisioner( $wpdb ) )->is_ready() ),
+				'explain_legacy_list'                   => $this->explain( $legacy ),
+				'explain_naive_join_page1'              => $this->explain( $this->naive_join_sql( 0 ) ),
 			)
 		);
 	}

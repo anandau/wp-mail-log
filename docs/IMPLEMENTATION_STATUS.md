@@ -12,11 +12,10 @@ Updated 2026-12-17. Phase 0A baseline and Phase 0B-1 scaffold complete; not a ne
   - Decisions resolved: D16 B (0B-1 scaffold, toolchain and CI only), D17 A (legacy tooling in `legacy/`), D18 A (ADR-0004 pins: PHPUnit 9.6, `wp-6.9` @wordpress set). ADR-0004 accepted.
   - Delivered: legacy build tooling in `legacy/` (bundle reproduced byte-for-byte); inactive PSR-4 PHP (`Bootstrap\Requirements`, `Admin\AssetManifest`) and React/TypeScript admin entry; pinned toolchain with committed `composer.lock`/`package-lock.json`; guarded WordPress integration suite.
   - Not included: wiring into `wp-mail-log.php`, DI composition, and any capture, storage or REST code.
-- [ ] Phase 0B-2 storage and correlation proofs (D19), branch `feature/phase-0b2-proofs`, awaiting independent review. Test-only prototypes in `tests/Proofs/`; proofs in `tests/Integration/Proofs/` against disposable MySQL with real DDL, the unmodified v1.1.6 classes and a fake mailer. Results and measurements: [Phase 0B-2 report](proofs/PHASE_0B2_REPORT.md).
-  - Storage: provisioning (fresh, idempotent, CREATE denied, interrupted, concurrent, dead lock holder, mismatch, backoff, multisite, empty prefix); identity against reused and restored IDs; stale insert ID; downgrade/re-upgrade round trip; v1.1.6 row-format parity.
-  - Correlation: 21 scenarios with zero wrong correlations and no change to mail inputs or outputs; mutation-checked.
-  - Source attribution unit tests; 100k-row measurements.
-  - Decisions requested: D15, D20 (ADR-0002), D21 (ADR-0003), D22. The production runtime is unchanged; there is no production schema or migration.
+- [ ] Phase 0B-2 storage and correlation proofs (D19), [PR #11](https://github.com/anandau/wp-mail-log/pull/11). Review round 1 (Codex round 0 at `9d0e0db`: F1–F9 fixed; D15 B, D20 B, D21 C, D22 C, D23 A decided). Awaiting re-review.
+  - Test-only prototypes in `tests/Proofs/`; proofs in `tests/Integration/Proofs/` against disposable MySQL with real DDL, the unmodified v1.1.6 classes and a fake mailer.
+  - 82 integration proofs (single-site and multisite), including 24 correlation scenarios with exact hook-order and filter-value comparison, plus mutation checks.
+  - Results: [Phase 0B-2 report](proofs/PHASE_0B2_REPORT.md). The runtime is unchanged; no production schema or migration.
 - [ ] Approved private dependency (review-reminder) packaging.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
 - [ ] Phases 1–4: not begun ([#5](https://github.com/anandau/wp-mail-log/issues/5), [#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).

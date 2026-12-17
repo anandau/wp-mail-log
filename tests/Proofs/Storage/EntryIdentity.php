@@ -1,6 +1,6 @@
 <?php
 /**
- * Identity keys for legacy entries (Phase 0B-2 proof only).
+ * Identity key for legacy entries (Phase 0B-2 proof only).
  *
  * @package WPVibes\WPMailLog
  */
@@ -10,55 +10,42 @@ declare(strict_types=1);
 namespace WPVibes\WPMailLog\Tests\Proofs\Storage;
 
 /**
- * Derives identity keys from the bytes actually stored in a legacy row.
+ * Derives one identity key from every stored column of a legacy row.
  *
- * Legacy rows are never updated after insert, so a key over immutable stored
- * fields detects a reused or restored ID: the new row has different values and
- * therefore a different key. Two tiers:
- * - entry_key: id, to_email, subject, sent_date, captured_gmt. Cheap enough to
- *   compare inside the list JOIN (SQL_EXPRESSION computes the same value).
- * - content_hash: message and headers, checked before showing detail or
- *   linking a retry, where the full row is read anyway.
+ * Legacy rows are never updated after insert, so any difference in any stored
+ * byte means a different email (for example an ID reused after deletion or a
+ * restore). Each column is length-framed ("N" for NULL, otherwise
+ * "S<bytes>:<value>"), so moving bytes between adjacent columns changes the
+ * key. SQL_EXPRESSION computes the same value in MySQL for alias `e`, so the
+ * list JOIN verifies full identity for every page row (D15 B).
+ *
+ * A byte-identical row (for example a restore of the same backup) has the same
+ * key by design: it is the same record.
  */
 final class EntryIdentity {
 
 	/**
-	 * Field separator: ASCII unit separator, never present in legacy values.
+	 * Legacy columns covered by the key, in order.
 	 */
-	private const SEPARATOR = "\x1f";
+	public const COLUMNS = array( 'id', 'to_email', 'subject', 'message', 'headers', 'attachments', 'sent_date', 'captured_gmt', 'attachments_file' );
 
 	/**
-	 * SQL expression equal to entry_key() for alias `e`.
+	 * SQL expression equal to key() for alias `e`.
 	 */
-	public const SQL_EXPRESSION = 'SHA2(CONCAT_WS(CHAR(31), e.id, e.to_email, e.subject, e.sent_date, e.captured_gmt), 256)';
+	public const SQL_EXPRESSION = "SHA2(CONCAT(IF(e.id IS NULL, 'N', CONCAT('S', LENGTH(e.id), ':', e.id)), IF(e.to_email IS NULL, 'N', CONCAT('S', LENGTH(e.to_email), ':', e.to_email)), IF(e.subject IS NULL, 'N', CONCAT('S', LENGTH(e.subject), ':', e.subject)), IF(e.message IS NULL, 'N', CONCAT('S', LENGTH(e.message), ':', e.message)), IF(e.headers IS NULL, 'N', CONCAT('S', LENGTH(e.headers), ':', e.headers)), IF(e.attachments IS NULL, 'N', CONCAT('S', LENGTH(e.attachments), ':', e.attachments)), IF(e.sent_date IS NULL, 'N', CONCAT('S', LENGTH(e.sent_date), ':', e.sent_date)), IF(e.captured_gmt IS NULL, 'N', CONCAT('S', LENGTH(e.captured_gmt), ':', e.captured_gmt)), IF(e.attachments_file IS NULL, 'N', CONCAT('S', LENGTH(e.attachments_file), ':', e.attachments_file))), 256)";
 
 	/**
-	 * Identity key over the immutable list fields of a stored legacy row.
+	 * Identity key over all stored columns of a legacy row.
 	 *
 	 * @param array<mixed> $row Legacy row as stored (wpdb ARRAY_A row).
 	 */
-	public static function entry_key( array $row ): string {
-		return hash(
-			'sha256',
-			implode(
-				self::SEPARATOR,
-				array(
-					Row::str( $row, 'id' ),
-					Row::str( $row, 'to_email' ),
-					Row::str( $row, 'subject' ),
-					Row::str( $row, 'sent_date' ),
-					Row::str( $row, 'captured_gmt' ),
-				)
-			)
-		);
-	}
+	public static function key( array $row ): string {
+		$framed = '';
+		foreach ( self::COLUMNS as $column ) {
+			$value   = Row::nullable_str( $row, $column );
+			$framed .= null === $value ? 'N' : 'S' . strlen( $value ) . ':' . $value;
+		}
 
-	/**
-	 * Hash of the stored message body and headers.
-	 *
-	 * @param array<mixed> $row Legacy row as stored (wpdb ARRAY_A row).
-	 */
-	public static function content_hash( array $row ): string {
-		return hash( 'sha256', Row::str( $row, 'message' ) . self::SEPARATOR . Row::str( $row, 'headers' ) );
+		return hash( 'sha256', $framed );
 	}
 }

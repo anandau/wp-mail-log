@@ -70,7 +70,7 @@ final class CorrelationScenarioTest extends ProofTestCase {
 
 		// Reference run without the observer.
 		$cleanup = null === $setup ? null : $setup();
-		$without = $this->run_scenario( $scenario );
+		$without = $this->run_scenario( $scenario, null );
 		if ( is_callable( $cleanup ) ) {
 			$cleanup();
 		}
@@ -89,14 +89,14 @@ final class CorrelationScenarioTest extends ProofTestCase {
 		// Hooks from $setup are registered first, so at equal priority they run before the observer's.
 		$cleanup = null === $setup ? null : $setup();
 		$observer->register();
-		$with = $this->run_scenario( $scenario );
+		$with = $this->run_scenario( $scenario, $observer );
 		$observer->finish();
 		$observer->unregister();
 		if ( is_callable( $cleanup ) ) {
 			$cleanup();
 		}
 
-		$this->assertSame( $without, $with, 'Observer changed arguments, results or sent messages.' );
+		$this->assertSame( $without, $with, 'Observer changed hook order, filter values, results or sent messages.' );
 		$this->assertSame( 0, $observer->pending() );
 
 		// Order outcomes by the order their calls started, then compare.
@@ -119,8 +119,7 @@ final class CorrelationScenarioTest extends ProofTestCase {
 
 		foreach ( $this->outcomes as $outcome ) {
 			if ( null !== $outcome->error_message ) {
-				$this->assertStringNotContainsString( '@', $outcome->error_message, 'Email address leaked into the error.' );
-				$this->assertStringNotContainsString( '/var/secret', $outcome->error_message, 'Path leaked into the error.' );
+				$this->assertSame( AttemptObserver::summary( (string) $outcome->error_code ), $outcome->error_message, 'Only fixed summaries may be stored.' );
 			}
 		}
 	}
@@ -227,9 +226,15 @@ final class CorrelationScenarioTest extends ProofTestCase {
 			),
 			'nested mail from success handler'        => array(
 				static function (): array {
+					// A recursion guard, not remove_all_actions() on its own priority: removing the
+					// running priority triggers a core WP_Hook quirk pinned in WpHookQuirkTest.
 					$copy = static function (): void {
-						remove_all_actions( 'wp_mail_succeeded', 10 );
-						wp_mail( 'copy@example.test', 'Copy', 'Body' );
+						static $sending = false;
+						if ( ! $sending ) {
+							$sending = true;
+							wp_mail( 'copy@example.test', 'Copy', 'Body' );
+							$sending = false;
+						}
 					};
 					add_action( 'wp_mail_succeeded', $copy );
 					$result = wp_mail( 'a@example.test', 'S', 'Body' );
@@ -311,21 +316,31 @@ final class CorrelationScenarioTest extends ProofTestCase {
 						)
 					),
 				),
-				array( array( 'unknown', 'no_terminal_event', 0 ) ),
+				array( array( 'unknown', 'outside_wp_mail', 0 ) ),
 			),
 			'display names, spacing and case'         => array(
 				static fn (): array => array( wp_mail( 'Alice <Alice@Example.test>,  bob@example.test ', 'S', 'Body' ) ),
 				array( $sent ),
 			),
 			'array recipients and string attachments' => array(
-				static function (): array {
-					$file = sys_get_temp_dir() . '/wml-proof-attachment.txt';
-					file_put_contents( $file, 'Synthetic attachment' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Synthetic attachment.
-					$result = wp_mail( array( 'a@example.test', 'b@example.test' ), 'S', 'Body', '', $file . "\n" );
-					unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Synthetic attachment.
-					return array( $result );
-				},
+				static fn (): array => self::with_fixture(
+					static fn ( string $file ): array => array( wp_mail( array( 'a@example.test', 'b@example.test' ), 'S', 'Body', '', $file . "\n" ) )
+				),
 				array( $sent ),
+			),
+			'bcc, cc and attachment'                  => array(
+				static fn (): array => self::with_fixture(
+					static fn ( string $file ): array => array( wp_mail( 'a@example.test', 'S', 'Body', array( 'Cc: c@example.test', 'Bcc: hidden@example.test' ), array( $file ) ) )
+				),
+				array( $sent ),
+			),
+			'aborted call, then identical call the observer misses' => array(
+				static fn ( ?AttemptObserver $observer ): array => self::abort_then_unobserved( $observer, 'a@example.test', 'S' ),
+				array( array( 'unknown', 'no_terminal_event', 1 ) ),
+			),
+			'aborted call, then different call the observer misses' => array(
+				static fn ( ?AttemptObserver $observer ): array => self::abort_then_unobserved( $observer, 'b@example.test', 'Other' ),
+				array( array( 'unknown', 'no_terminal_event', 1 ) ),
 			),
 			'array headers'                           => array(
 				static fn (): array => array( wp_mail( 'a@example.test', 'S', 'Body', array( 'Cc: c@example.test', 'Content-Type: text/html' ) ) ),
@@ -345,24 +360,64 @@ final class CorrelationScenarioTest extends ProofTestCase {
 	}
 
 	/**
-	 * Runs a scenario on a fresh mailer and returns everything observable.
+	 * Runs a scenario on a fresh mailer and returns everything observable:
+	 * scenario results; hook order with the exact value every filter and action
+	 * received after the observer ran; and each message handed to the transport
+	 * (To, Cc, Bcc, subject, body, headers).
 	 *
-	 * @param callable $scenario Scenario.
-	 * @return array{results: mixed, sent: mixed}
+	 * @param callable             $scenario Scenario; receives the observer (null in the reference run).
+	 * @param AttemptObserver|null $observer Registered observer, if any.
+	 * @return array<string, mixed>
 	 */
-	private function run_scenario( callable $scenario ): array {
+	private function run_scenario( callable $scenario, ?AttemptObserver $observer ): array {
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::legacy_table() ) );
 		$GLOBALS['phpmailer'] = new ScriptedMailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Swaps the test suite's mock mailer, as reset_phpmailer_instance() does.
-		$results              = $scenario();
+		self::$fixtures       = array();
 
-		return array(
+		// Probes are added after the observer at the same priority, so they see its output.
+		$hooks  = array();
+		$probes = array(
+			'wp_mail'           => static function ( mixed $atts ) use ( &$hooks ): mixed {
+				$hooks[] = array( 'wp_mail', $atts );
+				return $atts;
+			},
+			'pre_wp_mail'       => static function ( mixed $pre, mixed $atts = null ) use ( &$hooks ): mixed {
+				$hooks[] = array( 'pre_wp_mail', $pre, $atts );
+				return $pre;
+			},
+			'phpmailer_init'    => static function ( mixed $mailer ) use ( &$hooks ): void {
+				$hooks[] = $mailer instanceof \PHPMailer\PHPMailer\PHPMailer
+					? array( 'phpmailer_init', $mailer->getToAddresses(), $mailer->getCcAddresses(), $mailer->getBccAddresses(), $mailer->getAttachments(), $mailer->Subject ) // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property.
+					: array( 'phpmailer_init', null );
+			},
+			'wp_mail_succeeded' => static function ( mixed $data ) use ( &$hooks ): void {
+				$hooks[] = array( 'wp_mail_succeeded', $data );
+			},
+			'wp_mail_failed'    => static function ( mixed $error ) use ( &$hooks ): void {
+				$hooks[] = array( 'wp_mail_failed', $error instanceof \WP_Error ? array( $error->get_error_message(), $error->get_error_data() ) : null );
+			},
+		);
+		foreach ( $probes as $hook => $probe ) {
+			add_filter( $hook, $probe, PHP_INT_MAX, 2 );
+		}
+		try {
+			$results = $scenario( $observer );
+		} finally {
+			foreach ( $probes as $hook => $probe ) {
+				remove_filter( $hook, $probe, PHP_INT_MAX );
+			}
+		}
+
+		$observed = array(
 			'results' => $results,
+			'hooks'   => $hooks,
 			'sent'    => array_map(
 				// Message-ID, Date and MIME boundaries are random per send; compare everything else.
 				static fn ( array $sent ): array => array(
 					'to'      => $sent['to'],
 					'cc'      => $sent['cc'],
+					'bcc'     => $sent['bcc'],
 					'subject' => $sent['subject'],
 					'body'    => preg_replace( '/b[12]=_[A-Za-z0-9]+/', 'BOUNDARY', (string) $sent['body'] ),
 					'header'  => preg_replace( array( '/^(Date|Message-ID):.*$/mi', '/b[12]=_[A-Za-z0-9]+/' ), array( '', 'BOUNDARY' ), (string) $sent['header'] ),
@@ -370,6 +425,75 @@ final class CorrelationScenarioTest extends ProofTestCase {
 				self::mailer()->mock_sent
 			),
 		);
+
+		// Fixture files are unique per run: normalise only their generated path and name.
+		$json = (string) wp_json_encode( $observed, JSON_UNESCAPED_SLASHES );
+		foreach ( self::$fixtures as $file ) {
+			$json = str_replace( array( $file, basename( $file ) ), array( 'FIXTURE_PATH', 'FIXTURE_NAME' ), $json );
+		}
+		$decoded = json_decode( $json, true );
+		$this->assertIsArray( $decoded );
+
+		return $decoded;
+	}
+
+	/**
+	 * Synthetic attachment fixtures created during the current run.
+	 *
+	 * @var list<string>
+	 */
+	private static array $fixtures = array();
+
+	/**
+	 * Runs $callback with a unique, atomically created attachment file that is always removed.
+	 *
+	 * @param callable $callback Receives the fixture path.
+	 * @return array<mixed>
+	 */
+	private static function with_fixture( callable $callback ): array {
+		$file = tempnam( sys_get_temp_dir(), 'wml-proof-' );
+		self::assertIsString( $file );
+		self::$fixtures[] = $file;
+		try {
+			file_put_contents( $file, 'Synthetic attachment' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Synthetic fixture.
+			return (array) $callback( $file );
+		} finally {
+			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Synthetic fixture.
+		}
+	}
+
+	/**
+	 * An observed call aborts (exception escapes wp_mail) and the next call,
+	 * with the given recipient and subject, is not observed at start.
+	 *
+	 * @param AttemptObserver|null $observer Observer (null in the reference run).
+	 * @param string               $to       Recipient of the second call.
+	 * @param string               $subject  Subject of the second call.
+	 * @return array<mixed>
+	 */
+	private static function abort_then_unobserved( ?AttemptObserver $observer, string $to, string $subject ): array {
+		$boom = static function (): void {
+			throw new RuntimeException( 'Third-party hook failure' );
+		};
+		add_action( 'phpmailer_init', $boom );
+		$caught = false;
+		try {
+			wp_mail( 'a@example.test', 'S', 'Body' );
+		} catch ( RuntimeException $e ) {
+			$caught = true;
+		}
+		remove_action( 'phpmailer_init', $boom );
+
+		// Something removes the observer's start hook for the next call only.
+		if ( null !== $observer ) {
+			remove_filter( 'wp_mail', array( $observer, 'on_wp_mail' ), PHP_INT_MAX );
+		}
+		$result = wp_mail( $to, $subject, 'Body' );
+		if ( null !== $observer ) {
+			add_filter( 'wp_mail', array( $observer, 'on_wp_mail' ), PHP_INT_MAX );
+		}
+
+		return array( $caught, $result );
 	}
 
 	/**
