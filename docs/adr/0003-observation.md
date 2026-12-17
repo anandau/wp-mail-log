@@ -28,3 +28,12 @@ Review round 0 showed that equal call depth does not prove the same invocation. 
 Pinned limitation: a core `WP_Hook` quirk means any callback on `wp_mail_succeeded` (the observer included, like a no-op) changes which later callbacks run when a callback removes its own running priority.
 
 Evidence: report §3.
+
+### Round-2 revision (2026-12-17): guarantee withdrawn, blocked for production (D21 C)
+Review round 1 found two sequences in which an aborted attempt inherits a later invocation's success. The prototype now requires stage continuity across five checkpoints: `wp_mail`, `pre_wp_mail` entry and exit, `phpmailer_init`, and the terminal action. This catches every sequence in which the later call leaves at least one checkpoint observable.
+
+Two sequences remain indistinguishable with hook-only observation and are pinned as failed proofs in `CorrelationLimitsTest`:
+- an exception from a callback ordered before the observer's earliest checkpoint;
+- a later call that bypasses all checkpoints.
+
+**This ADR therefore makes no correctness guarantee for positive statuses.** The mechanism must not be used in production until the owner decides D21 (options in report §7).

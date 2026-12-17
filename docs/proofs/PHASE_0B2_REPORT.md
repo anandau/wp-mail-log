@@ -92,21 +92,39 @@ Owner decisions applied in round 1 (PR #11):
 4. **Attachment paths.** v1.1.6 mangles attachment paths outside `/uploads/` (`/tmp/generated/invoice.pdf` → `erated/invoice.pdf`).
 5. **Mixed connections.** Options are read and written through the Options API on WordPress's main connection, while DDL and verification use the injected connection. Phase 1 should keep that split explicit or use one connection.
 
-## 3. Outcome correlation (ADR-0003, acceptance deferred: D21 C)
+## 3. Outcome correlation (ADR-0003: guarantee withdrawn, blocked for production under D21)
 
-### Mechanism (revised in round 1, review F1/F5/F7)
-- **Start.** The `wp_mail` filter at `PHP_INT_MAX` sees the final arguments and pushes a pending attempt: UUID, call depth (number of `wp_mail` frames, from an argument-free `debug_backtrace`) and fingerprint. A filter run **outside any `wp_mail()` call (depth 0) is never attributed**: it becomes `unknown/outside_wp_mail` immediately.
-- **Arming.** `pre_wp_mail` (`PHP_INT_MAX`) runs once per invocation.
-  - It arms the attempt at the same depth if the fingerprint matches, or records a short-circuit (`externally_handled`).
-  - If that attempt is **already armed**, a new invocation started without being observed, so the old attempt becomes `unknown/no_terminal_event` and the new invocation is attributed to nothing.
-  - A fingerprint mismatch at arming gives `unknown/fingerprint_mismatch`.
-- **Resolution.** `wp_mail_succeeded`/`wp_mail_failed` (`PHP_INT_MIN`) resolve **only an armed attempt at the same depth with the same fingerprint**. Equal depth alone is never treated as proof.
-- **Abandonment.** Pending attempts deeper than the current call, or unresolved at the next call at their depth, or at `finish()`, become `unknown/no_terminal_event`.
-- **Isolation.** Start and outcome callbacks are each wrapped, so a throwing writer or sink never escapes, never stops finalization, and never stops later observation.
-- **Diagnostics.** The store keeps only an allowlisted code (`phpmailer_<n>` or `wp_mail_failed`) and a fixed summary. Provider text is never stored.
+### Mechanism (revised in review rounds 1 and 2)
+Every pending attempt must pass the checkpoints of one `wp_mail()` invocation **in order**, at the same call depth (number of `wp_mail` frames, from an argument-free `debug_backtrace`):
 
-### Scenario matrix: 24 scenarios, zero wrong correlations
-Each scenario runs without and with the observer. Probes registered after the observer record **hook order and the exact value every filter and action receives**: `wp_mail`, `pre_wp_mail`, `phpmailer_init` (To/Cc/**Bcc**/attachments/subject), `wp_mail_succeeded` and `wp_mail_failed`. They also record results and the transport's messages (To, Cc, **Bcc**, subject, body, headers; ignoring Date, Message-ID, MIME boundaries and the unique fixture name). Every scenario is identical both ways.
+| Stage | Hook | Priority |
+|---|---|---|
+| observed | `wp_mail` (final arguments, fingerprint) | `PHP_INT_MAX` |
+| entered | `pre_wp_mail` entry checkpoint | `PHP_INT_MIN` |
+| armed | `pre_wp_mail` exit (fingerprint re-checked; a short-circuit resolves `externally_handled`) | `PHP_INT_MAX` |
+| initiated | `phpmailer_init` | `PHP_INT_MIN` |
+| resolved | `wp_mail_succeeded` (from initiated) or `wp_mail_failed` (from armed or initiated), fingerprint re-checked | `PHP_INT_MIN` |
+
+- **Continuity.** A checkpoint that finds the attempt at its depth in any other stage proves that a different invocation is running. The attempt becomes `unknown/no_terminal_event`, and the current invocation is attributed to nothing.
+- **Outside `wp_mail()`.** Calls outside `wp_mail()` (depth 0) are never attributed.
+- **Abandonment.** Deeper pending attempts are abandoned at every checkpoint; anything pending at `finish()` becomes `unknown`.
+- **Isolation.** Start and outcome callbacks are isolated.
+- **Diagnostics.** Only an allowlisted code and a fixed summary are stored.
+
+### Guarantee withdrawn: failed proofs
+Hook-only observation **cannot** distinguish two `wp_mail()` invocations in two cases (`CorrelationLimitsTest`, pinned as known misattributions):
+1. A `pre_wp_mail` callback ordered before the observer's earliest checkpoint throws out of an observed call, and the next call bypasses the observer's start hook.
+2. An observed call aborts after `phpmailer_init`, and the next call bypasses **every** observer checkpoint; only its terminal action fires.
+
+In both, the aborted attempt is reported `sent` with the later call's outcome. Each needs an exception escaping `wp_mail()` **and** another plugin removing or outrunning the observer's hooks, but it cannot be excluded. Positive statuses from this mechanism are therefore **not guaranteed correct**, and the mechanism stays blocked for production use under D21 until the owner decides how Phase 1 handles it (section 7).
+
+### Scenario matrix: 26 scenarios, zero wrong correlations
+Each scenario runs without and with the observer. Probes registered after the observer record **hook order and the exact value every filter and action receives**:
+- `wp_mail` and `pre_wp_mail`;
+- `phpmailer_init`: To, Cc, Bcc, attachments and subject;
+- `wp_mail_succeeded` and `wp_mail_failed`.
+
+They also record results and the transport's messages (To, Cc, Bcc, subject, body, headers). Every scenario is identical both ways.
 
 | Scenario | Outcome(s) |
 |---|---|
@@ -117,33 +135,35 @@ Each scenario runs without and with the observer. Probes registered after the ob
 | Identical mails back to back; failure between identical successes | sent ×3; sent, failed, sent |
 | Arguments changed after observation | unknown (`fingerprint_mismatch`) |
 | Arguments changed before observation | sent |
-| Exception from `phpmailer_init`, then another mail | unknown (`no_terminal_event`), sent |
-| **Aborted call, then an identical call the observer misses** | unknown (`no_terminal_event`); the second call is not attributed (new, F1; it reported `sent` before the fix) |
-| **Aborted call, then a different call the observer misses** | unknown (`no_terminal_event`) (new, F1) |
+| Exception from `phpmailer_init`, then another mail | unknown, sent |
+| Aborted call, then identical or different call that bypasses the start hook | unknown; second call not attributed |
+| **Early `pre_wp_mail` filter (priority 5) throws, then an identical call bypasses the start hook** | unknown (round 2) |
+| **Aborted after arming, then an identical call bypasses start and both `pre_wp_mail` checkpoints** | unknown (round 2) |
 | `wp_mail` filter applied outside `wp_mail()` | unknown (`outside_wp_mail`) |
-| Display names and spacing; array recipients and string attachments; array headers; **Cc, Bcc and attachment** | sent |
+| Display names and spacing; array recipients and string attachments; array headers; Cc, Bcc and attachment | sent |
 | v1.1.6 capture alongside | sent; legacy writes one row |
 
 **Robustness tests** (`ObserverRobustnessTest`):
-- terminal hooks called directly at depth 0 → `unknown` only, never `sent`;
-- a throwing outcome sink, a sink that always throws (finalization still completes) and a throwing start callback → isolated;
-- provider error with synthetic credential, body-fragment and space-containing path markers → none stored, only the fixed summary.
+- terminal hooks called directly at depth 0 → `unknown` only;
+- throwing outcome sink and throwing start callback → isolated;
+- **finalization with a genuinely pending attempt** (a real `wp_mail()` aborted from `phpmailer_init`; `pending()` is 1 and the sink has not run before `finish()`, then it runs once and `pending()` is 0);
+- provider diagnostics markers → never stored.
 
-**Mutation checks** (round 1):
+**Mutation checks** (round 2; each run alone, then reverted):
 | Mutation | Caught by |
 |---|---|
-| Resolve the oldest pending attempt (FIFO) | nested identical retry or copy before observer |
-| No arming requirement | both "aborted call, then … the observer misses" scenarios |
-| Attribute at depth 0 | "filter applied outside wp_mail()" and the depth-0 robustness test |
-| Ignore the fingerprint at arming **and** resolution | "arguments changed after observation" |
-| Ignore only one of the two fingerprint checks | not caught. The checks are redundant layers: core builds the terminal-hook data from locals no hook can change after `pre_wp_mail`. |
+| `finish()` discards pending attempts without reporting | finalization robustness test |
+| No stage-continuity check | all four aborted-then-bypassed scenarios |
+| No `pre_wp_mail` entry checkpoint | early `pre` filter throws scenario |
+| No `phpmailer_init` checkpoint | aborted after arming, start and `pre` bypassed |
+| Resolve the oldest pending attempt (FIFO); attribute at depth 0; ignore both fingerprint checks | caught (round 1) |
 
 ### Non-interference finding: core `WP_Hook` quirk
-`WpHookQuirkTest` pins a WordPress 6.9 behaviour. When a callback removes its own running priority during an action (`remove_all_actions( 'wp_mail_succeeded', 10 )`), a later priority is **skipped** if any callback is registered at a lower priority, even an inert no-op. The observer behaves exactly like a no-op here and adds nothing beyond it, but no plugin that hooks `wp_mail_succeeded` can be fully invisible in this edge case. The round-0 matrix hid this because it compared only results and messages; one scenario now uses a recursion guard instead, and the quirk is pinned separately.
+`WpHookQuirkTest` pins a WordPress behaviour, reproduced on 6.9 and 7.2. When a callback removes its own running priority during an action, a later priority is skipped if any callback is registered at a lower priority, even an inert no-op. The observer behaves exactly like a no-op. Because it now also uses `PHP_INT_MIN` on `pre_wp_mail` and `phpmailer_init`, the same caveat applies to those hooks.
 
 ### Limits
 - `sent` is the transport's report, not delivery.
-- **Residual blind spot:** if both the `wp_mail` and `pre_wp_mail` hooks are bypassed for one invocation, its terminal event is ignored. It is never attributed.
+- The failed proofs above.
 - Real SMTP/API plugins were simulated, not installed.
 - Requests that die leave `pending` details, so Phase 1 needs reconciliation to `unknown`.
 
@@ -165,6 +185,8 @@ Each scenario runs without and with the observer. Probes registered after the ob
 | Uncached readiness check | 0.81 ms | 1.02 ms (adds engine and index-uniqueness checks) |
 | Per mail (median/p95): no logging / v1.1.6 / observer / observer + writer | 13.9/15.1, 106.5/143, 22.3/23.9, 271.7/352.4 µs | 14.4/15.0, 107.9/132.8, 24.0/26.6, 274.5/358.1 µs |
 
+After round 2 the observer has two more checkpoints: observer-only cost is 29.7/32.7 µs (median/p95, local) and observer + writer 281.2/323.4 µs; v1.1.6 is 104/129 µs.
+
 The CI run of round 0 showed the same shape on slower infrastructure: observer + writer about 1.6 ms against 0.52 ms for v1.1.6, because it makes 4 round trips instead of 1. Phase 1 needs a per-mail budget and fewer round trips. The full-identity list check costs about 0.3 ms per page, and the deferred join is mandatory.
 
 ## 6. Existing attachment and preview handling (code reading, v1.1.6, not exercised)
@@ -174,6 +196,8 @@ The CI run of round 0 showed the same shape on slower infrastructure: observer +
 
 ## 7. Decisions
 - **Resolved in round 1:** D15 B, D22 C and D23 A.
-- **Still to decide:**
-  - D20 (accept ADR-0002 after these revised proofs);
-  - D21 (deferred: reconsider after this round's corrected correlation proofs; adapter tests remain an option).
+- **D20 (accept ADR-0002).** Pending; the revised storage proofs passed review round 1.
+- **D21 (ADR-0003).** Deferred; the guarantee is withdrawn after round 2. The owner chooses how Phase 1 may use outcome correlation. Options identified, none implemented:
+  - (a) show transport outcomes only as best-effort with an explicit confidence label and the documented failure cases;
+  - (b) correlate only through explicit integrations or a transport adapter that owns the send (needs an architecture decision, because it is no longer passive);
+  - (c) do not show per-attempt outcomes in Phase 1.

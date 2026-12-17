@@ -342,6 +342,42 @@ final class CorrelationScenarioTest extends ProofTestCase {
 				static fn ( ?AttemptObserver $observer ): array => self::abort_then_unobserved( $observer, 'b@example.test', 'Other' ),
 				array( array( 'unknown', 'no_terminal_event', 1 ) ),
 			),
+			'early pre filter throws, then identical call misses the start hook' => array(
+				static function ( ?AttemptObserver $observer ): array {
+					$throw = static function (): void {
+						throw new RuntimeException( 'Early pre_wp_mail filter failure' );
+					};
+					add_filter( 'pre_wp_mail', $throw, 5 );
+					$caught = false;
+					try {
+						wp_mail( 'a@example.test', 'S', 'Body' );
+					} catch ( RuntimeException $e ) {
+						$caught = true;
+					}
+					remove_filter( 'pre_wp_mail', $throw, 5 );
+					$result = self::bypassing( $observer, array( 'start' ), static fn (): bool => wp_mail( 'a@example.test', 'S', 'Body' ) );
+					return array( $caught, $result );
+				},
+				array( array( 'unknown', 'no_terminal_event', 1 ) ),
+			),
+			'aborted after arming, then identical call misses start and pre hooks' => array(
+				static function ( ?AttemptObserver $observer ): array {
+					$boom = static function (): void {
+						throw new RuntimeException( 'Third-party hook failure' );
+					};
+					add_action( 'phpmailer_init', $boom );
+					$caught = false;
+					try {
+						wp_mail( 'a@example.test', 'S', 'Body' );
+					} catch ( RuntimeException $e ) {
+						$caught = true;
+					}
+					remove_action( 'phpmailer_init', $boom );
+					$result = self::bypassing( $observer, array( 'start', 'pre_entry', 'pre_exit' ), static fn (): bool => wp_mail( 'a@example.test', 'S', 'Body' ) );
+					return array( $caught, $result );
+				},
+				array( array( 'unknown', 'no_terminal_event', 1 ) ),
+			),
 			'array headers'                           => array(
 				static fn (): array => array( wp_mail( 'a@example.test', 'S', 'Body', array( 'Cc: c@example.test', 'Content-Type: text/html' ) ) ),
 				array( $sent ),
@@ -459,6 +495,33 @@ final class CorrelationScenarioTest extends ProofTestCase {
 			return (array) $callback( $file );
 		} finally {
 			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Synthetic fixture.
+		}
+	}
+
+	/**
+	 * Runs $callback with some of the observer's hooks removed (simulating
+	 * another plugin bypassing them for one call), then restores them.
+	 *
+	 * @param AttemptObserver|null $observer Observer (null in the reference run).
+	 * @param string[]             $names    Keys of AttemptObserver::HOOKS to bypass.
+	 * @param callable             $callback Call to run.
+	 * @return mixed
+	 */
+	private static function bypassing( ?AttemptObserver $observer, array $names, callable $callback ): mixed {
+		if ( null === $observer ) {
+			return $callback();
+		}
+		foreach ( $names as $name ) {
+			[ $hook, $method, $priority ] = AttemptObserver::HOOKS[ $name ];
+			remove_filter( $hook, array( $observer, $method ), $priority );
+		}
+		try {
+			return $callback();
+		} finally {
+			foreach ( $names as $name ) {
+				[ $hook, $method, $priority, $args ] = AttemptObserver::HOOKS[ $name ];
+				add_filter( $hook, array( $observer, $method ), $priority, $args );
+			}
 		}
 	}
 

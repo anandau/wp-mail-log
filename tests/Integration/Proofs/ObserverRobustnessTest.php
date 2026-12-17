@@ -90,18 +90,32 @@ final class ObserverRobustnessTest extends ProofTestCase {
 				throw new RuntimeException( 'Sink failure' );
 			}
 		);
-		$atts     = array(
-			'to'      => 'a@example.test',
-			'subject' => 'Pending',
-			'message' => 'Body',
-		);
-		$observer->on_wp_mail( $atts );
-		$observer->on_wp_mail( $atts + array( 'headers' => '' ) );
+		$boom     = static function (): void {
+			throw new RuntimeException( 'Third-party hook failure' );
+		};
 
-		$observer->finish();
+		$observer->register();
+		add_action( 'phpmailer_init', $boom );
+		try {
+			try {
+				wp_mail( 'a@example.test', 'Aborted', 'Body' );
+				$this->fail( 'The synthetic hook failure should escape wp_mail().' );
+			} catch ( RuntimeException $e ) {
+				$this->assertSame( 'Third-party hook failure', $e->getMessage() );
+			}
 
-		$this->assertSame( 2, $calls );
-		$this->assertSame( 0, $observer->pending() );
+			// The aborted attempt is genuinely pending and nothing was emitted yet.
+			$this->assertSame( 1, $observer->pending() );
+			$this->assertSame( 0, $calls );
+
+			$observer->finish();
+
+			$this->assertSame( 1, $calls, 'The throwing sink ran once, inside finish().' );
+			$this->assertSame( 0, $observer->pending() );
+		} finally {
+			remove_action( 'phpmailer_init', $boom );
+			$observer->unregister();
+		}
 	}
 
 	/**
