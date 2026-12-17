@@ -62,7 +62,7 @@ jobs:
       - run: composer check
 
   php-integration:
-    name: WordPress ${{ matrix.wp }} integration (PHP ${{ matrix.php }})
+    name: WordPress ${{ matrix.wp }} ${{ matrix.multisite == '1' && 'multisite ' || '' }}integration and proofs (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -70,8 +70,16 @@ jobs:
         include:
           - wp: '6.9'
             php: '8.1'
+            multisite: '0'
+            measure: '1'
+          - wp: '6.9'
+            php: '8.1'
+            multisite: '1'
+            measure: '0'
           - wp: latest
             php: '8.4'
+            multisite: '0'
+            measure: '0'
     services:
       mysql:
         image: mysql:8.0
@@ -89,6 +97,12 @@ jobs:
       WP_TESTS_DB_USER: root
       WP_TESTS_DB_PASSWORD: synthetic-root
       WP_TESTS_DB_HOST: 127.0.0.1:3306
+      # Phase 0B-2 proofs: a DML-only user for the CREATE-denied proof (required, never skipped).
+      WP_TESTS_DB_RESTRICTED_USER: wml_restricted
+      WP_TESTS_DB_RESTRICTED_PASSWORD: synthetic-restricted
+      WML_REQUIRE_RESTRICTED_PROOF: '1'
+      WP_MULTISITE: ${{ matrix.multisite }}
+      WML_EXPECT_MULTISITE: ${{ matrix.multisite }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -96,6 +110,9 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: package-lock.json
+      - name: Create restricted database user
+        run: |
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=synthetic-root -e "CREATE USER 'wml_restricted'@'%' IDENTIFIED BY 'synthetic-restricted'; GRANT SELECT, INSERT, UPDATE, DELETE ON wordpress_tests.* TO 'wml_restricted'@'%';"
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -116,7 +133,21 @@ jobs:
           else
             wp core download --path="$RUNNER_TEMP/wordpress-core" --version="${{ matrix.wp }}"
           fi
-      - run: composer test:integration
+      - name: Integration tests and proofs
+        run: |
+          echo "WML_PROOF_EVIDENCE=$RUNNER_TEMP/proof-evidence.json" >> "$GITHUB_ENV"
+          WML_PROOF_EVIDENCE="$RUNNER_TEMP/proof-evidence.json" composer test:integration
+      - name: Measurements (100k synthetic rows)
+        if: matrix.measure == '1'
+        run: composer test:measure
+      - name: Upload proof evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proof-evidence-wp${{ matrix.wp }}-php${{ matrix.php }}-ms${{ matrix.multisite }}
+          path: ${{ runner.temp }}/proof-evidence.json
+          if-no-files-found: error
+          retention-days: 30
 
   php-syntax:
     name: PHP ${{ matrix.php }} syntax
@@ -133,7 +164,7 @@ jobs:
           coverage: none
       - run: |
           php -l wp-mail-log.php
-          find classes includes src tests/compatibility tests/Unit tests/Integration -name '*.php' -print0 | xargs -0 -n 1 php -l
+          find classes includes src tests/compatibility tests/Unit tests/Integration tests/Proofs -name '*.php' -print0 | xargs -0 -n 1 php -l
 
   legacy-upgrade:
     name: Legacy upgrade and rollback (WP ${{ matrix.wp }}, PHP ${{ matrix.php }})
