@@ -30,10 +30,8 @@ Pinned limitation: a core `WP_Hook` quirk means any callback on `wp_mail_succeed
 Evidence: report §3.
 
 ### Round-2 revision (2026-12-17): guarantee withdrawn, blocked for production (D21 C)
-Review round 1 found two sequences in which an aborted attempt inherits a later invocation's success. The prototype now requires stage continuity across five checkpoints: `wp_mail`, `pre_wp_mail` entry and exit, `phpmailer_init`, and the terminal action. This catches every sequence in which the later call leaves at least one checkpoint observable.
+Review round 1 found sequences in which an aborted attempt inherits a later invocation's success. The prototype now requires stage continuity across five checkpoints: `wp_mail`, `pre_wp_mail` entry and exit, `phpmailer_init`, and the terminal action. A later invocation is detected only when it **repeats** a checkpoint the aborted attempt already passed.
 
-Two sequences remain indistinguishable with hook-only observation and are pinned as failed proofs in `CorrelationLimitsTest`:
-- an exception from a callback ordered before the observer's earliest checkpoint;
-- a later call that bypasses all checkpoints.
+**Split-sequence limitation (review round 2).** Suppose an observed invocation A aborts after passing checkpoints 1..k, and a later invocation B with the same fingerprint at the same depth bypasses exactly checkpoints 1..k. B's remaining checkpoints then complete A's sequence, and A receives B's outcome. This holds for every split point k = 1..4. Each case is pinned as a failed proof in `CorrelationLimitsTest`, which also proves that A really aborted and that the outcome is attached to A's UUID. The round-2 claim that any observable checkpoint in the later call catches the switch is withdrawn.
 
 **This ADR therefore makes no correctness guarantee for positive statuses.** The mechanism must not be used in production until the owner decides D21 (options in report §7).

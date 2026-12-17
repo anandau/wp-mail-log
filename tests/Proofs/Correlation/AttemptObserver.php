@@ -34,12 +34,14 @@ use WP_Error;
  * are never attributed. Deeper pending attempts are abandoned at every
  * checkpoint, and everything pending at finish() is `unknown`.
  *
- * Known limitation (pinned as failed proofs in CorrelationLimitsTest): when an
- * observed invocation aborts and a later invocation at the same depth bypasses
- * every remaining checkpoint before its terminal event, hook-only observation
- * cannot tell the two apart and the earlier attempt receives the later
- * outcome. Positive statuses from this mechanism are therefore not guaranteed;
- * see ADR-0003 (blocked for production under D21).
+ * Known limitation, the split sequence (pinned as failed proofs in
+ * CorrelationLimitsTest): continuity detects a later invocation only when it
+ * repeats a checkpoint the aborted attempt already passed. If an observed
+ * invocation aborts after checkpoints 1..k and a later identical invocation at
+ * the same depth bypasses exactly checkpoints 1..k, its remaining checkpoints
+ * complete the aborted attempt, which then receives the later outcome. This
+ * holds for every split point. Positive statuses from this mechanism are
+ * therefore not guaranteed; see ADR-0003 (blocked for production under D21).
  *
  * It never modifies arguments, return values or headers, never sends mail,
  * isolates sink failures per call, and stores only an allowlisted error code

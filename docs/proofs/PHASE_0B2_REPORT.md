@@ -111,12 +111,19 @@ Every pending attempt must pass the checkpoints of one `wp_mail()` invocation **
 - **Isolation.** Start and outcome callbacks are isolated.
 - **Diagnostics.** Only an allowlisted code and a fixed summary are stored.
 
-### Guarantee withdrawn: failed proofs
-Hook-only observation **cannot** distinguish two `wp_mail()` invocations in two cases (`CorrelationLimitsTest`, pinned as known misattributions):
-1. A `pre_wp_mail` callback ordered before the observer's earliest checkpoint throws out of an observed call, and the next call bypasses the observer's start hook.
-2. An observed call aborts after `phpmailer_init`, and the next call bypasses **every** observer checkpoint; only its terminal action fires.
+### Guarantee withdrawn: the split-sequence limitation
+Stage continuity detects a later invocation only when it **repeats** a checkpoint the aborted attempt already passed. Suppose an observed invocation A aborts after passing checkpoints 1..k, and a later invocation B with the same fingerprint at the same depth bypasses exactly checkpoints 1..k. A's prefix and B's suffix then look like one continuous invocation, and **A receives B's outcome**.
 
-In both, the aborted attempt is reported `sent` with the later call's outcome. Each needs an exception escaping `wp_mail()` **and** another plugin removing or outrunning the observer's hooks, but it cannot be excluded. Positive statuses from this mechanism are therefore **not guaranteed correct**, and the mechanism stays blocked for production use under D21 until the owner decides how Phase 1 handles it (section 7).
+`CorrelationLimitsTest` pins one failed proof for every split point (review round 2, F1). Each proves that A really aborted (the synthetic exception occurred, A is pending, nothing has been reported) and that the wrong outcome carries A's own UUID (F10). Disabling the synthetic throw makes all four fail.
+
+| k | A aborted after | A's exception from | B bypasses |
+|---|---|---|---|
+| 1 | start | `pre_wp_mail` callback at `PHP_INT_MIN`, registered before the observer | start |
+| 2 | start, pre entry | `pre_wp_mail` filter at priority 5 | start, pre entry |
+| 3 | start, pre entry, pre exit | `wp_mail_from` filter | start, pre entry, pre exit |
+| 4 | start, pre entry, pre exit, init | `phpmailer_init` action | all four checkpoints |
+
+Every case needs an exception escaping an observed `wp_mail()` **and**, for the next identical call, another plugin removing or outrunning exactly the matching observer hooks. That is rare but cannot be excluded. The round-2 statement that any observable checkpoint in the later call catches the switch was wrong and is withdrawn. Positive statuses from this mechanism are **not guaranteed correct**, and the mechanism stays blocked for production use under D21 until the owner decides how Phase 1 handles it (section 7).
 
 ### Scenario matrix: 26 scenarios, zero wrong correlations
 Each scenario runs without and with the observer. Probes registered after the observer record **hook order and the exact value every filter and action receives**:
@@ -156,6 +163,7 @@ They also record results and the transport's messages (To, Cc, Bcc, subject, bod
 | No stage-continuity check | all four aborted-then-bypassed scenarios |
 | No `pre_wp_mail` entry checkpoint | early `pre` filter throws scenario |
 | No `phpmailer_init` checkpoint | aborted after arming, start and `pre` bypassed |
+| Synthetic abort disabled in `CorrelationLimitsTest` (round 3) | all four failed proofs fail ("A did not abort"), so none can pass on a normal success |
 | Resolve the oldest pending attempt (FIFO); attribute at depth 0; ignore both fingerprint checks | caught (round 1) |
 
 ### Non-interference finding: core `WP_Hook` quirk
