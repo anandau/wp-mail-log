@@ -23,7 +23,9 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: 'build',
+    // Legacy tooling lives in legacy/; the committed runtime bundle stays at the plugin root.
+    outDir: fileURLToPath(new URL('../build', import.meta.url)),
+    emptyOutDir: true,
     target: '',
     sourcemap: true,
     rollupOptions: {

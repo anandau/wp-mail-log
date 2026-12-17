@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<ruleset name="WP Mail Log">
+	<description>Coding standards for the clean-slate WP Mail Log code. Legacy baseline code is excluded.</description>
+
+	<file>src</file>
+	<file>tests/Unit</file>
+	<file>tests/Integration</file>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+	<arg name="parallel" value="8"/>
+
+	<config name="testVersion" value="8.1-"/>
+	<config name="minimum_wp_version" value="6.9"/>
+
+	<rule ref="WordPress">
+		<!-- PSR-4 file names (ClassName.php) instead of class-name.php. -->
+		<exclude name="WordPress.Files.FileName"/>
+	</rule>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="wpv-wml"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="WPVibes\WPMailLog"/>
+				<element value="wml_tests"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

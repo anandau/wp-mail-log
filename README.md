@@ -12,4 +12,4 @@ WPVibes' standalone WordPress email logger. This clean-slate rebuild branch pres
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 - [Agent instructions](AGENTS.md)
 
-Temporary legacy baseline Vue frontend: `npm ci`, `npm run build`. Do not run E2E against a live site. See the development guide for release packaging, existing Composer dependency and current CI gaps. No modernization features are released from this branch.
+Clean-slate scaffold (inactive): `composer check`, `npm run check`. Temporary legacy baseline Vue frontend: `cd legacy && npm ci && npm run build`. Do not run E2E against a live site. See the development guide for release packaging, existing Composer dependency and current CI gaps. No modernization features are released from this branch.

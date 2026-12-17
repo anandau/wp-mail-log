@@ -1,29 +1,49 @@
 {
+    "name": "wpvibes/wp-mail-log",
+    "description": "WP Mail Log clean-slate rebuild. The PSR-4 tree under src/ is not loaded by the plugin runtime yet.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
     "require": {
-        "wpvibes/review-reminder": "dev-main"
+        "php": ">=8.1"
     },
     "require-dev": {
-        "brianhenryie/strauss": "^0.19"
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^9.6",
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "wp-coding-standards/wpcs": "^3.1",
+        "wp-phpunit/wp-phpunit": "6.9.*",
+        "yoast/phpunit-polyfills": "^4.0"
     },
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/anandau/review-reminder.git"
+    "autoload": {
+        "psr-4": {
+            "WPVibes\\WPMailLog\\": "src/"
         }
-    ],
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "WPVibes\\WPMailLog\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        },
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    },
     "scripts": {
-        "post-install-cmd": ["@strauss", "@copy-reminder-assets"],
-        "post-update-cmd":  ["@strauss", "@copy-reminder-assets"],
-        "strauss":              ["@php vendor/bin/strauss"],
-        "copy-reminder-assets": ["cp -r vendor/wpvibes/review-reminder/assets vendor-prefixed/wpvibes/review-reminder/assets"]
-    },
-    "extra": {
-        "strauss": {
-            "target_directory": "vendor-prefixed",
-            "namespace_prefix": "WPVibes\\WPMailLog\\Vendor\\",
-            "classmap_prefix":  "WPVibes_WPMailLog_Vendor_",
-            "packages": ["wpvibes/review-reminder"],
-            "delete_vendor_packages": false
-        }
+        "lint": "phpcs",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "test": "phpunit --testsuite unit",
+        "test:integration": "phpunit -c phpunit-integration.xml.dist",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ]
     }
 }
