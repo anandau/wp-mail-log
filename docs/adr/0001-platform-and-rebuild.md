@@ -1,0 +1,5 @@
+# ADR-0001: Platform and clean-slate rebuild
+
+Status: Accepted direction, 2026-12-17 (Anand explicitly selected WordPress 6.9+, PHP 8.1+, React + TypeScript + native WordPress packages; requested a from-scratch rebuild). Exact versions and dependency/build decisions remain pending.
+
+Legacy implementation is WML PHP and Vue/Vite under src/. The new implementation will be PHP PSR-4 under src/ and React via native WP packages in admin/src, modeled on Webhook Craft. No Vue port, second React runtime or legacy implementation reuse except compatibility identifiers/contracts and synthetic regression fixtures. Keep immutable 2605662 as the reference. Initial branch retains old source only as a baseline; replace after the clean scaffold and parity tests. No new runtime is released until all legacy functionality is reproduced safely. Pin new Composer/npm lockfiles and verify asset handles and compatibility guard on floors; document optional private dependency packaging. Development/test tooling can require newer runtimes than production, but no production dependency may require above PHP 8.1. No automatic release.

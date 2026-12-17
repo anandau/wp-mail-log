@@ -1,35 +1,15 @@
-# wp-mail-log-vue
+# WP Mail Log
 
-This template should help get you started developing with Vue 3 in Vite.
+WPVibes' standalone WordPress email logger. This clean-slate rebuild branch preserves existing email history while preparing email monitoring, diagnostics and source identification.
 
-## Recommended IDE Setup
+- [Start here](START_HERE.md)
+- [Architecture](ARCHITECTURE.md)
+- [Product scope](docs/PRODUCT_SPEC.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Development setup](docs/DEVELOPMENT.md)
+- [Upgrade test plan](docs/UPGRADE_TEST_PLAN.md)
+- [Decisions](docs/DECISIONS.md)
+- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+- [Agent instructions](AGENTS.md)
 
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur) + [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin).
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vitejs.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
+Temporary legacy baseline Vue frontend: `npm ci`, `npm run build`. Do not run E2E against a live site. See the development guide for release packaging, existing Composer dependency and current CI gaps. No modernization features are released from this branch.

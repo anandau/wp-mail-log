@@ -1,0 +1,5 @@
+# AI and Abilities API (later phase)
+
+WordPress 6.9 is the confirmed target; verify native registration and permission APIs before implementation. AI access is optional, local metadata-first and not part of initial capture.
+Candidate abilities: wp-mail-log/get-summary, list-logs, get-failures, get-email-sources, diagnose-failure, check-health. Return bounded typed DTOs with explicit unknown and coverage values. Each call needs actual capability and site/object checks, not just a nonce. Use summaries/redacted errors, not message bodies, addresses, tokens, attachments or raw provider payloads by default.
+No automatically exposed send/resend/delete/redirect/retention ability. Write actions would need distinct consent, capability, audit and replay protections. Never call models in capture or mail hooks. No compulsory remote service, no real model calls during tests, no real PII in prompts. Model output is untrusted and never automatically executed. MCP bridging requires separate approval and verification.
