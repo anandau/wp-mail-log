@@ -24,7 +24,7 @@ Status: evidence for owner review (D19). Nothing here is production code. The pl
 | Local (implementer) | 6.9 | 8.5.4 | 8.0.35 | Disposable `mysqld` started from LocalWP binaries with its own data directory and port; single site and multisite |
 | CI | 6.9, latest | 8.1, 8.4 | 8.0 (service) | Three jobs: 6.9/8.1 single site + measurements, 6.9/8.1 multisite, latest/8.4 single site |
 
-Timings below are from the local run. The CI artifact from the 6.9/8.1 job holds the CI timings; they are noted in the PR handover. Timings are evidence for budgets, not pass/fail gates.
+CI run [50111167682](https://github.com/anandau/wp-mail-log/actions/runs/50111167682) on `d968d1d` passed all proofs in every job. "latest" resolved to WordPress 7.2 on PHP 8.4.29; the 6.9 jobs ran PHP 8.1.34; MySQL was 8.0.46. In each job the CREATE-denied proof ran (it was not skipped) and the correlation matrix matched 21 of 21. Timings are evidence for budgets, not pass/fail gates.
 
 ## 2. Companion storage (ADR-0002)
 
@@ -146,22 +146,28 @@ On real hooks and tables, these mails each land on the right legacy row with the
 - **Tests:** unit tests cover plugin, mu-plugin, theme, frames of our own plugin skipped, core-only (password reset), outside WordPress and the frame bound.
 - **Limits.** Mail sent through a shared library or a queue is attributed to whoever calls `wp_mail()`, not to the business event. High confidence needs explicit integration context (later phases).
 
-## 5. Measurements (local, 100k legacy rows, 50k with details)
-| Metric | Value |
-|---|---|
-| Provision companion table (100k legacy rows present) | 130 ms |
-| v1.1.6 list query, page 1 / offset 50,000 | 0.11 ms / 34.5 ms |
-| v1.1.6 count query (non-sargable `DATE_FORMAT(sent_date)` filter, full scan) | 47.8 ms |
-| Reader page 1 with verified details | 0.39 ms |
-| Reader offset 50,000, **deferred join** (page IDs first, then verify) | 9.3 ms |
-| Same, naive join (identity subquery evaluated for every skipped row) | 533 ms |
-| Detail view with both identity tiers | 0.21 ms |
-| Orphan sweep scan, no orphans | 98.6 ms |
-| Uncached readiness check (information_schema) | 0.81 ms per request |
-| Per-mail time, fake transport (median / p95): no logging | 13.9 / 15.1 µs |
-| v1.1.6 capture | 106.5 / 143 µs |
-| Observer only | 22.3 / 23.9 µs |
-| Observer + legacy row + details + outcome (4 queries) | 271.7 / 352.4 µs |
+## 5. Measurements (100k legacy rows, 50k with details)
+| Metric | Local (PHP 8.5, MySQL 8.0.35) | CI (PHP 8.1, MySQL 8.0.46) |
+|---|---|---|
+| Provision companion table (100k legacy rows present) | 130 ms | 699 ms |
+| v1.1.6 list query, page 1 / offset 50,000 | 0.11 / 34.5 ms | 0.44 / 61.4 ms |
+| v1.1.6 count query (non-sargable `DATE_FORMAT(sent_date)` filter, full scan) | 47.8 ms | 70.4 ms |
+| Reader page 1 with verified details | 0.39 ms | 0.88 ms |
+| Reader offset 50,000, **deferred join** (page IDs first, then verify) | 9.3 ms | 11.2 ms |
+| Same, naive join (identity subquery evaluated for every skipped row) | 533 ms | 691 ms |
+| Detail view with both identity tiers | 0.21 ms | 0.52 ms |
+| Orphan sweep scan, no orphans | 98.6 ms | 130 ms |
+| Uncached readiness check (information_schema) | 0.81 ms | 2.2 ms per request |
+| Per-mail time, fake transport (median / p95): no logging | 13.9 / 15.1 µs | 47.8 / 77.9 µs |
+| v1.1.6 capture (1 query) | 106.5 / 143 µs | 520 / 743 µs |
+| Observer only | 22.3 / 23.9 µs | 62.3 / 77.7 µs |
+| Observer + legacy row + read-back + details + outcome (4 queries) | 271.7 / 352.4 µs | 1595 / 1968 µs |
+
+The observer itself adds about 10–15 µs. The full candidate write path costs about 3× v1.1.6 capture because it makes 4 round trips instead of 1, and that dominates where the database is remote. Phase 1 should set a per-mail budget and consider reducing round trips. Options:
+- write details and the outcome in one statement for synchronous transports;
+- skip the read-back when the values are provably unchanged by `wpdb` (no invalid-charset stripping).
+
+Readiness costs 1–2 ms uncached, so cache it per request (as the prototype does) or in an option with verification on admin load.
 
 EXPLAIN: the list and join plans use `PRIMARY` and `entry_identity`, with one row per identity lookup after `ANALYZE TABLE`. The deferred join is a required pattern for Phase 1 lists.
 
