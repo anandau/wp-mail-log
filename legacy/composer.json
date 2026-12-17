@@ -1,0 +1,29 @@
+{
+    "require": {
+        "wpvibes/review-reminder": "dev-main"
+    },
+    "require-dev": {
+        "brianhenryie/strauss": "^0.19"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/anandau/review-reminder.git"
+        }
+    ],
+    "scripts": {
+        "post-install-cmd": ["@strauss", "@copy-reminder-assets"],
+        "post-update-cmd":  ["@strauss", "@copy-reminder-assets"],
+        "strauss":              ["@php vendor/bin/strauss"],
+        "copy-reminder-assets": ["cp -r vendor/wpvibes/review-reminder/assets ../vendor-prefixed/wpvibes/review-reminder/assets"]
+    },
+    "extra": {
+        "strauss": {
+            "target_directory": "../vendor-prefixed",
+            "namespace_prefix": "WPVibes\\WPMailLog\\Vendor\\",
+            "classmap_prefix":  "WPVibes_WPMailLog_Vendor_",
+            "packages": ["wpvibes/review-reminder"],
+            "delete_vendor_packages": false
+        }
+    }
+}

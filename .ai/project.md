@@ -6,8 +6,8 @@ Standalone WordPress email observability for WPVibes; no mandatory SMTP, WooComm
 ## Branch and commands
 - Integration: modernization (based on main at 2605662); main/develop unchanged.
 - Work: feature/phase-N-slug, fix/slug, chore/slug; draft PR into modernization.
-- Baseline only: npm ci, npm run build (existing Vue). Future clean rebuild uses npm ci and npm run check (lint, typecheck, unit tests, build); pin a fresh lockfile in the scaffold checkpoint.
-- PHP baseline: lint wp-mail-log.php, classes/, includes/, tests/compatibility/; clean rebuild composer check for WPCS, PHPStan, PHPUnit after installing and pinning the new toolchain.
+- Clean rebuild (Phase 0B-1): `npm ci && npm run check` (lint, typecheck, unit tests, build, bundle verification) and `composer install && composer check` (WPCS, PHPStan, PHPUnit unit). Integration: `composer test:integration` with a disposable DB only (see docs/DEVELOPMENT.md).
+- Legacy baseline only: `cd legacy && npm ci && npm run build` (writes root build/). PHP syntax lint covers wp-mail-log.php, classes/, includes/, src/ and tests/.
 - CI: JS build, PHP syntax matrix and isolated WordPress baseline upgrade/rollback. See docs/DEVELOPMENT.md.
 - Existing npm run test:e2e requires a disposable configured WordPress instance; never use a production URL or credentials.
 

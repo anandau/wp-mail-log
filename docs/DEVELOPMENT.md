@@ -1,14 +1,50 @@
 # Development guide
 
-## Temporary baseline
-The branch initially contains unchanged legacy v1.1.6 runtime for comparative testing. It uses WML singleton/autoloader (includes/bootstrap.php), classes/capture-mail.php, db-table.php, api.php, settings.php, optional prefixed review reminder, and Vue 3/Pinia/Element Plus (src/). build/ is committed; npm ci and npm run build compile Vite. Existing npm run lint uses --fix and has no verified config. Do not overwrite existing bundle during baseline verification. Existing Composer scripts use private dev-main review-reminder, Strauss and generated vendor-prefixed/; no tracked composer.lock. The legacy Grunt release allowlist contains runtime files only. Existing Playwright specs assume Vue selectors; no E2E against live data. No production baseline rebuild from private vendor needed for smoke because library is optional at runtime.
+## Repository layout (Phase 0B-1)
+- `wp-mail-log.php`, `classes/`, `includes/`, `assets/`, `build/`: unchanged legacy v1.1.6 runtime. This is still the only code the plugin loads.
+- `legacy/`: legacy *build tooling only*. Vue 3/Pinia/Element Plus source (`legacy/src`), Vite config, legacy `package.json`/lock, Grunt release copy, legacy `composer.json` (private dev-main review-reminder + Strauss) and Vue-selector Playwright specs. Vite still writes to the root `build/`, and CI checks that the committed bundle is reproduced byte-for-byte (source map paths excluded).
+- `src/` (PHP, PSR-4 `WPVibes\WPMailLog\`), `admin/src` (React + TypeScript), `tests/Unit`, `tests/Integration`: clean-slate code. **Not loaded by `wp-mail-log.php`**. It stays inactive until the parity gates in `docs/UPGRADE_TEST_PLAN.md` pass and the owner approves the switch.
+- `tests/compatibility/baseline.php`: synthetic upgrade/downgrade fixture used by CI.
 
-## Target clean scaffold (next approved checkpoint)
-PHP >=8.1, Composer PSR-4 WPVibes\\WPMailLog to src/, PHPStan, PHPUnit, WPCS and PHPCompatibilityWP, separate php scripts for pure unit and WordPress integration. React in admin/src via @wordpress/element, @wordpress/components, @wordpress/data, @wordpress/i18n, @wordpress/scripts and TypeScript strict; lock dependencies after actual install. Evaluate pinned Webhook Craft toolchain (Node 22.22+, npm 10+, PHPStan 2, PHPUnit 10.5, WPCS 3, @wordpress/scripts 38) against WP 6.9 before accepting exact versions. Rebuild package and verify generated asset manifest; no bundled second React. Use `composer check` and `npm run check` as eventual all-gates commands. Do not claim they exist until implemented. Preserve existing slug/domain/route/contracts; old Vue code is not carried into target.
-Use a disposable WordPress (wp-env or CI service), synthetic fixtures and intercepted mail. No real mail/external API. Test on WP 6.9/PHP 8.1 and current WP/PHP 8.4, extend matrix based on verified requirements.
+## Clean-slate toolchain
+Requirements: PHP 8.1+ (the lock is resolved for the `8.1.0` platform), Composer 2, Node 22.12+ and npm 10+.
 
-## Current baseline CI
-- JS legacy npm ci + build (no deployment).
-- PHP syntax on 8.1 and 8.4.
-- Disposable WP upgrade/rollback smoke using MySQL and WP-CLI, legacy git snapshot, candidate and synthetic assertions.
-These checks establish baseline, not modern code lint/static analysis or broad runtime proof. The clean scaffold checkpoint adds reproducible quality gates and a full compatibility strategy. Review the workflow logs and record actual results. No release workflow or credentials.
+```sh
+composer install
+composer check            # phpcs (WPCS 3 + PHPCompatibilityWP 8.1-), PHPStan level max, PHPUnit unit suite
+npm ci
+npm run check             # wp-scripts lint-js, tsc --noEmit (strict), Jest unit tests, build, verify:build
+```
+
+Integration tests use the WordPress core test suite (`wp-phpunit/wp-phpunit` 6.9.x) and **drop and recreate tables** in the configured database. They refuse to run unless `WML_DISPOSABLE_TEST=1`, and every location comes from the environment:
+
+```sh
+npm run build   # the integration suite checks the built admin manifest
+WML_DISPOSABLE_TEST=1 WP_CORE_DIR=/path/to/disposable/wordpress \
+WP_TESTS_DB_NAME=... WP_TESTS_DB_USER=... WP_TESTS_DB_PASSWORD=... WP_TESTS_DB_HOST=... \
+composer test:integration
+```
+
+Never point them at a LocalWP, staging or production database. CI runs them against a throwaway MySQL service.
+
+Pinned versions and reasons are recorded in [ADR-0004](adr/0004-toolchain-and-layout.md). Summary:
+- `@wordpress/*` packages and `@wordpress/scripts` use the npm `wp-6.9` dist-tag set (React 18.3), so the code is typed and tested against the oldest supported WordPress. At runtime these packages are externals provided by WordPress, so they are dev dependencies and nothing from `node_modules` ships. `verify:build` fails if the bundle contains React internals or lacks the expected WordPress script handles.
+- PHPUnit 9.6, because the WordPress 6.9 core test suite and Yoast PHPUnit Polyfills (2.x–4.x) do not support PHPUnit 10.
+
+## Legacy baseline commands
+```sh
+cd legacy
+npm ci
+npm run build             # writes ../build; do not commit a rebuilt bundle during baseline verification
+```
+The legacy `npm run lint` uses `--fix` and has no verified config. Its Composer setup needs access to the private `anandau/review-reminder` repository, and its paths were adjusted for the move but not re-run (packaging is out of scope; see D13). The Playwright specs assume Vue selectors and a configured disposable WordPress (`legacy/tests/e2e/.env`). Never run them against live data.
+
+## CI
+- Legacy JS: `npm ci` and build in `legacy/`, then `git diff --exit-code` on the committed bundle.
+- Admin JS quality: `npm run check`.
+- PHP quality on 8.1 and 8.4: `composer validate --strict`, `composer check`.
+- WordPress integration: WP 6.9/PHP 8.1 and latest WP/PHP 8.4 against a disposable MySQL service.
+- PHP syntax on 8.1 and 8.4 for legacy and new PHP.
+- Disposable WordPress upgrade/rollback smoke: immutable v1.1.6 ↔ branch HEAD with synthetic data and short-circuited mail.
+
+These gates check the scaffold and the unchanged legacy runtime. They do not establish compatibility of a new runtime, which does not exist yet. No release workflow or credentials.
