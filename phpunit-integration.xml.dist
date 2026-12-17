@@ -15,4 +15,10 @@
 			<exclude>tests/Integration/wp-tests-config.php</exclude>
 		</testsuite>
 	</testsuites>
+	<groups>
+		<exclude>
+			<!-- 100k-row timings; run explicitly with: composer test:measure -->
+			<group>measurement</group>
+		</exclude>
+	</groups>
 </phpunit>

@@ -25,7 +25,15 @@ WP_TESTS_DB_NAME=... WP_TESTS_DB_USER=... WP_TESTS_DB_PASSWORD=... WP_TESTS_DB_H
 composer test:integration
 ```
 
-Never point them at a LocalWP, staging or production database. CI runs them against a throwaway MySQL service.
+Never point them at a LocalWP, staging or production database.
+
+Phase 0B-2 proofs (`tests/Integration/Proofs/`, prototypes in `tests/Proofs/`) run in the same suite with real DDL. Extra settings:
+- `WP_TESTS_DB_RESTRICTED_USER` / `WP_TESTS_DB_RESTRICTED_PASSWORD`: a user with only SELECT, INSERT, UPDATE, DELETE on the test database, for the CREATE-denied proof. Without it the proof is skipped, unless `WML_REQUIRE_RESTRICTED_PROOF=1` (set in CI), which turns the skip into a failure.
+- `WP_MULTISITE=1 WML_EXPECT_MULTISITE=1`: run everything as multisite (CI does this on WP 6.9).
+- `WML_PROOF_EVIDENCE=/path/to/evidence.json`: write proof results and measurements as JSON.
+- `composer test:measure`: 100k-row measurements (excluded from the default run).
+
+A disposable local MySQL needs its own data directory and port, never a LocalWP site's server. For example, with any MySQL 8 binary: `mysqld --initialize-insecure --datadir=<dir>`, then `mysqld --datadir=<dir> --port=<port> --socket=<short relative name>`. CI runs them against a throwaway MySQL service.
 
 Pinned versions and reasons are recorded in [ADR-0004](adr/0004-toolchain-and-layout.md). Summary:
 - `@wordpress/*` packages and `@wordpress/scripts` use the npm `wp-6.9` dist-tag set (React 18.3), so the code is typed and tested against the oldest supported WordPress. At runtime these packages are externals provided by WordPress, so they are dev dependencies and nothing from `node_modules` ships. `verify:build` fails if the bundle contains React internals or lacks the expected WordPress script handles.
