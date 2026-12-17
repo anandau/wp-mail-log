@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated 2026-12-17. Phase 0A baseline and Phase 0B-1 scaffold complete; not a new production plugin.
+Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs complete; not a new production plugin.
 
 - [x] Audited current main at 2605662: PHP runtime, schema, settings, REST, Vue build, Composer prefixing and E2E tests.
 - [x] Recorded user-confirmed clean-slate implementation, WP 6.9+, PHP 8.1+, React + TypeScript/native WordPress packages.
@@ -12,12 +12,32 @@ Updated 2026-12-17. Phase 0A baseline and Phase 0B-1 scaffold complete; not a ne
   - Decisions resolved: D16 B (0B-1 scaffold, toolchain and CI only), D17 A (legacy tooling in `legacy/`), D18 A (ADR-0004 pins: PHPUnit 9.6, `wp-6.9` @wordpress set). ADR-0004 accepted.
   - Delivered: legacy build tooling in `legacy/` (bundle reproduced byte-for-byte); inactive PSR-4 PHP (`Bootstrap\Requirements`, `Admin\AssetManifest`) and React/TypeScript admin entry; pinned toolchain with committed `composer.lock`/`package-lock.json`; guarded WordPress integration suite.
   - Not included: wiring into `wp-mail-log.php`, DI composition, and any capture, storage or REST code.
-- [ ] Phase 0B-2 storage and correlation proofs (D19), [PR #11](https://github.com/anandau/wp-mail-log/pull/11). Review round 2 (Codex round 0 at `9d0e0db`: F1–F9 fixed; Codex round 1 at `cf4509d`: F1 and F5 addressed; Codex round 2 at `b898760`: split-sequence limitation documented and pinned at every split point, F10 failed-proof preconditions; correlation guarantee withdrawn and blocked for production under D21). Decided: D15 B, D20 B, D21 C, D22 C, D23 A. Awaiting re-review.
-  - Test-only prototypes in `tests/Proofs/`; proofs in `tests/Integration/Proofs/` against disposable MySQL with real DDL, the unmodified v1.1.6 classes and a fake mailer.
-  - 86 integration proofs (single-site and multisite), including 26 correlation scenarios and 4 pinned failed proofs (one per split point) with exact hook-order and filter-value comparison, plus mutation checks.
-  - Results: [Phase 0B-2 report](proofs/PHASE_0B2_REPORT.md). The runtime is unchanged; no production schema or migration.
+- [x] Phase 0B-2 companion storage and email correlation proofs (D19, [issue #4](https://github.com/anandau/wp-mail-log/issues/4)): complete as **proof evidence only**. [PR #11](https://github.com/anandau/wp-mail-log/pull/11) squash-merged by Anand into modernization on 2026-12-18 as `dc013a5adbcc204e5fdf3a603e6aa7a3fded4e7c`.
+  - Independent review: Codex `approved` at `3b47d585265f77750ae45dba12538f207eb703b6` (**round 3 of 3**). Rounds:
+    - round 0 at `9d0e0db`: F1–F9;
+    - round 1 at `cf4509d`: F1 and F5;
+    - round 2 at `b898760`: F1 (split-sequence limitation) and F10.
+
+    All addressed. Round 3 raised only F11 (this status entry), fixed here.
+  - CI: all 11 jobs passed on the approved head ([run 50125587582](https://github.com/anandau/wp-mail-log/actions/runs/50125587582)) and on the merge commit ([run 50127456151](https://github.com/anandau/wp-mail-log/actions/runs/50127456151)). That includes WP 6.9/PHP 8.1 single-site with measurements, WP 6.9 multisite, and latest WordPress (7.2)/PHP 8.4.
+  - Test counts on the approved head:
+    - integration suite: 88 tests, of which **86 are proof tests** (`tests/Integration/Proofs/`) and 2 are the Phase 0B-1 admin-asset tests; single-site skips 1 (the multisite-only proof), and multisite runs all 88;
+    - unit suite: 48 tests.
+  - Correlation evidence is kept separate:
+    - **26 passing scenarios** in the matrix, with zero wrong correlations and identical hook order, filter values and messages with logging off and on;
+    - **4 known misattributions**, pinned as failed proofs in `CorrelationLimitsTest`, one per split point (the split-sequence limitation).
+
+    The ADR-0003 guarantee for positive statuses is withdrawn, and production use is blocked under D21.
+  - Decisions resolved: D15 B (full identity in lists), D19 (authorization), D22 C, D23 A (proof CI).
+  - Delivered: test-only prototypes (`tests/Proofs/`), the proofs, the [Phase 0B-2 report](proofs/PHASE_0B2_REPORT.md), and the ADR-0002/0003 appendices. The runtime is unchanged; no production schema, migration or real email.
+- [ ] Owner decisions after 0B-2:
+  - **D20**: accept ADR-0002 storage candidate;
+  - **D21**: Phase 1 use of outcome correlation, options in report §7.
+
+  ADR-0002 and ADR-0003 remain Proposed.
+- [ ] Phase 1 ([#5](https://github.com/anandau/wp-mail-log/issues/5)): **not authorized**.
 - [ ] Approved private dependency (review-reminder) packaging.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
-- [ ] Phases 1–4: not begun ([#5](https://github.com/anandau/wp-mail-log/issues/5), [#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
+- [ ] Phases 2–4: not begun ([#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 
-No production runtime changes or schema migrations in this checkpoint. No Docker, wp-cli or disposable database locally; WordPress integration and upgrade smoke run in CI only. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.
+No production runtime changes or schema migrations in this checkpoint. Phase 0B-2 proofs were also run locally against a disposable MySQL 8.0.35 (own data directory and port, started from LocalWP binaries, no site touched), which was stopped and deleted afterwards. CI is the reproducible environment. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.
