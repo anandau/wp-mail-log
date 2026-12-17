@@ -16,7 +16,7 @@ npm ci
 npm run check             # wp-scripts lint-js, tsc --noEmit (strict), Jest unit tests, build, verify:build
 ```
 
-Integration tests use the WordPress core test suite (`wp-phpunit/wp-phpunit` 6.9.x) and **drop and recreate tables** in the configured database. They refuse to run unless `WML_DISPOSABLE_TEST=1`, and every location comes from the environment:
+Integration tests use the WordPress core test suite (`wp-phpunit/wp-phpunit` 6.9.x) and **drop and recreate tables** in the configured database. Before loading any WordPress file, the bootstrap refuses to run unless `WML_DISPOSABLE_TEST=1` and every database and core setting is present. It always uses the vendored test library and `tests/Integration/wp-tests-config.php`, and refuses conflicting `WP_PHPUNIT__TESTS_CONFIG`, `WP_TESTS_DIR` or `WP_PHPUNIT__TABLE_PREFIX` overrides. `tests/Unit/IntegrationBootstrapGuardTest.php` proves each refusal in a subprocess without a database:
 
 ```sh
 npm run build   # the integration suite checks the built admin manifest

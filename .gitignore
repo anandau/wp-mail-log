@@ -14,3 +14,12 @@ tests/e2e/.env
 .phpunit.result.cache
 /legacy/auto-imports.d.ts
 /legacy/components.d.ts
+
+# Legacy tooling moved to legacy/ (keep the root rules above for older checkouts)
+/legacy/vendor/
+/legacy/vendor-prefixed/
+/legacy/composer.lock
+/legacy/playwright-report/
+/legacy/test-results/
+/legacy/tests/e2e/.auth/
+/legacy/tests/e2e/.env

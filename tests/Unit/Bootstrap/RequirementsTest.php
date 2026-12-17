@@ -45,6 +45,8 @@ final class RequirementsTest extends TestCase {
 			'floor patch'        => array( '8.1.0', '6.9.1' ),
 			'newer'              => array( '8.4.10', '7.0' ),
 			'php with extra tag' => array( '8.3.1-1ubuntu1', '6.9.4' ),
+			'php build suffix'   => array( '8.2.27+deb12u1', '6.9.4' ),
+			'wp beta of newer'   => array( '8.1.0', '7.0-beta2-61234-src' ),
 		);
 	}
 
@@ -99,10 +101,40 @@ final class RequirementsTest extends TestCase {
 	 */
 	public static function unparsable_versions(): array {
 		return array(
-			'empty'     => array( '' ),
-			'word'      => array( 'trunk' ),
-			'leading v' => array( 'v9.0' ),
+			'empty'                => array( '' ),
+			'word'                 => array( 'trunk' ),
+			'leading v'            => array( 'v9.0' ),
+			'garbage after number' => array( '9garbage' ),
+			'garbage after minor'  => array( '9.1garbage' ),
+			'trailing dot'         => array( '9.' ),
+			'too many parts'       => array( '9.1.2.3.4' ),
+			'whitespace'           => array( ' 9.0' ),
+			'trailing newline'     => array( "9.0\n" ),
 		);
+	}
+
+	/**
+	 * PHP's attached pre-release format parses and compares below the release.
+	 */
+	public function test_php_attached_prerelease(): void {
+		$requirements = new Requirements( '8.5' );
+
+		$this->assertArrayHasKey( 'php', $requirements->unmet( '8.5.0RC1', '6.9' ) );
+		$this->assertArrayHasKey( 'php', $requirements->unmet( '8.5.0-dev', '6.9' ) );
+		$this->assertArrayHasKey( 'php', $requirements->unmet( '8.5RC1', '6.9' ) );
+		$this->assertTrue( $requirements->are_met( '8.5.1RC1', '6.9' ) );
+	}
+
+	/**
+	 * Floors compare equal regardless of how many numeric parts are given.
+	 */
+	public function test_part_count_does_not_change_result(): void {
+		$requirements = new Requirements( '8.1', '6.9.0' );
+
+		$this->assertTrue( $requirements->are_met( '8.1', '6.9' ) );
+		$this->assertTrue( $requirements->are_met( '8.1.0.0', '6.9.0' ) );
+		$this->assertArrayHasKey( 'wp', $requirements->unmet( '8.1.0', '6.9.0-RC1' ) );
+		$this->assertArrayHasKey( 'wp', $requirements->unmet( '8.1.0', '6.8.9' ) );
 	}
 
 	/**

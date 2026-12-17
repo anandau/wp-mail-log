@@ -72,16 +72,35 @@ final class Requirements {
 	}
 
 	/**
-	 * Compares versions, treating an empty or unparsable actual version as unmet.
+	 * Accepted version formats: 1–4 numeric parts, an optional attached
+	 * pre-release (8.5.0RC1) and an optional distribution or pre-release tag
+	 * (8.3.1-1ubuntu1, 6.9-RC1, 6.9-beta2-61234-src).
+	 */
+	private const VERSION_PATTERN = '/^(\d+(?:\.\d+){0,3})((?:(?:alpha|beta|RC|rc|dev)\d*)?(?:[-+~][0-9A-Za-z.+~-]+)?)$/D';
+
+	/**
+	 * Compares versions, treating an empty or malformed actual version as unmet.
+	 *
+	 * PHP's version_compare() ranks versions with different part counts
+	 * inconsistently ("6.9" < "6.9.0", "8.5.0RC1" > "8.5"), so the numeric
+	 * parts of both versions are padded to the same length first. That keeps
+	 * "6.9" equal to a 6.9 floor and every pre-release of the floor below it.
 	 *
 	 * @param string $actual  Version being checked.
-	 * @param string $minimum Minimum version.
+	 * @param string $minimum Minimum version (numeric parts only).
 	 */
 	private static function is_at_least( string $actual, string $minimum ): bool {
-		if ( 1 !== preg_match( '/^\d+(\.\d+)*/', $actual ) ) {
+		if ( 1 !== preg_match( self::VERSION_PATTERN, $actual, $parts ) ) {
 			return false;
 		}
 
-		return version_compare( $actual, $minimum, '>=' );
+		$actual_numbers  = explode( '.', $parts[1] );
+		$minimum_numbers = explode( '.', $minimum );
+		$length          = max( count( $actual_numbers ), count( $minimum_numbers ) );
+
+		$actual_padded  = implode( '.', array_pad( $actual_numbers, $length, '0' ) ) . $parts[2];
+		$minimum_padded = implode( '.', array_pad( $minimum_numbers, $length, '0' ) );
+
+		return version_compare( $actual_padded, $minimum_padded, '>=' );
 	}
 }

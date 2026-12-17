@@ -1,6 +1,6 @@
 # ADR-0004: Clean-slate toolchain pins and repository layout
 
-Status: Proposed, 2026-12-17 (Phase 0B-1). The layout (legacy build tooling moved to `legacy/`) was chosen by Anand in session on 2026-12-17 (D17). Exact version pins await independent review and owner acceptance.
+Status: Accepted, 2026-12-17 (Phase 0B-1). Layout accepted by Anand as D17 option A; version pins accepted as D18 option A, after independent review of PR #9.
 
 ## Context
 ADR-0001 places the new PHP under root `src/` and the admin under `admin/src`. Root `src/`, `package.json` and `composer.json` belonged to the legacy Vue build and the private review-reminder. Sharing them would mix ESLint 8/Vue tooling with `@wordpress/scripts`, and would make `composer install` depend on the private dev-main repository.
@@ -14,7 +14,7 @@ ADR-0001 places the new PHP under root `src/` and the admin under `admin/src`. R
 4. **Inactive code.** `wp-mail-log.php` does not load the Composer autoloader or anything in `src/`/`admin/`. The new code is exercised only by tests.
 
 ## Consequences
-- Legacy commands run from `legacy/`. Legacy Composer/Strauss paths were adjusted (`../vendor-prefixed`) but not executed, and review-reminder packaging remains open (D13).
+- Legacy commands run from `legacy/`. `.gitignore` keeps the old root rules and adds anchored `legacy/` rules for Playwright auth state and `.env`, reports, `vendor/`, `vendor-prefixed/` and the legacy `composer.lock`. Legacy Composer/Strauss paths were adjusted (`../vendor-prefixed`) but not executed, and review-reminder packaging remains open (D13).
 - The `wp-6.9` pins must move together when the WordPress floor changes.
 - Integration tests download WordPress core and need a disposable MySQL. The latest-WP CI job uses the 6.9.x test library against newer core; a mismatch failure there is a signal to add a matching test library, not to weaken the job.
 
