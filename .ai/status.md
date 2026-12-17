@@ -4,7 +4,7 @@ Updated 2026-12-17. Integration branch modernization, baseline main 2605662 (v1.
 - Active task: Phase 0B-2 companion storage and email correlation proofs (D19, [issue #4](https://github.com/anandau/wp-mail-log/issues/4)), branch `feature/phase-0b2-proofs`, [draft PR #11](https://github.com/anandau/wp-mail-log/pull/11) into modernization.
 - Round: 2 of 3 (Codex round-1 review `changes_required` at `cf4509d`: F1 and F5 addressed; correlation guarantee withdrawn and blocked for production under D21, with two failed proofs pinned). CI-fix attempts: 0.
 - Decided 2026-12-17 (recorded on PR #11 and in docs/DECISIONS.md): D15 B, D20 B, D21 C, D22 C, D23 A.
-- Next: Codex re-reviews PR #11 at the round-1 handover SHA (`$ai-review 11`). Then Anand decides D20 (accept ADR-0002) and D21 (how Phase 1 may use outcome correlation, options in report §7), and decides on merge. Round 3 is the last automatic review round.
+- Next: Codex re-reviews PR #11 at the round-2 handover SHA (`$ai-review 11`). Then Anand decides D20 (accept ADR-0002) and D21 (how Phase 1 may use outcome correlation, options in report §7), and decides on merge. Round 3 is the last automatic review round.
 - Constraints: proofs are test-only; the runtime is unchanged; no production schema, migration or real email. Phase 1 is not authorized.
 - Open: D13 review-reminder packaging.
 
