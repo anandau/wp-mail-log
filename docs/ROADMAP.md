@@ -4,11 +4,11 @@ Phases are sequential and individually authorized. Version numbers are targets, 
 
 | Phase | Target | Scope | Gate |
 |---|---|---|---|
-| 0 | Foundation setup | Repository docs and lightweight CI; baseline legacy upgrade regression; pin new PHP 8.1+/React tooling; clean scaffold; companion storage and outcome correlation PoCs in disposable WordPress | No historical changes, current features verified, no emails sent, results independently reviewed |
-| 1 | 1.2 candidate | Clean replacement repository/capture and existing action parity, safe schema readiness, companion details, status/errors, source, secure preview and v1 compatibility | Upgrade/downgrade and mail non-interference; validated confidence and performance; adapter tests |
-| 2 | 1.3 candidate | Privacy/retention, extended payload decision, CSV export, test email, retry history | Explicit retention consent, secure access/export, reversible management settings, no silent truncated replay |
-| 3 | 1.4 candidate | Analytics, failure alerts, anomaly thresholds, sandbox mode, read-only abilities | Coverage-aware results, independent alerts with loop/cooldowns, opt-in interception, permissions |
-| 4 | 2.0 candidate | WooCommerce timeline, expected email engine, missing emails, form integrations | Enabled/disabled/delayed notifications, reliable event match, no inferred failures, HPOS compatibility |
+| 0 ([#4](https://github.com/anandau/wp-mail-log/issues/4)) | Foundation setup | Repository docs and lightweight CI; baseline legacy upgrade regression; pin new PHP 8.1+/React tooling; clean scaffold; companion storage and outcome correlation PoCs in disposable WordPress | No historical changes, current features verified, no emails sent, results independently reviewed |
+| 1 ([#5](https://github.com/anandau/wp-mail-log/issues/5)) | 1.2 candidate | Clean replacement repository/capture and existing action parity, safe schema readiness, companion details, status/errors, source, secure preview and v1 compatibility | Upgrade/downgrade and mail non-interference; validated confidence and performance; adapter tests |
+| 2 ([#6](https://github.com/anandau/wp-mail-log/issues/6)) | 1.3 candidate | Privacy/retention, extended payload decision, CSV export, test email, retry history | Explicit retention consent, secure access/export, reversible management settings, no silent truncated replay |
+| 3 ([#7](https://github.com/anandau/wp-mail-log/issues/7)) | 1.4 candidate | Analytics, failure alerts, anomaly thresholds, sandbox mode, read-only abilities | Coverage-aware results, independent alerts with loop/cooldowns, opt-in interception, permissions |
+| 4 ([#8](https://github.com/anandau/wp-mail-log/issues/8)) | 2.0 candidate | WooCommerce timeline, expected email engine, missing emails, form integrations | Enabled/disabled/delayed notifications, reliable event match, no inferred failures, HPOS compatibility |
 | Later | TBD | Rule engine, provider delivery webhooks, multisite/agency and optional AI assistance | Separate scope, privacy, authentication and integration approval |
 
 ## Release discipline
