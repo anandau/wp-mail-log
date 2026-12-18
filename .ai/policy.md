@@ -2,11 +2,18 @@
 
 Mode: lightweight human-coordinated development, modeled after Webhook Craft.
 
-## Routine within an authorized checkpoint
-Small implementation choices consistent with accepted contracts, tests, bug fixes, refactoring, documentation of actual status, and CI fixes that do not weaken gates.
+## Delegated to Claude Code (D29, Anand 2026-12-18)
+- Claude Code proceeds through the checkpoints and phases in ROADMAP.md and the phase plans in order, without waiting for owner permission between them. It writes each phase plan itself and has it reviewed like any other PR.
+- Claude Code may squash-merge its own PR into modernization only when all of these hold: the latest Codex review is `approved` at the exact current head; all required CI checks pass on that head; no decision request in the PR is unanswered; and the PR does not touch a hard stop below. Never merge into main or develop, never force-push, never change branch rules.
+- Routine choices include implementation details, tests, refactoring, bug fixes, status documentation, CI fixes that do not weaken gates, architecture and ADR decisions consistent with ROADMAP.md and accepted ADRs, and dev or runtime dependency changes. Each such ADR or dependency decision is recorded in docs/DECISIONS.md as "Claude Code (delegated, D29)" and must survive Codex review.
 
-## Owner approval required
-New checkpoint or phase; scope, architectural/ADR decisions, Free/Pro allocation, platform floor beyond WordPress 6.9+, runtime/dependency changes, privacy/security or retention behavior, changes affecting legacy logs or sending, release/packaging, weakening quality gates, live external actions and unresolved reviewer disputes.
+## Owner approval required (hard stops)
+Claude Code stops and posts a decision request for:
+- release, packaging, version numbers, WordPress.org publishing and any public deployment (D13, D14);
+- production database schema and migrations: the exact DDL and provisioning before implementation (D20);
+- reviewer disputes still open after three review rounds, and any weakening of tests, lint, analysis or CI gates;
+- Free/Pro allocation, pricing and licensing; user-facing scope beyond ROADMAP.md; privacy, security-policy and retention behavior;
+- live external actions; real email, credentials, customer or production data (never used in tests).
 
 ## Scope of current authorization
 - Repository preparation on a separate modernization branch and planning for Phase 0: authorized by Anand in conversation on 2026-12-17.
@@ -14,10 +21,10 @@ New checkpoint or phase; scope, architectural/ADR decisions, Free/Pro allocation
 - Phase 0B-1 (clean-slate scaffold and dev toolchain, issue #4): authorized by Anand on 2026-12-17 (D16). Scope: inactive PSR-4 PHP scaffold under src/, React + TypeScript admin scaffold under admin/src, pinned dev-only toolchain and lockfiles, CI wiring for the new checks, and status/ADR documentation. Legacy runtime, data, schema and sending behavior stay untouched.
 - Phase 0B-2 (companion storage and attempt-correlation proofs): requires separate approval after 0B-1 review.
 - Production companion schema, any migration, and later Phase 0 checkpoints: require review/approval before proceeding.
-- Later phases: authorized.
+- Later phases: authorized, with checkpoint-by-checkpoint progression delegated under D29 (supersedes D24 A).
 
 ## Operating rules
-Independent review must identify the exact current SHA. CI must pass before owner merge. Any new push invalidates prior approval of the diff. No agent approves its own decisions. One active implementation task per repository. At most three review-fix rounds or three consecutive CI-fix attempts before escalation. Only Anand merges and records approval; never force-push. Agents must not expand their permissions.
+Independent review must identify the exact current SHA. CI must pass before any merge. Any new push invalidates prior approval of the diff. No agent approves its own decisions. One active implementation task per repository. At most three review-fix rounds or three consecutive CI-fix attempts before escalation. Anand merges; Claude Code may also merge into modernization under D29. Only Anand records owner decisions; never force-push. Agents must not expand their permissions.
 
 ## Optional automatic Codex review
 
