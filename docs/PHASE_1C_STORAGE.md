@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_mail_failures` (
 
   ```sql
   DELETE FROM `{prefix}wml_mail_failures` WHERE failure_id < (
-  	SELECT cutoff FROM (SELECT failure_id AS cutoff FROM `{prefix}wml_mail_failures` ORDER BY failure_id DESC LIMIT 1 OFFSET 99) AS newest
+    SELECT cutoff FROM (SELECT failure_id AS cutoff FROM `{prefix}wml_mail_failures` ORDER BY failure_id DESC LIMIT 1 OFFSET 99) AS newest
   ) ORDER BY failure_id LIMIT %d
   ```
 
