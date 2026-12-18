@@ -91,12 +91,30 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_mail_failures` (
 ```
 
 - Written by a `wp_mail_failed` listener (1D) with a code and the UTC time only. Not linked to any entry and labelled "observed mail failures", as D26 B requires.
-- `failure_code` comes from a fixed allowlist that 1D defines from PHPMailer's own error keys (such as `smtp_connect_failed`, `authenticate`, `recipients_failed`, `invalid_address`, `from_failed`, `data_not_accepted`); anything else is stored as `other`. The error message, which can contain addresses or host names, is never stored.
-- **Bound:** at most the newest 100 rows per site. After each insert the listener deletes rows with `failure_id <= new_id - 100`, a primary-key range delete. This cap is the only retention in this proposal, and it applies only to this new table.
+- **Codes (review F1).** Core fires `wp_mail_failed` with the `WP_Error` code `wp_mail_failed` and, for PHPMailer exceptions, a numeric `phpmailer_exception_code` in the error data (as the accepted proof reads it, `tests/Proofs/Correlation/AttemptObserver.php`). The reason itself exists only in the message text, which is translated, can be customized and can contain addresses or host names, so it is never stored or parsed. The allowlist is therefore what the hook reliably exposes:
+
+  | Stored code | When |
+  |---|---|
+  | `phpmailer_0`, `phpmailer_1`, `phpmailer_2` | core `WP_Error` code `wp_mail_failed` whose `phpmailer_exception_code` is PHPMailer's `STOP_MESSAGE` (0), `STOP_CONTINUE` (1) or `STOP_CRITICAL` (2) |
+  | `wp_mail_failed` | core `WP_Error` code `wp_mail_failed` without one of those exception codes |
+  | `other` | anything else, such as a `WP_Error` with another code fired by a mail plugin |
+
+  The panel therefore shows how often and when mail failed, not why. A finer reason would need message parsing, which is not reliable across languages and is out of scope.
+- **Retention (review F2).** Reads always return at most the newest 100 rows (`ORDER BY failure_id DESC LIMIT 100`), so the panel never shows more. After each successful insert, one statement deletes the older rows from the actual table contents, not from ID arithmetic, so ID gaps do not matter:
+
+  ```sql
+  DELETE FROM `{prefix}wml_mail_failures` WHERE failure_id < (
+  	SELECT cutoff FROM (SELECT failure_id AS cutoff FROM `{prefix}wml_mail_failures` ORDER BY failure_id DESC LIMIT 1 OFFSET 99) AS newest
+  )
+  ```
+
+  It walks at most 100 primary-key entries plus the deleted range, so mail-path work stays bounded. With 100 rows or fewer the subquery is empty and nothing is deleted. Concurrent prunes compute their own cutoffs and only delete rows older than some newest-100 set, so they never delete a row among the current newest 100. If the insert succeeds and the prune fails or is interrupted, the table can hold more than 100 rows until the next successful prune; the hourly maintenance (D33) runs the same prune. The cap is therefore a soft bound on storage and a hard bound on what is read and shown.
+- This cap is the only retention in this proposal, and it applies only to this new table.
+- 1D tests (fake transport, no real mail): sender-stage and send-stage core failures with each exception code, a translated and a custom message (asserting no message text is stored), a plugin-emitted `WP_Error`, ID gaps, concurrent inserts, an interrupted and a failed prune, and the 101st insert.
 
 Alternatives:
-- **A.** The table above, capped at 100 rows.
-- **B.** A non-autoloaded option holding the newest 100 `[code, time]` pairs. No DDL, but concurrent failures can overwrite each other, which is most likely exactly when mail is failing in bulk.
+- **A.** The table above: codes as listed, newest 100 rows read, pruned as above.
+- **B.** A non-autoloaded option holding the newest 100 `[code, time]` pairs, same codes. No DDL, but concurrent failures can overwrite each other, which is most likely exactly when mail is failing in bulk.
 - **C.** As A with a different cap (state the number).
 
 Recommendation (Claude Code): **A**.
@@ -118,7 +136,7 @@ Trigger (takes effect only when 1F loads the new runtime):
 
 Alternatives:
 - **A.** Provision on `admin_init` for a user with `manage_options`, and run one sweep batch at most once per hour on the same hook.
-- **B.** As A, plus an hourly WP-Cron event `wml_companion_maintenance`, scheduled from `admin_init`, that also provisions (respecting the backoff) and runs one sweep batch. This covers multisite subsites whose admins rarely log in. Downgrading by replacing files leaves the event scheduled with no listener, which WordPress runs as a no-op; the new runtime's deactivation hook clears it.
+- **B.** As A, plus an hourly WP-Cron event `wml_companion_maintenance`, scheduled from `admin_init`, that also provisions (respecting the backoff) and runs one sweep batch and one failure prune. Once scheduled, it keeps a site maintained without further admin visits. A site, such as a multisite subsite, that receives no `admin_init` after the upgrade is never scheduled and stays legacy-only (with legacy fallback) until its first admin visit; scheduling is not done from front-end or REST requests. Downgrading by replacing files leaves the event scheduled with no listener, which WordPress runs as a no-op; the new runtime's deactivation hook clears it.
 - **C.** Provision on plugin activation only. Plugin updates do not fire activation hooks, so upgraded sites would stay unprovisioned. Not recommended.
 
 Never: provisioning or sweeping on the `wp_mail` path, on front-end requests or on REST requests.
