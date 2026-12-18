@@ -19,7 +19,9 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
  * - attachments must belong to the record and resolve to a file in the current site's uploads;
  * - records whose attachment flag and references disagree, or with any unusable
  *   or ambiguous reference, are refused (D25);
- * - uploads go to a private random temporary file and are always deleted;
+ * - stored references are used exactly as stored, never trimmed or rewritten;
+ * - uploads go to a private random temporary file and are always deleted; two
+ *   uploads whose sanitized names collide are refused rather than one being dropped;
  * - mail goes only to the confirmed address: header lines that core would read
  *   as To, Cc or Bcc, and lines with control characters, are removed.
  */
@@ -27,6 +29,7 @@ final class ReplayService {
 
 	public const NOT_FOUND_FILE   = 'File not found';
 	public const TYPE_NOT_ALLOWED = 'File type not allowed';
+	public const DUPLICATE_UPLOAD = 'Duplicate file name';
 
 	/**
 	 * Moves an uploaded file; move_uploaded_file() by default.
@@ -99,6 +102,9 @@ final class ReplayService {
 				if ( is_string( $moved ) ) {
 					return $moved;
 				}
+				if ( array_key_exists( $moved['name'], $attachments ) ) {
+					return self::DUPLICATE_UPLOAD;
+				}
 				$attachments[ $moved['name'] ] = $moved['path'];
 			}
 
@@ -127,8 +133,7 @@ final class ReplayService {
 
 		$out = array();
 		foreach ( explode( ',', $files ) as $reference ) {
-			$reference = trim( $reference );
-			$path      = '' === $reference ? null : $this->uploads->resolve( $reference );
+			$path = $this->uploads->resolve( $reference );
 			if ( null === $path ) {
 				return null;
 			}

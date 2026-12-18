@@ -234,6 +234,7 @@ class LogsRouteParityTest extends ParityTestCase {
 		)->get_data();
 
 		$this->assertSame( array( (string) $literal ), array_column( $data['data'], 'id' ) );
+		$this->assertSame( '1', $data['totalRows'], 'The count query escapes the percent sign too.' );
 	}
 
 	/**

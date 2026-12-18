@@ -288,8 +288,26 @@ final class D27ReplayTest extends CandidateTestCase {
 	}
 
 	/**
-	 * A reference starting with "/uploads/" resolves to the recorded nested file,
-	 * or to the older form, only when exactly one exists; otherwise it is refused (review F5).
+	 * Existence flags the v1 list reports for the newest row.
+	 *
+	 * @return list<bool>
+	 */
+	private function newest_exist_flags(): array {
+		$data = $this->post_json(
+			'/wml/v1/wml_logs',
+			array(
+				'pageIndex' => 0,
+				'pageSize'  => 10,
+			)
+		)->get_data();
+
+		return array_column( $data['data'][0]['dataFile'], 'exist' );
+	}
+
+	/**
+	 * A reference resolves only to the exact file it names: a "/uploads/…"
+	 * reference never falls back to a namesake without that component, even
+	 * when the original was deleted (review round 1 F2).
 	 */
 	public function test_nested_uploads_reference_is_exact(): void {
 		$base = wp_get_upload_dir()['basedir'];
@@ -299,12 +317,128 @@ final class D27ReplayTest extends CandidateTestCase {
 		);
 
 		$this->upload_file( 'uploads/2026/01/x.pdf' );
-		$this->assertTrue( $this->send( $this->insert_row( $row ), 'resend' ) );
-		$this->assertSame( array( $base . '/uploads/2026/01/x.pdf' ), $this->sent[0]['attachments'] );
-
 		$this->upload_file( '2026/01/x.pdf' );
-		$this->assertSame( 'File not found', $this->send( $this->insert_row( $row ), 'forward' ), 'Both candidates exist: ambiguous.' );
-		$this->assertCount( 1, $this->sent );
+		$this->assertTrue( $this->send( $this->insert_row( $row ), 'resend' ) );
+		$this->assertSame( array( realpath( $base . '/uploads/2026/01/x.pdf' ) ), $this->sent[0]['attachments'] );
+
+		wp_delete_file( $base . '/uploads/2026/01/x.pdf' );
+		$orphan = $this->insert_row( $row );
+		$this->assertSame( array( false ), $this->newest_exist_flags() );
+		$this->assertSame( 'File not found', $this->send( $orphan, 'resend' ) );
+		$this->assertSame( 'File not found', $this->send( $orphan, 'forward', array( 'includeAttachment' => (string) wp_json_encode( array( '/uploads/2026/01/x.pdf' => true ) ) ) ) );
+		$this->assertCount( 1, $this->sent, 'A surviving namesake is never mailed.' );
+	}
+
+	/**
+	 * Stored references are used exactly: a trailing space or control byte is
+	 * never trimmed to reach a namesake (review round 1 F3).
+	 */
+	public function test_references_are_not_trimmed(): void {
+		$this->upload_file( '2026/01/a.pdf' );
+		foreach ( array( '/2026/01/a.pdf ', "/2026/01/a.pdf\t", "/2026/01/a.pdf\x01", ' /2026/01/a.pdf' ) as $reference ) {
+			$id = $this->insert_row(
+				array(
+					'attachments'      => 'true',
+					'attachments_file' => $reference,
+				)
+			);
+			$this->assertSame( array( false ), $this->newest_exist_flags(), 'exist for ' . wp_json_encode( $reference ) );
+			$this->assertSame( 'File not found', $this->send( $id, 'resend' ) );
+			$this->assertSame( 'File not found', $this->send( $id, 'forward', array( 'includeAttachment' => (string) wp_json_encode( array( trim( $reference ) => true ) ) ) ) );
+		}
+		$this->assertSame( array(), $this->sent );
+	}
+
+	/**
+	 * References and capture paths with ".", ".." or empty segments are refused (review round 1 F1).
+	 */
+	public function test_noncanonical_paths_are_refused(): void {
+		$base = wp_get_upload_dir()['basedir'];
+		$this->upload_file( '2026/01/a.pdf' );
+		foreach ( array( '/./2026/01/a.pdf', '/2026//01/a.pdf', '/2026/x/../01/a.pdf' ) as $reference ) {
+			$id = $this->insert_row(
+				array(
+					'attachments'      => 'true',
+					'attachments_file' => $reference,
+				)
+			);
+			$this->assertSame( array( false ), $this->newest_exist_flags() );
+			$this->assertSame( 'File not found', $this->send( $id, 'resend' ) );
+		}
+		$this->assertSame( array(), $this->sent );
+
+		$this->runtime->boot_capture();
+		$rows = count( $this->rows() );
+		wp_mail( 'one@example.test', 'Dot path', 'M', '', array( $base . '/2026/./01/a.pdf' ) );
+		wp_mail( 'one@example.test', 'Dot-dot path', 'M', '', array( $base . '/2026/x/../01/a.pdf' ) );
+		$this->assertCount( $rows, $this->rows(), 'Noncanonical capture paths are omitted.' );
+		wp_mail( 'one@example.test', 'Canonical path', 'M', '', array( $base . '/2026/01/a.pdf' ) );
+		$rows_after = $this->rows();
+		$this->assertSame( '/2026/01/a.pdf', end( $rows_after )['attachments_file'] );
+	}
+
+	/**
+	 * A symlink inside uploads that points outside them is omitted at capture (review round 1 F1).
+	 */
+	public function test_capture_refuses_escaping_symlink(): void {
+		$base    = wp_get_upload_dir()['basedir'];
+		$outside = wp_tempnam( 'wml-outside' );
+		file_put_contents( $outside, 'outside' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Disposable fixture.
+		wp_mkdir_p( $base . '/2026/01' );
+		$link = $base . '/2026/01/escape.pdf';
+		symlink( $outside, $link );
+		$this->runtime->boot_capture();
+		try {
+			$rows = count( $this->rows() );
+			wp_mail( 'one@example.test', 'Escaping symlink', 'M', '', array( $link ) );
+			$this->assertCount( $rows, $this->rows() );
+		} finally {
+			unlink( $link ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Removes the fixture symlink itself.
+			wp_delete_file( $outside );
+		}
+	}
+
+	/**
+	 * Two uploads whose sanitized names collide are refused, nothing is sent and
+	 * both temporary files are deleted (review round 1 F4).
+	 */
+	public function test_colliding_upload_names_are_refused(): void {
+		$pattern = trailingslashit( get_temp_dir() ) . 'wml-upload*';
+		$before  = (array) glob( $pattern );
+		$id      = $this->insert_row();
+		$sources = array();
+		$upload  = static function ( string $name ) use ( &$sources ): array {
+			$source = wp_tempnam( 'wml-fixture' );
+			file_put_contents( $source, "%PDF-1.4\nsynthetic\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Disposable fixture.
+			$sources[] = $source;
+
+			return array(
+				'name'     => $name,
+				'type'     => 'application/pdf',
+				'tmp_name' => $source,
+				'error'    => 0,
+				'size'     => 20,
+			);
+		};
+
+		foreach ( array( array( 'report.pdf', 'report.pdf' ), array( 'my report.pdf', 'my-report.pdf' ) ) as $names ) {
+			$result = $this->send(
+				$id,
+				'forward',
+				array(),
+				array(
+					'file'  => $upload( $names[0] ),
+					'file2' => $upload( $names[1] ),
+				)
+			);
+			$this->assertSame( 'Duplicate file name', $result );
+		}
+		foreach ( $sources as $source ) {
+			wp_delete_file( $source );
+		}
+
+		$this->assertSame( array(), $this->sent );
+		$this->assertSame( $before, (array) glob( $pattern ), 'Both staged uploads are deleted.' );
 	}
 
 	/**
@@ -391,5 +525,29 @@ final class D27ReplayTest extends CandidateTestCase {
 		$rows_before = count( $this->rows() );
 		wp_mail( 'one@example.test', 'Subsite file from main', 'M', '', array( $site_base . '/2026/01/same.pdf' ) );
 		$this->assertCount( $rows_before, $this->rows() );
+
+		// Aliases of the subsite file from the main site (review round 1 F1).
+		$alias = $main_base . '/2026/01/alias.pdf';
+		symlink( $site_base . '/2026/01/same.pdf', $alias );
+		try {
+			$aliases = array( '/./sites/' . $blog . '/2026/01/same.pdf', '/uploads' . $reference, '/2026/01/alias.pdf' );
+			foreach ( $aliases as $alias_reference ) {
+				$id = $this->insert_row(
+					array(
+						'attachments'      => 'true',
+						'attachments_file' => $alias_reference,
+					)
+				);
+				$this->assertSame( array( false ), $this->newest_exist_flags(), 'exist for ' . $alias_reference );
+				$this->assertSame( 'File not found', $this->send( $id, 'resend' ) );
+				$this->assertSame( 'File not found', $this->send( $id, 'forward', array( 'includeAttachment' => (string) wp_json_encode( array( $alias_reference => true ) ) ) ) );
+			}
+			$rows_before = count( $this->rows() );
+			wp_mail( 'one@example.test', 'Symlink alias from main', 'M', '', array( $alias ) );
+			wp_mail( 'one@example.test', 'Dot alias from main', 'M', '', array( $main_base . '/./sites/' . $blog . '/2026/01/same.pdf' ) );
+		} finally {
+			unlink( $alias ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Removes the fixture symlink itself.
+		}
+		$this->assertCount( $rows_before, $this->rows(), 'Aliases of another site\'s file are omitted at capture.' );
 	}
 }

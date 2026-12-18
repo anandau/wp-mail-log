@@ -16,8 +16,11 @@ namespace WPVibes\WPMailLog\Infrastructure\WordPress;
  * Version 1.1.6 stores the part of a path from its first "/uploads/" (keeping the
  * leading slash), so references are relative to that uploads root: "/2026/01/a.pdf"
  * on a main site, "/sites/2/2026/01/a.pdf" on a subsite. A reference resolves
- * only to a regular file inside the current site's own uploads directory; on a
- * multisite main site, "/sites/…" references belong to other sites and are refused.
+ * only to the exact file it names, which must be a regular file inside the
+ * current site's own uploads directory after resolving symlinks. Paths and
+ * references with empty, "." or ".." segments are refused. On a multisite main
+ * site, the "sites" tree belongs to other sites and is refused by name and by
+ * real path.
  */
 final class SiteUploads {
 
@@ -35,45 +38,46 @@ final class SiteUploads {
 	/**
 	 * The v1.1.6 reference for a file of the current site, or null when it cannot be represented.
 	 *
+	 * An existing file (or symlink) must also resolve inside the site's uploads.
+	 *
 	 * @param string $path Absolute file path as passed to wp_mail().
 	 */
 	public function reference_for( string $path ): ?string {
 		$basedir = $this->basedir();
 		$root    = null === $basedir ? null : self::root( $basedir );
-		if ( null === $basedir || null === $root || ! str_starts_with( $path, $basedir . '/' ) || self::unsafe( $path ) ) {
+		if ( null === $basedir || null === $root || ! str_starts_with( $path, $basedir . '/' ) || self::unsafe( $path ) || ! self::canonical( substr( $path, strlen( $basedir ) ) ) ) {
 			return null;
 		}
 
 		$reference = substr( $path, strlen( $root ) );
+		if ( $this->foreign( $reference ) ) {
+			return null;
+		}
+		if ( ( file_exists( $path ) || is_link( $path ) ) && null === $this->contained( $path, $basedir ) ) {
+			return null;
+		}
 
-		return $this->foreign( $reference ) ? null : $reference;
+		return $reference;
 	}
 
 	/**
-	 * The file a stored reference names in the current site, or null when it is
-	 * missing, ambiguous, not a regular file, or outside the site's uploads.
+	 * The verified real path of the file a stored reference names in the current
+	 * site, or null when it is malformed, missing, not a regular file, or outside
+	 * the site's uploads.
 	 *
-	 * References that start with "/uploads/" are also tried without that
-	 * component (an older storage form); they resolve only when exactly one
-	 * candidate exists.
+	 * The reference must be used exactly as stored: nothing is trimmed and no
+	 * alternative form is tried, so a missing file is never replaced by a namesake.
 	 *
 	 * @param string $reference Stored reference.
 	 */
 	public function resolve( string $reference ): ?string {
 		$basedir = $this->basedir();
 		$root    = null === $basedir ? null : self::root( $basedir );
-		if ( null === $basedir || null === $root || ! str_starts_with( $reference, '/' ) || self::unsafe( $reference ) || $this->foreign( $reference ) ) {
+		if ( null === $basedir || null === $root || self::unsafe( $reference ) || ! self::canonical( $reference ) || $this->foreign( $reference ) ) {
 			return null;
 		}
 
-		$candidates = array( $root . $reference );
-		if ( str_starts_with( $reference, self::MARKER ) ) {
-			$candidates[] = $root . substr( $reference, strlen( self::MARKER ) - 1 );
-		}
-
-		$found = array_values( array_filter( $candidates, static fn( string $candidate ): bool => self::contained( $candidate, $basedir ) ) );
-
-		return 1 === count( $found ) ? $found[0] : null;
+		return $this->contained( $root . $reference, $basedir );
 	}
 
 	/**
@@ -90,10 +94,28 @@ final class SiteUploads {
 	/**
 	 * Whether a reference names another site's uploads (multisite main site only).
 	 *
-	 * @param string $reference Reference.
+	 * @param string $reference Canonical reference.
 	 */
 	private function foreign( string $reference ): bool {
 		return is_multisite() && is_main_site() && str_starts_with( $reference, '/sites/' );
+	}
+
+	/**
+	 * Whether a relative path starts with "/" and has no empty, "." or ".." segments.
+	 *
+	 * @param string $relative Path relative to a directory, with a leading slash.
+	 */
+	private static function canonical( string $relative ): bool {
+		if ( ! str_starts_with( $relative, '/' ) ) {
+			return false;
+		}
+		foreach ( explode( '/', substr( $relative, 1 ) ) as $segment ) {
+			if ( '' === $segment || '.' === $segment || '..' === $segment ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
@@ -106,15 +128,23 @@ final class SiteUploads {
 	}
 
 	/**
-	 * Whether a path is a regular file inside the given directory after resolving symlinks.
+	 * The real path of a regular file inside the given uploads directory after
+	 * resolving symlinks, or null. On a multisite main site the real path must
+	 * also be outside the "sites" tree.
 	 *
 	 * @param string $path    Path.
-	 * @param string $basedir Directory.
+	 * @param string $basedir Current site's uploads directory.
 	 */
-	private static function contained( string $path, string $basedir ): bool {
+	private function contained( string $path, string $basedir ): ?string {
 		$base = realpath( $basedir );
 		$real = realpath( $path );
+		if ( false === $base || false === $real || ! is_file( $real ) || ! str_starts_with( $real, $base . DIRECTORY_SEPARATOR ) ) {
+			return null;
+		}
+		if ( is_multisite() && is_main_site() && str_starts_with( $real, $base . DIRECTORY_SEPARATOR . 'sites' . DIRECTORY_SEPARATOR ) ) {
+			return null;
+		}
 
-		return false !== $base && false !== $real && is_file( $real ) && str_starts_with( $real, $base . DIRECTORY_SEPARATOR );
+		return $real;
 	}
 }
