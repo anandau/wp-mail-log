@@ -18,7 +18,7 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
  * @group parity
  * @group parity-1b
  */
-final class CaptureParityTest extends ParityTestCase {
+class CaptureParityTest extends ParityTestCase {
 
 	/**
 	 * Boots capture for every test.

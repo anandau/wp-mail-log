@@ -18,7 +18,7 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
  * @group parity
  * @group parity-1b
  */
-final class CaptureNonInterferenceParityTest extends ParityTestCase {
+class CaptureNonInterferenceParityTest extends ParityTestCase {
 
 	/**
 	 * Mail arguments and return value are identical with logging off and on; one row is stored.

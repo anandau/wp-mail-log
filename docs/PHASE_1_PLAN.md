@@ -58,13 +58,19 @@ Public names kept: slug, main file, `WML_*` constants, text domain `wpv-wml`, ro
 ## Checkpoints (in order under D29; hard stops as noted)
 **1A — Legacy parity harness (test-only; delivered in `tests/Integration/Parity/`).** Build the runtime adapter, fixtures (synthetic `example.test`) and a fake transport. Add characterization tests for every matrix row against `Legacy`, including the mixed error responses, forward and resend differences, `exist: false` file metadata, the conditional counter and the lossy capture cases. The runtime is unchanged.
 
-**1B — Core services and v1 adapter (inactive).** Under `src/`:
-- `Domain` value objects;
-- `Infrastructure/WordPress` legacy repository (query, count and delete);
-- a capture writer producing byte-identical v1.1.6 rows, with the D25 representability check;
-- a `Rest/V1` adapter with replay safety.
+**1B — Core services and v1 adapter (inactive; delivered).** Under `src/`:
+- `Domain/Capture`: `LegacySchema` (v1.1.6 table contract), `Omission` reasons, `CaptureResult`;
+- `Infrastructure/WordPress`: `LegacyRowBuilder` (byte-identical v1.1.6 rows plus the D25 representability check), `LegacyEntryRepository` (prepared insert, find, page, count and delete; creates a missing table with the v1.1.6 DDL and never alters an existing one), `MessageFilter`;
+- `Application`: `CaptureService` (returns arguments unchanged and never throws), `OmissionRecorder` with an in-memory implementation until 1C, `LogQuery` (v1 parameters with the D27 fixes), `ReplayService` (D27 replay safety);
+- `Rest/V1/LegacyRoutes`: the four `wml/v1` routes with v1.1.6 request and response fields;
+- `Bootstrap/Plugin`: the composition root. It is not loaded by `wp-mail-log.php` until 1F.
 
-Not wired into `wp-mail-log.php`. Gate: the 1B-tagged candidate tests plus the D27 change tests. Counters use in-memory or test storage until 1C's schema is approved.
+D25 implementation details, interpreting "represent faithfully":
+- Array headers are stored as one CRLF-joined string when every element is a string without line breaks, which is exactly how `wp_mail()` reads them. Otherwise they are omitted (`unsupported_headers`).
+- String attachments are expanded the way `wp_mail()` expands them.
+- Paths outside uploads, over-long values and anything else that would be lossy are omitted and counted.
+
+Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Candidate*` subclass against `src/`. The candidate run skips only the `parity-change-d25`/`parity-change-d27` tests, which `tests/Integration/Candidate/D25*`/`D27*` replace, and the `parity-1e` admin tests.
 
 **1C — Production storage (stops for D20 approval before implementation).** Submit the exact DDL and provisioning trigger as a decision request, covering:
 - the companion details table ported from `tests/Proofs/Storage` (attempt UUID, capture time UTC, source type, slug and confidence, execution context; no outcome columns);

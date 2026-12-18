@@ -16,7 +16,7 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
  * @group parity
  * @group parity-1b
  */
-final class DeleteAndSettingsRouteParityTest extends ParityTestCase {
+class DeleteAndSettingsRouteParityTest extends ParityTestCase {
 
 	/**
 	 * Boots the routes for every test.

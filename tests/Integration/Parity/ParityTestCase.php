@@ -29,6 +29,10 @@ use WP_UnitTestCase;
  * The fake transport short-circuits pre_wp_mail and records the final
  * arguments, so no mail is sent. Fixtures use example.test addresses only.
  *
+ * Each parity class runs against v1.1.6; its Candidate* subclass runs the same
+ * tests against the rebuilt runtime (src/), skipping only tests that pin
+ * behavior a decision changes or a later checkpoint delivers.
+ *
  * Group conventions (docs/PHASE_1_PLAN.md, "Test layout and gates"):
  * - `parity` on every test;
  * - `parity-1b` or `parity-1e`: the checkpoint that delivers the candidate replacement;
@@ -80,7 +84,7 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	 * @param \WP_UnitTest_Factory $factory Test factory.
 	 */
 	public static function wpSetUpBeforeClass( \WP_UnitTest_Factory $factory ): void { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- WordPress test suite hook name.
-		self::make_runtime();
+		new LegacyRuntime();
 		self::drop_legacy_table();
 		foreach ( self::OPTIONS as $option ) {
 			delete_option( $option );
@@ -107,7 +111,17 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 
-		$this->runtime          = self::make_runtime();
+		$this->runtime = static::make_runtime();
+		if ( 'candidate' === $this->runtime->name() ) {
+			foreach ( $this->getGroups() as $group ) {
+				if ( str_starts_with( $group, 'parity-change-' ) ) {
+					$this->markTestSkipped( 'Pins v1.1.6 behavior that ' . strtoupper( substr( $group, 14 ) ) . ' changes; the candidate is tested by tests/Integration/Candidate/' . strtoupper( substr( $group, 14 ) ) . '*Test.' );
+				}
+				if ( 'parity-1e' === $group ) {
+					$this->markTestSkipped( 'Admin interface parity is delivered in checkpoint 1E.' );
+				}
+			}
+		}
 		$this->sent             = array();
 		$this->transport_result = true;
 		add_filter( 'pre_wp_mail', array( $this, 'fake_transport' ), 10, 2 );
@@ -130,15 +144,10 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Selects the runtime. Only the legacy runtime exists until checkpoint 1B.
+	 * Runtime under test: v1.1.6 here; Candidate* subclasses return the rebuilt runtime.
 	 */
-	private static function make_runtime(): Runtime {
-		$name = getenv( 'WML_PARITY_RUNTIME' );
-		if ( false === $name || '' === $name || 'legacy' === $name ) {
-			return new LegacyRuntime();
-		}
-
-		self::fail( 'Unknown WML_PARITY_RUNTIME; only "legacy" exists before checkpoint 1B.' );
+	protected static function make_runtime(): Runtime {
+		return new LegacyRuntime();
 	}
 
 	/**

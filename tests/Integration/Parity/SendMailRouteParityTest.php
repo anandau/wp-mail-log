@@ -21,7 +21,7 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
  * @group parity
  * @group parity-1b
  */
-final class SendMailRouteParityTest extends ParityTestCase {
+class SendMailRouteParityTest extends ParityTestCase {
 
 	private const ROUTE = '/wml/v1/wml_logs/send_mail';
 
