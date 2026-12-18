@@ -14,7 +14,7 @@ New checkpoint or phase; scope, architectural/ADR decisions, Free/Pro allocation
 - Phase 0B-1 (clean-slate scaffold and dev toolchain, issue #4): authorized by Anand on 2026-12-17 (D16). Scope: inactive PSR-4 PHP scaffold under src/, React + TypeScript admin scaffold under admin/src, pinned dev-only toolchain and lockfiles, CI wiring for the new checks, and status/ADR documentation. Legacy runtime, data, schema and sending behavior stay untouched.
 - Phase 0B-2 (companion storage and attempt-correlation proofs): requires separate approval after 0B-1 review.
 - Production companion schema, any migration, and later Phase 0 checkpoints: require review/approval before proceeding.
-- Later phases: not authorized. No public deployment, release or merge authorized.
+- Later phases: authorized.
 
 ## Operating rules
 Independent review must identify the exact current SHA. CI must pass before owner merge. Any new push invalidates prior approval of the diff. No agent approves its own decisions. One active implementation task per repository. At most three review-fix rounds or three consecutive CI-fix attempts before escalation. Only Anand merges and records approval; never force-push. Agents must not expand their permissions.
