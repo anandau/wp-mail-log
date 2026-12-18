@@ -30,11 +30,9 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
     The ADR-0003 guarantee for positive statuses is withdrawn, and production use is blocked under D21.
   - Decisions resolved: D15 B (full identity in lists), D19 (authorization), D22 C, D23 A (proof CI).
   - Delivered: test-only prototypes (`tests/Proofs/`), the proofs, the [Phase 0B-2 report](proofs/PHASE_0B2_REPORT.md), and the ADR-0002/0003 appendices. The runtime is unchanged; no production schema, migration or real email.
-- [ ] Owner decisions after 0B-2:
-  - **D20**: accept ADR-0002 storage candidate;
-  - **D21**: Phase 1 use of outcome correlation, options in report §7.
-
-  ADR-0002 and ADR-0003 remain Proposed.
+- [x] Owner decisions after 0B-2 (Anand, 2026-12-18):
+  - **D20**: ADR-0002 storage design accepted ([D20](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891537)); production schema changes still need approval each time;
+  - **D21**: option (c), no per-email send outcomes in Phase 1 ([D21](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891922)); ADR-0003 is not adopted for Phase 1.
 - [ ] Phase 1 ([#5](https://github.com/anandau/wp-mail-log/issues/5)): **not authorized**.
 - [ ] Approved private dependency (review-reminder) packaging.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.

@@ -1,6 +1,6 @@
 # ADR-0002: Legacy storage and companion records
 
-Status: Proposed. No production schema change authorized.
+Status: Accepted (D20, Anand 2026-12-18). Each production schema change or migration still needs owner approval.
 
 Alternatives: alter the large legacy table (risk table locks, narrowing on downgrade), copy/migrate all historical logs (risk loss and long-running work), or keep original table and extend new attempts in companion storage. Recommend companion approach for low upgrade cost and rollback readability. Exact DDL, identity guard and degradation behavior depend on PoC. Prove identical original schema/row hashes/settings; test new/missing/partial table, concurrency, multisite, restricted permission and restore/ID reuse. Do not activate old retention settings. Unresolved overflow/replay design must be explicitly decided; do not generate truncated compatibility records that a downgrade could resend.
 
@@ -23,4 +23,7 @@ After review round 0 the candidate changed:
 - reads fall back to legacy rows when the companion query fails;
 - the orphan sweep is cursor-bounded and re-checks before deleting.
 
-Evidence: report §2 and §5. Acceptance (D20) awaits owner review of these revised proofs.
+Evidence: report §2 and §5.
+
+### Decision (2026-12-18): accepted
+Anand accepted the revised candidate ([D20](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891537)). Phase 1 may implement companion storage on this design. The production DDL, provisioning and any migration still need owner approval before they ship. D22 (over-long values and array headers) stays open for Phase 1 planning.

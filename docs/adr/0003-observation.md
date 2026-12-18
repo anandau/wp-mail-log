@@ -1,6 +1,6 @@
 # ADR-0003: Passive observation and correlation
 
-Status: Proposed.
+Status: Not adopted for Phase 1 (D21 option c, Anand 2026-12-18). Kept as proof evidence.
 
 Core hooks provide no universal mail attempt ID. Consider request-local frame/depth correlation with normalized fingerprint and a unique internal token. Never mutate outbound headers to correlate; do not match by recipient/subject or last insert ID alone. Unknown on ambiguity. WP 6.9 supports embeds and core hooks, third-party SMTP/API may short circuit or queue. Test nested, identical and transformed attempts, failure/short circuit, external/no outcome, plugin storage failures and new site prefix. Successful send is transport-reported only. New outcome features remain blocked pending proof.
 
@@ -34,4 +34,7 @@ Review round 1 found sequences in which an aborted attempt inherits a later invo
 
 **Split-sequence limitation (review round 2).** Suppose an observed invocation A aborts after passing checkpoints 1..k, and a later invocation B with the same fingerprint at the same depth bypasses exactly checkpoints 1..k. B's remaining checkpoints then complete A's sequence, and A receives B's outcome. This holds for every split point k = 1..4. Each case is pinned as a failed proof in `CorrelationLimitsTest`, which also proves that A really aborted and that the outcome is attached to A's UUID. The round-2 claim that any observable checkpoint in the later call catches the switch is withdrawn.
 
-**This ADR therefore makes no correctness guarantee for positive statuses.** The mechanism must not be used in production until the owner decides D21 (options in report §7).
+**This ADR therefore makes no correctness guarantee for positive statuses.** The mechanism must not be used in production (D21, options in report §7).
+
+### Decision (2026-12-18): option (c)
+Anand chose option (c) ([D21](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891922)): Phase 1 does not show per-email send outcomes, and passive correlation is not shipped. Option (b), an explicit integration or transport adapter that owns the send, may be proposed later as a separate architecture decision.
