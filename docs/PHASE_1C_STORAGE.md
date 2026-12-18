@@ -100,20 +100,23 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_mail_failures` (
   | `other` | anything else, such as a `WP_Error` with another code fired by a mail plugin |
 
   The panel therefore shows how often and when mail failed, not why. A finer reason would need message parsing, which is not reliable across languages and is out of scope.
-- **Retention (review F2).** Reads always return at most the newest 100 rows (`ORDER BY failure_id DESC LIMIT 100`), so the panel never shows more. After each successful insert, one statement deletes the older rows from the actual table contents, not from ID arithmetic, so ID gaps do not matter:
+- **Retention (review F2).** Reads always return at most the newest 100 rows (`ORDER BY failure_id DESC LIMIT 100`), so the panel never shows more. Older rows are deleted from the actual table contents, not from ID arithmetic, so ID gaps do not matter, and every delete is batch-limited:
 
   ```sql
   DELETE FROM `{prefix}wml_mail_failures` WHERE failure_id < (
   	SELECT cutoff FROM (SELECT failure_id AS cutoff FROM `{prefix}wml_mail_failures` ORDER BY failure_id DESC LIMIT 1 OFFSET 99) AS newest
-  )
+  ) ORDER BY failure_id LIMIT %d
   ```
 
-  It walks at most 100 primary-key entries plus the deleted range, so mail-path work stays bounded. With 100 rows or fewer the subquery is empty and nothing is deleted. Concurrent prunes compute their own cutoffs and only delete rows older than some newest-100 set, so they never delete a row among the current newest 100. If the insert succeeds and the prune fails or is interrupted, the table can hold more than 100 rows until the next successful prune; the hourly maintenance (D33) runs the same prune. The cap is therefore a soft bound on storage and a hard bound on what is read and shown.
+  - **On the mail path:** after each successful insert, the listener runs this statement once with a limit of **100**. There is no loop and no catch-up, so one failure costs at most one insert, about 100 primary-key reads for the cutoff and 100 row deletes, however large a backlog is.
+  - **In maintenance (D33):** each run executes it once with a limit of **1,000**. A backlog left by failed prunes therefore shrinks by up to 1,000 rows an hour plus up to 100 per new failure.
+  - With 100 rows or fewer the subquery is empty and nothing is deleted. Concurrent prunes compute their own cutoffs and only delete rows older than some newest-100 set, so they never delete a row among the current newest 100.
+  - If the insert succeeds and a prune fails or is interrupted, the table can hold more than 100 rows until later prunes catch up. The cap is therefore a soft bound on storage and a hard bound on what is read and shown.
 - This cap is the only retention in this proposal, and it applies only to this new table.
-- 1D tests (fake transport, no real mail): sender-stage and send-stage core failures with each exception code, a translated and a custom message (asserting no message text is stored), a plugin-emitted `WP_Error`, ID gaps, concurrent inserts, an interrupted and a failed prune, and the 101st insert.
+- 1D tests (fake transport, no real mail): sender-stage and send-stage core failures with each exception code, a translated and a custom message (asserting no message text is stored), a plugin-emitted `WP_Error`, ID gaps, concurrent inserts, an interrupted and a failed prune, the 101st insert, and recovery from an accumulated backlog (for example 10,000 rows) proving that one failure deletes at most 100 rows and one maintenance run at most 1,000.
 
 Alternatives:
-- **A.** The table above: codes as listed, newest 100 rows read, pruned as above.
+- **A.** The table above: codes as listed, newest 100 rows read, batch-limited pruning as above (100 per failure, 1,000 per maintenance run).
 - **B.** A non-autoloaded option holding the newest 100 `[code, time]` pairs, same codes. No DDL, but concurrent failures can overwrite each other, which is most likely exactly when mail is failing in bulk.
 - **C.** As A with a different cap (state the number).
 
@@ -136,7 +139,7 @@ Trigger (takes effect only when 1F loads the new runtime):
 
 Alternatives:
 - **A.** Provision on `admin_init` for a user with `manage_options`, and run one sweep batch at most once per hour on the same hook.
-- **B.** As A, plus an hourly WP-Cron event `wml_companion_maintenance`, scheduled from `admin_init`, that also provisions (respecting the backoff) and runs one sweep batch and one failure prune. Once scheduled, it keeps a site maintained without further admin visits. A site, such as a multisite subsite, that receives no `admin_init` after the upgrade is never scheduled and stays legacy-only (with legacy fallback) until its first admin visit; scheduling is not done from front-end or REST requests. Downgrading by replacing files leaves the event scheduled with no listener, which WordPress runs as a no-op; the new runtime's deactivation hook clears it.
+- **B.** As A, plus an hourly WP-Cron event `wml_companion_maintenance`, scheduled from `admin_init`, that also provisions (respecting the backoff) and runs one sweep batch and one failure prune batch. Once scheduled, it keeps a site maintained without further admin visits. A site, such as a multisite subsite, that receives no `admin_init` after the upgrade is never scheduled and stays legacy-only (with legacy fallback) until its first admin visit; scheduling is not done from front-end or REST requests. Downgrading by replacing files leaves the event scheduled with no listener, which WordPress runs as a no-op; the new runtime's deactivation hook clears it.
 - **C.** Provision on plugin activation only. Plugin updates do not fire activation hooks, so upgraded sites would stay unprovisioned. Not recommended.
 
 Never: provisioning or sweeping on the `wp_mail` path, on front-end requests or on REST requests.
