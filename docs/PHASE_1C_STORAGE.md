@@ -1,6 +1,6 @@
 # Phase 1C: production storage proposal (decision request, D20)
 
-Status: **proposal, not approved.** Under D20, nothing in this document is implemented until Anand approves the exact DDL and provisioning trigger. Decisions D30–D33 are requested on the 1C PR. Until 1F, no production code path loads any of this, so no live site is provisioned before cutover.
+Status: **proposal, not approved.** Under D20, nothing in this document is implemented until Anand approves the exact DDL and provisioning trigger. Decisions D30–D33 are requested on [PR #19](https://github.com/anandau/wp-mail-log/pull/19). Until 1F, no production code path loads any of this, so no live site is provisioned before cutover.
 
 Basis: ADR-0002 (accepted by D20, revised design), the Phase 0B-2 proofs in `tests/Proofs/Storage/` and the [report](proofs/PHASE_0B2_REPORT.md) §2 and §5, the D21 (c) restriction (no per-email outcomes), D25 D (omission counters) and D26 B (failure panel).
 

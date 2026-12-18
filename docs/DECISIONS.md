@@ -31,9 +31,9 @@
 | D27 | v1 contract defects | Anand 2026-12-18: **A**, fix filter grouping, paging bounds and replay safety with documented tests; preserve v1 request and response fields |
 | D28 | Issue #5 wording | Anand 2026-12-18: **A**, Claude updates issue #5 to match D21 (c) and D24–D27 |
 | D29 | Delegate checkpoint and phase progression and modernization merges to Claude Code | Approved by Anand 2026-12-18 (`.ai/policy.md`, `AGENTS.md`, commit `16585e4`; [issue #5](https://github.com/anandau/wp-mail-log/issues/5#issuecomment-7832955604)). Merge only after Codex approval of the exact head and green CI; hard stops: release/packaging, production schema and migrations, unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions. Supersedes D24 A |
-| D30 | 1C companion details table `{prefix}wml_entry_details`: Phase 1 columns only (identity, attempt UUID, source, context; no outcome columns) | Open: decision request on the 1C PR ([proposal](PHASE_1C_STORAGE.md)) |
-| D31 | 1C storage of D25 omission and insert-failure counters | Open: decision request on the 1C PR |
-| D32 | 1C storage and cap of D26 observed mail failures | Open: decision request on the 1C PR |
-| D33 | 1C provisioning, orphan sweep and their trigger | Open: decision request on the 1C PR |
+| D30 | 1C companion details table `{prefix}wml_entry_details`: Phase 1 columns only (identity, attempt UUID, source, context; no outcome columns) | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) ([proposal](PHASE_1C_STORAGE.md)) |
+| D31 | 1C storage of D25 omission and insert-failure counters | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
+| D32 | 1C storage and cap of D26 observed mail failures | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
+| D33 | 1C provisioning, orphan sweep and their trigger | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
 
 Accepted decisions and required constraints must not be silently changed. Design candidates are not authorization to implement later phases. Record changes with date and owner rationale in docs/adr/.
