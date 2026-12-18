@@ -86,6 +86,8 @@ Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Ca
 - D25 omission and insert-failure counters;
 - the D26 failure records.
 
+Proposal: [Phase 1C storage](PHASE_1C_STORAGE.md), decisions D30–D33 (pending).
+
 Then implement locked, verified provisioning, legacy fallback and the bounded orphan sweep. No automatic provisioning on live sites before 1F.
 
 **1D — v2 read API and isolated preview.** Add:
