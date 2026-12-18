@@ -33,7 +33,7 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
 - [x] Owner decisions after 0B-2 (Anand, 2026-12-18):
   - **D20**: ADR-0002 storage design accepted ([D20](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891537)); production schema changes still need approval each time;
   - **D21**: option (c), no per-email send outcomes in Phase 1 ([D21](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891922)); ADR-0003 is not adopted for Phase 1.
-- [ ] Phase 1 ([#5](https://github.com/anandau/wp-mail-log/issues/5)): authorized by Anand in `.ai/policy.md` (`b79d12c`, 2026-12-18). Planning in progress: [Phase 1 plan](PHASE_1_PLAN.md) proposes checkpoints 1A–1F and decisions D25–D28. No runtime change yet.
+- [ ] Phase 1 ([#5](https://github.com/anandau/wp-mail-log/issues/5)): authorized by Anand in `.ai/policy.md` (`b79d12c`, 2026-12-18). Plan only (D24 A): the [Phase 1 plan](PHASE_1_PLAN.md) defines checkpoints 1A–1F, each needing separate authorization, and applies D25 D, D26 B, D27 A and D28 A. No runtime change yet.
 - [ ] Approved private dependency (review-reminder) packaging.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
 - [ ] Phases 2–4: not begun ([#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).

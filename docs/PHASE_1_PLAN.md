@@ -1,56 +1,98 @@
 # Phase 1 plan: compatibility-preserving capture and observability
 
-Status: proposed plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)). Target: 1.2 candidate. No release is implied.
+Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)). Target: 1.2 candidate. No release is implied. Reconciled with the immutable v1.1.6 baseline `2605662`.
 
 ## Authorization and fixed constraints
-- **Authorization.** Anand authorized later phases in `.ai/policy.md` (commit `b79d12c`, 2026-12-18). This plan is the first Phase 1 deliverable. Each checkpoint below gets its own draft PR, Codex review of the exact SHA, green CI and an owner merge.
-- **D20.** ADR-0002 companion storage is accepted (revised design: full-row identity key, legacy fallback). Every production schema change or migration still needs Anand's approval before it is implemented. Checkpoint 1C stops for that approval.
-- **D21 (c).** Phase 1 shows **no per-email send outcome** (sent, failed or externally handled). Passive correlation (ADR-0003) is not shipped. This changes the wording of issue #5: "status/error tracking" becomes capture status, source and context, plus the optional site-level failure view in D26. It does not mean a per-email outcome.
-- **Owner approval is still required** for release, packaging and the WordPress.org version (D14); review-reminder packaging (D13); new capabilities beyond `manage_options`; retention; and any change to legacy rows, schema, settings or sending.
+- **Authorization (D24 A).** Anand authorized later phases in `.ai/policy.md` (`b79d12c`, 2026-12-18) and chose D24 A: this plan only. **Each implementation checkpoint (1A–1F) needs its own explicit authorization from Anand before it starts.** Each then gets its own draft PR, Codex review of the exact SHA, green CI and an owner merge.
+- **D20.** ADR-0002 companion storage is accepted (revised design: full-row identity key, legacy fallback). Every production schema change or migration, including any new storage for D25 counters or D26 failures, needs Anand's approval before it is implemented.
+- **D21 (c).** Phase 1 shows **no per-email send outcome** (sent, failed or externally handled). Passive correlation (ADR-0003) is not shipped.
+- **Owner approval is still required** for:
+  - release, packaging and the WordPress.org version (D14);
+  - review-reminder packaging (D13);
+  - new capabilities beyond `manage_options`;
+  - retention;
+  - any change to legacy rows, schema, settings or sending.
 - **Unchanged rules.** No real email, credentials or customer data in tests. Fake transports and disposable WordPress only. Legacy `{prefix}wml_entries` rows, `wml_db_version` and `wpv_wml_settings` are never altered by upgrade, downgrade or uninstall.
 
-## What Phase 1 must preserve (parity matrix)
-Derived from the v1.1.6 runtime (`classes/`, `includes/bootstrap.php`, `wp-mail-log.php`). Checkpoint 1A pins each row as a characterization test before anything replaces it.
+## Owner decisions applied (2026-12-18)
+- **D25 D: unrepresentable payloads.** The candidate does not write a row it cannot represent faithfully in the v1.1.6 schema. It counts the omission without storing any payload, and sending is unchanged. Extended storage is deferred to Phase 2. This replaces the v1.1.6 lossy behaviors, two of which still insert a row:
+  - over-long subject (> 250) or recipients (> 100): `wpdb` rejects the insert before SQL, and the attempt is silently dropped;
+  - array headers: stored as `''`, an inserted but incomplete row;
+  - attachment paths outside `/uploads/`: mangled (`/tmp/generated/invoice.pdf` → `erated/invoice.pdf`), an inserted but incomplete row.
 
-| Area | v1.1.6 behavior to pin | Known defect (fix only with a recorded decision) |
+  Representability is checked **before** the insert. Insert failures (database errors) are counted separately from omissions. Counters are bounded: per-reason totals and a last-seen time only, with no recipients, subjects or bodies. Their storage is part of the 1C schema approval.
+- **Replay of known-incomplete records (D25 D, D27 A).** Resend and forward are refused for any record the candidate can identify as incomplete (attachment reference outside uploads, or a missing attachment file). This applies even when companion storage is missing, because the check reads the legacy row itself. Rows written by v1.1.6 with array headers cannot be distinguished from rows that had no headers, and are treated as headerless (see the resend rules below).
+- **D26 B: site-level failure panel.** Observed `wp_mail_failed` events are recorded as an allowlisted error code and a timestamp only. They are bounded, never linked to log entries, and labelled "observed mail failures" (they include pre-transport errors). Storage needs separate approval in 1C.
+- **D27 A: v1 contract.** Fix filter grouping, paging bounds and replay safety, each with a test documenting the change. Every v1 request parameter and response field is preserved. Security protections (below) are mandatory under any option.
+- **D28 A.** Claude updates issue #5 wording to match D21 (c) and these decisions, preserving all other gates.
+
+## What Phase 1 must preserve (parity matrix)
+Derived from `2605662` (`classes/`, `includes/bootstrap.php`, `wp-mail-log.php`). Checkpoint 1A pins each row as a characterization test. The "Change" column lists only behavior that a recorded decision changes. Everything else must stay identical.
+
+| Area | v1.1.6 behavior to pin | Change (decision) |
 |---|---|---|
-| Capture (`wp_mail` filter, priority 10) | Returns args unchanged. Recipients normalized to `a, b` and passed through `sanitize_email`; subject through `sanitize_text_field`; message through `wp_kses` (post + `style`); string headers stored raw (array headers stored as `''` with a `wpdb::prepare` notice); `attachments` is `'true'`/`'false'`; `attachments_file` holds paths cut from `/uploads/`; `sent_date` local, `captured_gmt` UTC; review-reminder counter incremented | Over-long values (subject > 250, recipients > 100) are rejected under strict SQL mode, so nothing is logged, or silently truncated otherwise (D22 → D25). Paths outside uploads are mangled |
-| `POST wml/v1/wml_logs` | Body `startDate`/`endDate` (default last 30 days, compared by date only), `pageSize`, `pageIndex`, `filter[]` (`to_email`/`subject`/`message`; `LIKE`/`NOT LIKE`/`=`/`!=`), `filterRelation` AND/OR. Response `{columns, data[], totalRows, rowCount}`; each row has `id, to_email, subject, message (kses), headers, attachments, sent_date (Y/m/d H:i:s), files`, plus `dataFile[{name,path,exist}]` when files exist | The filter group is not parenthesized (an OR clause escapes the date range); `pageSize` is uncapped; the date filter is not sargable; the body is returned in the list |
-| `POST wml/v1/wml_logs/delete` | JSON array of IDs → `{status: passed\|failed, message}`; errors `invalid_ids` 400 | None |
-| `POST wml/v1/wml_logs/send_mail` | `id`, `type` resend\|forward, `to_email`, `headers`, `includeAttachment` JSON, multipart uploads. Returns the `wp_mail()` boolean or a string error | Uploads are moved into the uploads root under a `time()` name; stored attachment paths are re-attached on resend without the `realpath` containment check |
-| `POST wml/v1/settings` | `callback: wml_save_config` with `deleteLogs`/`deleteDays` saved to `wpv_wml_settings` | The settings are dormant: the cleanup cron is not scheduled. D08: they must stay inactive |
-| Permissions | `manage_options` for every route (`rest_forbidden`, 401) | None |
-| Admin | Menu slug `wp-mail-log` (icon `dashicons-email-alt`, position 25), screen `toplevel_page_wp-mail-log`, `wml/nav_links` filter, `assets/css/admin.css` on all admin screens | The Vue bundle injects stored HTML with `v-html` (no sandbox) |
-| Lifecycle | `dbDelta` runs on `plugins_loaded` when `wml_db_version` ≠ `1.1`; deactivate only clears the unused cleanup cron; there is no uninstall routine, so data is kept | The new runtime must not run `dbDelta` against an existing legacy table (ARCHITECTURE §3) |
+| Capture (`wp_mail` filter, priority 10) | Returns args unchanged. Recipients normalized to `a, b` and passed through `sanitize_email`; subject through `sanitize_text_field`; message through `wp_kses` (post + `style`); string headers stored raw; `attachments` is `'true'`/`'false'`; `attachments_file` holds paths cut from `/uploads/`; `sent_date` local, `captured_gmt` UTC. The review-reminder counter increments only when the insert returns an ID **and** the prefixed `ReviewReminder` class exists | Unrepresentable attempts are omitted and counted, not dropped silently or stored lossily (D25 D) |
+| `POST wml/v1/wml_logs` | Body `startDate`/`endDate` (default last 30 days, compared by date only), `pageSize`, `pageIndex`, `filter[]` (`to_email`/`subject`/`message`; `LIKE`/`NOT LIKE`/`=`/`!=`), `filterRelation` AND/OR. Response `{columns, data[], totalRows, rowCount}`. Each row has `id, to_email, subject, message (kses), headers, attachments, sent_date (Y/m/d H:i:s), files`. When files exist it also has `dataFile[{name,path,exist}]`, including references whose file is gone (`exist: false`) | Filter clauses grouped in parentheses so OR cannot escape the date range; `pageSize` bounded (D27 A). The `message` field **stays** in the v1 list (contract); body-free listing is v2 only |
+| `POST wml/v1/wml_logs/delete` | JSON array of IDs → `{status: passed\|failed, message}`; `invalid_ids` 400 for an empty or invalid list | None |
+| `POST wml/v1/wml_logs/send_mail` | `id`, `type` resend\|forward, `to_email`, `headers`, `includeAttachment` JSON, multipart uploads. Mixed responses: `'Invalid ID'`, `'File not found'` and `'File type not allowed'` as 200 strings; `not_found` 404; `invalid_type` and `invalid_email` 400; otherwise the `wp_mail()` boolean. **Forward** reuses the stored headers (default `Content-Type: text/html`) and only `includeAttachment` files. **Resend** re-attaches all stored files and uses request headers | Replay safety (D27 A), see below. Response types and codes are kept |
+| `POST wml/v1/settings` | Only `callback: wml_save_config` (`invalid_callback` 400 otherwise); saves `deleteLogs`/`deleteDays` to `wpv_wml_settings` | None. The settings stay dormant (D08) |
+| Permissions | `manage_options` for every route; `rest_forbidden` 401 | Object checks added for replay (below) |
+| Admin | Menu slug `wp-mail-log` (`dashicons-email-alt`, position 25), screen `toplevel_page_wp-mail-log`, `wml/nav_links` filter, `assets/css/admin.css` on all admin screens | Stored HTML is never injected (isolated preview, 1D/1E) |
+| Lifecycle | `dbDelta` runs on `plugins_loaded` when `wml_db_version` ≠ `1.1`. Activation and deactivation hooks are **not registered** (commented out), so the cleanup callback is never scheduled or cleared. No uninstall routine, so data is kept | The candidate never runs `dbDelta` against an existing legacy table (ARCHITECTURE §3) |
 
 Public names kept: slug, main file, `WML_*` constants, text domain `wpv-wml`, route namespace, filter names and option names.
 
-## Checkpoints
-Each checkpoint is one draft PR into `modernization`. Each must pass `composer check`, `npm run check` and the integration proofs in CI.
+### Replay safety (mandatory; D27 A)
+- **Record-bound attachments.** A file may be attached only if it is listed in that record's stored `attachments_file` and resolves (`realpath`) inside the uploads directory. Request-supplied keys that are not in the record are refused, whatever directory they point to.
+- **Uploads.** New files go to a private, randomly named temporary location, pass `wp_check_filetype_and_ext` with the real file, and are deleted after sending. They are never placed in the uploads root under a predictable name.
+- **Recipients.** Mail goes only to the confirmed `to_email`. Stored `Cc`/`Bcc`/`To` routing headers are removed on forward unless the UI showed every recipient and the user confirmed them all. Request headers on resend get the same check.
+- **Known-incomplete records** are refused (D25 D).
+- **Denials** are tested through direct REST requests: no capability, wrong object, foreign file key, path traversal, and unconfirmed routing headers. The same capability and object checks apply to v2.
 
-**1A — Legacy parity harness (test-only).** Add characterization tests in `tests/Compatibility`, run against v1.1.6 in disposable WordPress with synthetic fixtures and a fake transport, covering every matrix row: exact stored bytes, REST request and response shapes, error codes, and the known defects pinned as such. The same suite later runs against the new runtime. The runtime is unchanged.
+## Test layout and gates
+- Characterization tests live in `tests/Integration/Parity/`. The existing integration suite discovers them, so no CI configuration change is needed. This avoids the case-only clash with the existing `tests/compatibility/`.
+- Each test runs against a **runtime adapter**: `Legacy` loads `2605662`'s runtime, and `Candidate` loads the new services. Each test is tagged with the checkpoint that delivers its candidate replacement (1B capture, v1 routes and lifecycle; 1D v2 and preview; 1E admin). The legacy run stays in CI throughout.
+- A checkpoint's gate is: its own candidate tests pass, every earlier checkpoint's tests still pass, and the legacy baseline still passes. Behavior changes from a decision are separate tests, named for that decision, so they cannot hide inside the unchanged contract.
+- **Cutover (1F) requires the full candidate suite to pass**, plus the upgrade matrix.
+
+## Checkpoints (each needs separate authorization; D24 A)
+**1A — Legacy parity harness (test-only).** Build the runtime adapter, fixtures (synthetic `example.test`) and a fake transport. Add characterization tests for every matrix row against `Legacy`, including the mixed error responses, forward and resend differences, `exist: false` file metadata, the conditional counter and the lossy capture cases. The runtime is unchanged.
 
 **1B — Core services and v1 adapter (inactive).** Under `src/`:
 - `Domain` value objects;
-- `Infrastructure/WordPress` legacy repository (query, count and delete) and a capture writer producing byte-identical v1.1.6 rows;
-- a `Rest/V1` adapter on shared services.
+- `Infrastructure/WordPress` legacy repository (query, count and delete);
+- a capture writer producing byte-identical v1.1.6 rows, with the D25 representability check;
+- a `Rest/V1` adapter with replay safety.
 
-Not wired into `wp-mail-log.php`. Passes the 1A suite through a test bootstrap that swaps the runtime. Defect fixes, such as filter grouping, page cap and resend containment, need a D27 decision.
+Not wired into `wp-mail-log.php`. Gate: the 1B-tagged candidate tests plus the D27 change tests. Counters use in-memory or test storage until 1C's schema is approved.
 
-**1C — Production companion storage (stops for D20 approval).** Port the proven design from `tests/Proofs/Storage` into `src/`: DDL, locked provisioning with verification, identity-keyed details, deferred-join reads, legacy fallback and bounded orphan sweep. Details hold the attempt UUID, capture time (UTC), source type, slug and confidence, and execution context (from `SourceResolver`). There are no outcome columns (D21). The exact DDL and provisioning trigger go to Anand as a decision request **before** implementation. Before 1F there is no automatic provisioning on live sites.
+**1C — Production storage (stops for D20 approval before implementation).** Submit the exact DDL and provisioning trigger as a decision request, covering:
+- the companion details table ported from `tests/Proofs/Storage` (attempt UUID, capture time UTC, source type, slug and confidence, execution context; no outcome columns);
+- D25 omission and insert-failure counters;
+- the D26 failure records.
 
-**1D — v2 read API and isolated preview.** Add `GET wml/v2/logs` (summary only, bounded paging, no body), `GET wml/v2/logs/{id}`, and `DELETE wml/v2/logs/{id}` through the shared delete service. Preview runs in a sandboxed iframe with a restrictive CSP and blocks remote resources. Plus the D26 failure view if approved.
+Then implement locked, verified provisioning, legacy fallback and the bounded orphan sweep. No automatic provisioning on live sites before 1F.
+
+**1D — v2 read API and isolated preview.** Add:
+- `GET wml/v2/logs` (summary only, bounded paging, no body);
+- `GET wml/v2/logs/{id}`;
+- `DELETE wml/v2/logs/{id}` through the shared delete service;
+- the D26 failure endpoint.
+
+Preview runs in a sandboxed iframe with a restrictive CSP and blocks remote resources.
 
 **1E — React admin parity.** Under `admin/src` with `@wordpress/components` (evaluate DataViews on 6.9):
 - list, date and conditional filters;
 - full view, isolated preview, headers and attachment references;
-- delete, resend and forward with recipient confirmation;
-- source and context columns; legacy rows show "Not tracked".
+- delete;
+- resend and forward with confirmation of every recipient and refusal of incomplete records;
+- source and context columns ("Not tracked" for legacy rows);
+- D25 omission counts and the D26 failure panel.
 
-Every control must work and be permission-checked; no placeholders. Accessibility and i18n are checked, and Playwright covers behavior rather than Vue selectors.
+No placeholders. Accessibility and i18n are checked, and Playwright covers behavior.
 
-**1F — Cutover and upgrade gates.** `wp-mail-log.php` gets the platform guard and loads the new runtime. The legacy runtime is removed from the distributable build. Run the full [upgrade plan](UPGRADE_TEST_PLAN.md) matrix:
-- upgrade, downgrade and re-upgrade, with row hashes compared;
+**1F — Cutover and upgrade gates.** `wp-mail-log.php` gets the platform guard and loads the new runtime. The legacy runtime is removed from the distributable build. Gate: the full candidate suite and the [upgrade plan](UPGRADE_TEST_PLAN.md) matrix:
+- upgrade, downgrade and re-upgrade with row hashes compared, including that v1.1.6 after downgrade cannot replay a candidate-omitted attempt;
 - empty to 1m rows;
 - restricted database user, multisite, concurrency;
 - mail non-interference;
@@ -58,32 +100,19 @@ Every control must work and be permission-checked; no placeholders. Accessibilit
 
 The ZIP build and package smoke stop for D13 and D14. No release without Anand.
 
-## Decisions to raise (proposed; Anand decides)
-- **D25 (from D22): payloads v1.1.6 cannot store.** Options:
-  - (a) keep v1.1.6 behavior; the insert fails open, mail is unaffected, and a bounded counter of "not logged" events is shown;
-  - (b) truncate and mark incomplete; this conflicts with the no-silent-truncation and no-misleading-replay rules;
-  - (c) extended payload storage now, although the roadmap places it in Phase 2.
-
-  Recommendation: (a) in Phase 1, with (c) in Phase 2.
-- **D26: failure visibility without correlation.** Options:
-  - (a) none in Phase 1;
-  - (b) a site-level "recent transport failures" panel from `wp_mail_failed`: bounded, redacted, error code and time only, explicitly **not linked** to log entries.
-
-  Recommendation: (b). It answers "is mail failing?" truthfully.
-- **D27: v1 contract defects.** Options:
-  - (a) fix the defects marked in the matrix and keep request and response shapes;
-  - (b) reproduce them exactly.
-
-  Recommendation: (a). Each fix gets a test that documents the behavior change.
-- **D28: issue #5 wording.** Update the issue to match D21 (c): no per-email outcome claims.
-
 ## Out of scope for Phase 1
-Retention and cleanup (D08: dormant settings stay inactive), export, test email, retry history, extended payloads (Phase 2), analytics, alerts, sandbox (Phase 3), integrations (Phase 4), per-email outcomes (D21), new capabilities, licensing or Pro features (D14).
+- Retention and cleanup (D08).
+- Phase 2: export, test email, retry history, extended payloads.
+- Phase 3: analytics, alerts, sandbox.
+- Phase 4: integrations.
+- Per-email outcomes (D21).
+- New capabilities, licensing and Pro features (D14).
 
 ## Acceptance for Phase 1 as a whole
-- Every parity-matrix row passes against the new runtime, or has a recorded decision.
+- Every parity-matrix row passes against the candidate, or has a decision-named change test.
 - Historical rows, schema and settings are byte-identical across upgrade, downgrade and re-upgrade.
-- Mail args, return values and hook order are unchanged with logging on and off.
-- Capture and companion failures never block or alter sending.
+- Mail args, return values and hook order are unchanged with logging on and off, including omitted attempts.
+- Capture, counter and companion failures never block or alter sending.
+- Replay denials are proven through direct REST requests.
 - Measured capture overhead and list and detail query budgets are documented.
 - Exact-SHA Codex review on each checkpoint, and an owner merge.
