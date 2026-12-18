@@ -3,7 +3,7 @@
 Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)). Target: 1.2 candidate. No release is implied. Reconciled with the immutable v1.1.6 baseline `2605662`.
 
 ## Authorization and fixed constraints
-- **Authorization (D24 A).** Anand authorized later phases in `.ai/policy.md` (`b79d12c`, 2026-12-18) and chose D24 A: this plan only. **Each implementation checkpoint (1A–1F) needs its own explicit authorization from Anand before it starts.** Each then gets its own draft PR, Codex review of the exact SHA, green CI and an owner merge.
+- **Authorization (D29).** Anand authorized later phases in `.ai/policy.md` and, with D29 (`16585e4`, 2026-12-18, superseding D24 A), delegated checkpoint-by-checkpoint progression: Claude Code proceeds through 1A–1F in order and may merge each checkpoint PR into `modernization` after Codex approves the exact head and all CI passes. It stops only at the policy's hard stops, including the 1C schema approval (D20) and the 1F packaging and release approvals (D13, D14).
 - **D20.** ADR-0002 companion storage is accepted (revised design: full-row identity key, legacy fallback). Every production schema change or migration, including any new storage for D25 counters or D26 failures, needs Anand's approval before it is implemented.
 - **D21 (c).** Phase 1 shows **no per-email send outcome** (sent, failed or externally handled). Passive correlation (ADR-0003) is not shipped.
 - **Owner approval is still required** for:
@@ -55,8 +55,8 @@ Public names kept: slug, main file, `WML_*` constants, text domain `wpv-wml`, ro
 - A checkpoint's gate is: its own candidate tests pass, every earlier checkpoint's tests still pass, and the legacy baseline still passes. Behavior changes from a decision are separate tests, named for that decision, so they cannot hide inside the unchanged contract.
 - **Cutover (1F) requires the full candidate suite to pass**, plus the upgrade matrix.
 
-## Checkpoints (each needs separate authorization; D24 A)
-**1A — Legacy parity harness (test-only).** Build the runtime adapter, fixtures (synthetic `example.test`) and a fake transport. Add characterization tests for every matrix row against `Legacy`, including the mixed error responses, forward and resend differences, `exist: false` file metadata, the conditional counter and the lossy capture cases. The runtime is unchanged.
+## Checkpoints (in order under D29; hard stops as noted)
+**1A — Legacy parity harness (test-only; delivered in `tests/Integration/Parity/`).** Build the runtime adapter, fixtures (synthetic `example.test`) and a fake transport. Add characterization tests for every matrix row against `Legacy`, including the mixed error responses, forward and resend differences, `exist: false` file metadata, the conditional counter and the lossy capture cases. The runtime is unchanged.
 
 **1B — Core services and v1 adapter (inactive).** Under `src/`:
 - `Domain` value objects;
