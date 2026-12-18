@@ -21,7 +21,7 @@ Independent review must identify the exact current SHA. CI must pass before owne
 
 ## Optional automatic Codex review
 
-<!-- aiw:allow-codex-review -->
+aiw:allow-codex-review
 
 Anand may authorize the local workflow coordinator to run independent, read-only Codex reviews and post SHA-bound review comments. This exception takes effect only after owner merge into modernization. It does not authorize a review of this policy change itself.
 
