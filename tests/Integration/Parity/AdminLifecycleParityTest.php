@@ -17,7 +17,7 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
  * @coversNothing
  * @group parity
  */
-final class AdminLifecycleParityTest extends ParityTestCase {
+class AdminLifecycleParityTest extends ParityTestCase {
 
 	/**
 	 * Whether the current test ran real DDL and must restore the table.

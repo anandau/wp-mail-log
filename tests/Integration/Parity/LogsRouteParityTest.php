@@ -16,7 +16,7 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
  * @group parity
  * @group parity-1b
  */
-final class LogsRouteParityTest extends ParityTestCase {
+class LogsRouteParityTest extends ParityTestCase {
 
 	private const ROUTE = '/wml/v1/wml_logs';
 
@@ -159,7 +159,6 @@ final class LogsRouteParityTest extends ParityTestCase {
 			'subject NOT LIKE'  => array( array( $f( 'subject', 'NOT LIKE', 'Alpha' ) ), 'AND', array( 'C', 'B' ) ),
 			'subject !='        => array( array( $f( 'subject', '!=', 'Beta report' ) ), 'AND', array( 'C', 'A' ) ),
 			'message LIKE'      => array( array( $f( 'message', 'LIKE', 'third' ) ), 'AND', array( 'C' ) ),
-			'LIKE escapes %'    => array( array( $f( 'subject', 'LIKE', '100%' ) ), 'AND', array( 'C' ) ),
 			'AND of two'        => array( array( $f( 'subject', 'LIKE', 'report' ), $f( 'message', 'LIKE', 'second' ) ), 'AND', array( 'B' ) ),
 			'OR within range'   => array( array( $f( 'subject', '=', 'Alpha report' ), $f( 'subject', '=', 'Gamma 100% off' ) ), 'OR', array( 'C', 'A' ) ),
 			'unknown relation'  => array( array( $f( 'subject', 'LIKE', 'report' ), $f( 'message', 'LIKE', 'second' ) ), 'XOR', array( 'B' ) ),
@@ -212,6 +211,30 @@ final class LogsRouteParityTest extends ParityTestCase {
 		$expected_ids = array_map( static fn( string $name ): string => (string) $ids[ $name ], $expected );
 		$this->assertSame( $expected_ids, array_column( $data['data'], 'id' ) );
 		$this->assertSame( (string) count( $expected ), $data['totalRows'] );
+	}
+
+	/**
+	 * LIKE values are escaped: "100%" matches only a literal percent sign (review F8).
+	 */
+	public function test_like_escapes_percent(): void {
+		$literal = $this->insert_row( array( 'subject' => 'Gamma 100% off' ) );
+		$this->insert_row( array( 'subject' => 'Gamma 100 dollars' ) );
+
+		$data = $this->list(
+			array(
+				'pageSize' => 10,
+				'filter'   => array(
+					array(
+						'key'      => 'subject',
+						'operator' => 'LIKE',
+						'value'    => '100%',
+					),
+				),
+			)
+		)->get_data();
+
+		$this->assertSame( array( (string) $literal ), array_column( $data['data'], 'id' ) );
+		$this->assertSame( '1', $data['totalRows'], 'The count query escapes the percent sign too.' );
 	}
 
 	/**
