@@ -220,6 +220,22 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The legacy message filter: wp_kses with the post tags plus <style>.
+	 *
+	 * Core's handling of disallowed tags differs by version (WordPress 7.2 also
+	 * drops <script> contents, 6.9 keeps them as text), so tests compare with the
+	 * running core instead of one version's output.
+	 *
+	 * @param string $html Input HTML.
+	 */
+	protected static function legacy_kses( string $html ): string {
+		$allowed          = wp_kses_allowed_html( 'post' );
+		$allowed['style'] = array();
+
+		return wp_kses( $html, $allowed );
+	}
+
+	/**
 	 * Asserts a WP_Error response with the given code and status.
 	 *
 	 * @param WP_REST_Response $response Response.

@@ -66,7 +66,10 @@ final class CaptureParityTest extends ParityTestCase {
 		$row = $this->rows()[0];
 		$this->assertSame( 'one@example.test, two@example.test', $row['to_email'] );
 		$this->assertSame( 'Hello World again', $row['subject'] );
-		$this->assertSame( '<p>Hi</p>alert(1)<style>p{color:red}</style>', $row['message'] );
+		$this->assertSame( self::legacy_kses( '<p>Hi</p><script>alert(1)</script><style>p{color:red}</style>' ), $row['message'] );
+		$this->assertStringStartsWith( '<p>Hi</p>', (string) $row['message'] );
+		$this->assertStringNotContainsString( '<script', (string) $row['message'] );
+		$this->assertStringEndsWith( '<style>p{color:red}</style>', (string) $row['message'] );
 		$this->assertSame( "Content-Type: text/html\r\nX-Synthetic: 1", $row['headers'] );
 		$this->assertSame( 'false', $row['attachments'] );
 		$this->assertSame( '', $row['attachments_file'] );

@@ -237,7 +237,10 @@ final class LogsRouteParityTest extends ParityTestCase {
 
 		$row = $this->list( array( 'pageSize' => 10 ) )->get_data()['data'][0];
 
-		$this->assertSame( '<p>Keep</p>drop()<style>p{}</style>', $row['message'] );
+		$this->assertSame( self::legacy_kses( '<p>Keep</p><script>drop()</script><style>p{}</style>' ), $row['message'] );
+		$this->assertStringStartsWith( '<p>Keep</p>', $row['message'] );
+		$this->assertStringNotContainsString( '<script', $row['message'] );
+		$this->assertStringEndsWith( '<style>p{}</style>', $row['message'] );
 	}
 
 	/**
