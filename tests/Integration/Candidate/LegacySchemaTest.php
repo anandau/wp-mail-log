@@ -69,7 +69,8 @@ final class LegacySchemaTest extends CandidateTestCase {
 	}
 
 	/**
-	 * An existing table with a stale version is left exactly as it is.
+	 * An existing table with a stale version is left exactly as it is, and the
+	 * version option is preserved (review F8: never mark an unverified table current).
 	 */
 	public function test_never_alters_existing_table(): void {
 		global $wpdb;
@@ -80,6 +81,82 @@ final class LegacySchemaTest extends CandidateTestCase {
 		( new LegacyEntryRepository( $wpdb ) )->ensure_table();
 
 		$this->assertSame( $before, $this->schema() );
-		$this->assertSame( '1.1', get_option( 'wml_db_version' ) );
+		$this->assertSame( '1.0', get_option( 'wml_db_version' ) );
+	}
+
+	/**
+	 * A partial table is not altered and the missing version is not set (review F8).
+	 */
+	public function test_partial_table_is_left_unmarked(): void {
+		global $wpdb;
+		self::drop_legacy_table();
+		$wpdb->query( $wpdb->prepare( 'CREATE TABLE %i (id INT NOT NULL PRIMARY KEY)', self::table() ) );
+		delete_option( 'wml_db_version' );
+		$before = $this->schema();
+
+		( new LegacyEntryRepository( $wpdb ) )->ensure_table();
+
+		$this->assertSame( $before, $this->schema() );
+		$this->assertFalse( get_option( 'wml_db_version' ) );
+	}
+
+	/**
+	 * Without CREATE permission nothing is created and the version option is not
+	 * overwritten (v1.1.6 wrote "0").
+	 */
+	public function test_create_denied_leaves_version_unchanged(): void {
+		global $wpdb;
+		$user = getenv( 'WP_TESTS_DB_RESTRICTED_USER' );
+		if ( false === $user || '' === $user ) {
+			if ( '1' === getenv( 'WML_REQUIRE_RESTRICTED_PROOF' ) ) {
+				$this->fail( 'WP_TESTS_DB_RESTRICTED_USER is required for this run.' );
+			}
+			$this->markTestSkipped( 'Set WP_TESTS_DB_RESTRICTED_USER/PASSWORD (SELECT, INSERT, UPDATE, DELETE only).' );
+		}
+		$restricted = new \wpdb( $user, (string) getenv( 'WP_TESTS_DB_RESTRICTED_PASSWORD' ), (string) DB_NAME, (string) DB_HOST );
+		$restricted->set_prefix( $wpdb->base_prefix );
+		if ( is_multisite() ) {
+			$restricted->set_blog_id( get_current_blog_id() );
+		}
+		self::drop_legacy_table();
+		update_option( 'wml_db_version', '1.0' );
+
+		( new LegacyEntryRepository( $restricted ) )->ensure_table();
+
+		$this->assertNull( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', self::table() ) ) );
+		$this->assertSame( '1.0', get_option( 'wml_db_version' ) );
+		$this->assertFalse( $restricted->suppress_errors, 'Error suppression is restored.' );
+	}
+
+	/**
+	 * A complete existing table with an older version keeps that version (review F8:
+	 * never force the marker; v1.1.6 ran dbDelta and set 1.1).
+	 */
+	public function test_existing_table_keeps_older_version(): void {
+		global $wpdb;
+		update_option( 'wml_db_version', '1.0' );
+
+		( new LegacyEntryRepository( $wpdb ) )->ensure_table();
+
+		$this->assertSame( '1.0', get_option( 'wml_db_version' ) );
+	}
+
+	/**
+	 * When the created table does not have the v1.1.6 columns (here a concurrent
+	 * creation of a partial table), the version is not set (review F8).
+	 */
+	public function test_unverified_creation_is_not_marked(): void {
+		global $wpdb;
+		self::drop_legacy_table();
+		delete_option( 'wml_db_version' );
+		$table   = self::table();
+		$partial = static fn( string $query ): string => str_starts_with( $query, 'CREATE TABLE IF NOT EXISTS ' . $table . ' ' ) ? 'CREATE TABLE ' . $table . ' (id INT NOT NULL PRIMARY KEY)' : $query;
+		add_filter( 'query', $partial );
+
+		( new LegacyEntryRepository( $wpdb ) )->ensure_table();
+
+		remove_filter( 'query', $partial );
+		$this->assertSame( $table, $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) );
+		$this->assertFalse( get_option( 'wml_db_version' ) );
 	}
 }

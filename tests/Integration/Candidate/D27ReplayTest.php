@@ -159,4 +159,237 @@ final class D27ReplayTest extends CandidateTestCase {
 
 		$this->assertSame( array(), $this->sent );
 	}
+
+	/**
+	 * Recipient fields are removed as core parses them, including names padded
+	 * with characters trim() strips (review F1). Runs through core's PHPMailer
+	 * handling with the test suite's mock mailer.
+	 */
+	public function test_routing_headers_follow_core_parsing(): void {
+		remove_filter( 'pre_wp_mail', array( $this, 'fake_transport' ), 10 );
+		reset_phpmailer_instance();
+		$id = $this->insert_row( array( 'headers' => "Content-Type: text/html\r\nCc\0: nul@example.test\r\n\0Bcc: lead@example.test\r\n  cC  : spaced@example.test\r\nX-Control: a\x01b\r\nX-Note: keep" ) );
+
+		$this->assertTrue( $this->send( $id, 'forward' ) );
+		$this->assertTrue( $this->send( $id, 'resend', array( 'headers' => "X-A: 1\n\tBcc: tab@example.test\nCC:upper@example.test" ) ) );
+
+		$mailer = tests_retrieve_phpmailer_instance();
+		$this->assertInstanceOf( \MockPHPMailer::class, $mailer );
+		foreach ( array( 0, 1 ) as $index ) {
+			$sent = $mailer->get_sent( $index );
+			$this->assertIsObject( $sent );
+			$this->assertSame( array( array( 'confirmed@example.test', '' ) ), $sent->to );
+			$this->assertSame( array(), $sent->cc );
+			$this->assertSame( array(), $sent->bcc );
+		}
+		$this->assertStringContainsString( 'X-Note: keep', $mailer->get_sent( 0 )->header );
+		$this->assertStringNotContainsString( 'X-Control', $mailer->get_sent( 0 )->header, 'Lines with control characters are dropped.' );
+		reset_phpmailer_instance();
+	}
+
+	/**
+	 * The confirmed address is validated as typed; cleanup cannot turn it into another mailbox (review F2).
+	 */
+	public function test_recipient_is_validated_before_cleanup(): void {
+		$id = $this->insert_row();
+
+		foreach ( array( 'con firmed@example.test', "confirmed@example.test\0", 'confirmed@exa mple.test' ) as $address ) {
+			$response = $this->post_form(
+				self::ROUTE,
+				array(
+					'id'       => (string) $id,
+					'type'     => 'resend',
+					'to_email' => $address,
+				)
+			);
+			$this->assert_error( $response, 'invalid_email', 400 );
+		}
+		$this->assertSame( array(), $this->sent );
+	}
+
+	/**
+	 * Temporary uploads are deleted when sending throws and when the move fails (review F3).
+	 */
+	public function test_temporary_uploads_are_always_deleted(): void {
+		$pattern = trailingslashit( get_temp_dir() ) . 'wml-upload*';
+		$before  = (array) glob( $pattern );
+		$id      = $this->insert_row();
+		$source  = wp_tempnam( 'wml-fixture' );
+		file_put_contents( $source, "%PDF-1.4\nsynthetic\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Disposable fixture.
+		$upload = static fn( string $tmp ): array => array(
+			'file' => array(
+				'name'     => 'report.pdf',
+				'type'     => 'application/pdf',
+				'tmp_name' => $tmp,
+				'error'    => 0,
+				'size'     => 20,
+			),
+		);
+
+		add_filter(
+			'pre_wp_mail',
+			static function (): never {
+				throw new \RuntimeException( 'Synthetic transport exception' );
+			},
+			1
+		);
+		$thrown = false;
+		try {
+			$this->send( $id, 'forward', array(), $upload( $source ) );
+		} catch ( \RuntimeException $e ) {
+			$thrown = 'Synthetic transport exception' === $e->getMessage();
+		}
+		remove_all_filters( 'pre_wp_mail', 1 );
+		$this->assertTrue( $thrown );
+		$this->assertSame( $before, (array) glob( $pattern ), 'No temporary upload remains after an exception.' );
+
+		$this->assertSame( 'File not found', $this->send( $id, 'forward', array(), $upload( '/nonexistent/upload.pdf' ) ) );
+		$this->assertSame( $before, (array) glob( $pattern ), 'No temporary upload remains after a failed move.' );
+		wp_delete_file( $source );
+	}
+
+	/**
+	 * The attachment flag and references must agree; empty elements are refused (review F5).
+	 */
+	public function test_inconsistent_records_are_refused(): void {
+		$this->upload_file( '2026/01/a.pdf' );
+		$records = array(
+			$this->insert_row(
+				array(
+					'attachments'      => 'true',
+					'attachments_file' => '',
+				)
+			),
+			$this->insert_row(
+				array(
+					'attachments'      => 'false',
+					'attachments_file' => '/2026/01/a.pdf',
+				)
+			),
+			$this->insert_row(
+				array(
+					'attachments'      => 'true',
+					'attachments_file' => '/2026/01/a.pdf,,/2026/01/a.pdf',
+				)
+			),
+			$this->insert_row(
+				array(
+					'attachments'      => 'true',
+					'attachments_file' => '/2026/01/a.pdf,',
+				)
+			),
+		);
+
+		foreach ( $records as $id ) {
+			$this->assertSame( 'File not found', $this->send( $id, 'resend' ) );
+			$this->assertSame( 'File not found', $this->send( $id, 'forward' ) );
+		}
+		$this->assertSame( array(), $this->sent );
+	}
+
+	/**
+	 * A reference starting with "/uploads/" resolves to the recorded nested file,
+	 * or to the older form, only when exactly one exists; otherwise it is refused (review F5).
+	 */
+	public function test_nested_uploads_reference_is_exact(): void {
+		$base = wp_get_upload_dir()['basedir'];
+		$row  = array(
+			'attachments'      => 'true',
+			'attachments_file' => '/uploads/2026/01/x.pdf',
+		);
+
+		$this->upload_file( 'uploads/2026/01/x.pdf' );
+		$this->assertTrue( $this->send( $this->insert_row( $row ), 'resend' ) );
+		$this->assertSame( array( $base . '/uploads/2026/01/x.pdf' ), $this->sent[0]['attachments'] );
+
+		$this->upload_file( '2026/01/x.pdf' );
+		$this->assertSame( 'File not found', $this->send( $this->insert_row( $row ), 'forward' ), 'Both candidates exist: ambiguous.' );
+		$this->assertCount( 1, $this->sent );
+	}
+
+	/**
+	 * List metadata reports exist=false for references outside uploads, including symlinks (review F6).
+	 */
+	public function test_list_metadata_is_contained(): void {
+		$base    = wp_get_upload_dir()['basedir'];
+		$outside = wp_tempnam( 'wml-outside' );
+		file_put_contents( $outside, 'outside' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Disposable fixture.
+		wp_mkdir_p( $base . '/2026/01' );
+		$link = $base . '/2026/01/link.pdf';
+		symlink( $outside, $link );
+		$this->upload_file( '2026/01/real.pdf' );
+		$this->insert_row(
+			array(
+				'attachments'      => 'true',
+				'attachments_file' => '/../' . basename( dirname( $base ) ) . '/index.php,/2026/01/link.pdf,erated/x.pdf,/2026/01/real.pdf',
+			)
+		);
+
+		$row = $this->post_json(
+			'/wml/v1/wml_logs',
+			array(
+				'pageIndex' => 0,
+				'pageSize'  => 10,
+			)
+		)->get_data()['data'][0];
+		unlink( $link ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Removes the fixture symlink itself.
+		wp_delete_file( $outside );
+
+		$this->assertSame( array( false, false, false, true ), array_column( $row['dataFile'], 'exist' ) );
+	}
+
+	/**
+	 * References resolve against the site that is current at call time, and a
+	 * main site never resolves another site's files (review F4).
+	 */
+	public function test_uploads_follow_the_current_site(): void {
+		global $wpdb;
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Runs in the multisite CI job (WP_MULTISITE=1).' );
+		}
+		$main_base = wp_get_upload_dir()['basedir'];
+		$this->upload_file( '2026/01/same.pdf' );
+		file_put_contents( $main_base . '/2026/01/same.pdf', 'site-a' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Disposable fixture.
+		$main_row = $this->insert_row(
+			array(
+				'attachments'      => 'true',
+				'attachments_file' => '/2026/01/same.pdf',
+			)
+		);
+		$this->runtime->boot_capture();
+
+		$blog = (int) self::factory()->blog->create();
+		add_user_to_blog( $blog, get_current_user_id(), 'administrator' );
+		switch_to_blog( $blog );
+		$wpdb->query( sprintf( \WPVibes\WPMailLog\Domain\Capture\LegacySchema::CREATE_TABLE, self::table(), $wpdb->collate ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- Temporary table for the subsite (the suite's query filter makes it TEMPORARY).
+		$site_base = wp_get_upload_dir()['basedir'];
+		$this->upload_file( '2026/01/same.pdf' );
+		file_put_contents( $site_base . '/2026/01/same.pdf', 'site-b' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Disposable fixture.
+		$reference = '/sites/' . $blog . '/2026/01/same.pdf';
+
+		wp_mail( 'one@example.test', 'Subsite', 'M', '', array( $site_base . '/2026/01/same.pdf' ) );
+		wp_mail( 'one@example.test', 'Main file from subsite', 'M', '', array( $main_base . '/2026/01/same.pdf' ) );
+		$this->assertSame( array( $reference ), array_column( $this->rows(), 'attachments_file' ), 'Subsite files use the v1.1.6 reference form; other sites are omitted.' );
+
+		$site_row = (int) $this->rows()[0]['id'];
+		$this->assertTrue( $this->send( $site_row, 'forward', array( 'includeAttachment' => (string) wp_json_encode( array( $reference => true ) ) ) ) );
+		$attached = end( $this->sent )['attachments'];
+		$this->assertSame( 'site-b', file_get_contents( $attached[0] ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads the fixture.
+		restore_current_blog();
+
+		$this->assertTrue( $this->send( $main_row, 'resend' ) );
+		$attached = end( $this->sent )['attachments'];
+		$this->assertSame( 'site-a', file_get_contents( $attached[0] ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads the fixture.
+
+		$foreign = $this->insert_row(
+			array(
+				'attachments'      => 'true',
+				'attachments_file' => $reference,
+			)
+		);
+		$this->assertSame( 'File not found', $this->send( $foreign, 'resend' ), 'The main site never resolves a subsite file.' );
+		$rows_before = count( $this->rows() );
+		wp_mail( 'one@example.test', 'Subsite file from main', 'M', '', array( $site_base . '/2026/01/same.pdf' ) );
+		$this->assertCount( $rows_before, $this->rows() );
+	}
 }

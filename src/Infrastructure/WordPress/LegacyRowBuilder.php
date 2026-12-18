@@ -16,8 +16,9 @@ use WPVibes\WPMailLog\Domain\Capture\Omission;
 /**
  * Reproduces the v1.1.6 row format byte for byte for every attempt it can
  * represent faithfully, and reports an omission for the rest (D25):
- * over-long values, headers or recipients it cannot serialize, and
- * attachments outside the uploads directory. It never truncates.
+ * over-long values, headers or recipients it cannot serialize, embeds,
+ * attachment name overrides, and attachments that are outside the current
+ * site's uploads or contain the reference delimiter. It never truncates.
  *
  * Differences from v1.1.6, all from D25: string attachments are expanded the
  * way wp_mail() expands them (v1.1.6 stored none), and array headers are
@@ -29,9 +30,9 @@ final class LegacyRowBuilder {
 	/**
 	 * Creates a builder.
 	 *
-	 * @param string $uploads_basedir Uploads directory without a trailing slash.
+	 * @param SiteUploads $uploads Current site's uploads, resolved per call.
 	 */
-	public function __construct( private readonly string $uploads_basedir ) {}
+	public function __construct( private readonly SiteUploads $uploads ) {}
 
 	/**
 	 * Builds the row for one attempt.
@@ -49,9 +50,14 @@ final class LegacyRowBuilder {
 			return CaptureResult::omitted( Omission::UNSUPPORTED_HEADERS );
 		}
 
+		$embeds = $atts['embeds'] ?? array();
+		if ( array() !== $embeds && '' !== $embeds ) {
+			return CaptureResult::omitted( Omission::EMBEDS_UNSUPPORTED );
+		}
+
 		$files = $this->attachments( $atts['attachments'] ?? array() );
-		if ( null === $files ) {
-			return CaptureResult::omitted( Omission::ATTACHMENT_OUTSIDE_UPLOADS );
+		if ( is_string( $files ) ) {
+			return CaptureResult::omitted( $files );
 		}
 
 		$row = array(
@@ -129,31 +135,29 @@ final class LegacyRowBuilder {
 	}
 
 	/**
-	 * Uploads-relative attachment paths, in the v1.1.6 format ("/2026/01/a.pdf").
+	 * Attachment references in the v1.1.6 format ("/2026/01/a.pdf").
 	 *
 	 * @param mixed $attachments Attachments argument.
-	 * @return list<string>|null Null when any attachment is outside uploads or not a path.
+	 * @return list<string>|string The references, or an omission reason.
 	 */
-	private function attachments( mixed $attachments ): ?array {
+	private function attachments( mixed $attachments ): array|string {
 		if ( is_string( $attachments ) ) {
 			$attachments = '' === $attachments ? array() : explode( "\n", str_replace( "\r\n", "\n", $attachments ) );
 		}
 		if ( ! is_array( $attachments ) ) {
-			return null;
+			return Omission::ATTACHMENT_OUTSIDE_UPLOADS;
 		}
 
-		$prefix = $this->uploads_basedir . '/';
-		$files  = array();
-		foreach ( $attachments as $path ) {
-			if ( ! is_string( $path ) || ! str_starts_with( $path, $prefix ) ) {
-				return null;
+		$files = array();
+		foreach ( $attachments as $name => $path ) {
+			if ( is_string( $name ) ) {
+				return Omission::ATTACHMENT_NAME_OVERRIDE;
 			}
-			$relative = '/' . substr( $path, strlen( $prefix ) );
-			$marker   = strpos( $path, '/uploads/' );
-			if ( false === $marker || substr( $path, $marker + strlen( '/uploads/' ) - 1 ) !== $relative ) {
-				return null;
+			$reference = is_string( $path ) ? $this->uploads->reference_for( $path ) : null;
+			if ( null === $reference ) {
+				return Omission::ATTACHMENT_OUTSIDE_UPLOADS;
 			}
-			$files[] = $relative;
+			$files[] = $reference;
 		}
 
 		return $files;

@@ -35,19 +35,54 @@ final class LegacyEntryRepository {
 	}
 
 	/**
-	 * Creates the table only when the stored version differs and the table is
-	 * missing, like v1.1.6 on plugins_loaded, but without dbDelta: an existing
-	 * table is never altered (ARCHITECTURE §3).
+	 * Creates the table when the stored version differs and the table is
+	 * missing, like v1.1.6 on plugins_loaded, but without dbDelta
+	 * (ARCHITECTURE §3):
+	 * - an existing table is never altered, and its version option is left as it is;
+	 * - the version is set to 1.1 only after the new table's columns are verified;
+	 * - a failed or unverifiable creation leaves the option unchanged.
 	 */
 	public function ensure_table(): void {
-		if ( get_option( LegacySchema::VERSION_OPTION ) === LegacySchema::VERSION ) {
+		if ( get_option( LegacySchema::VERSION_OPTION ) === LegacySchema::VERSION || $this->table_exists() ) {
 			return;
 		}
 
-		$this->db->query( sprintf( LegacySchema::CREATE_TABLE, $this->table(), $this->db->collate ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Fixed DDL; the table name comes from the site prefix.
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$this->db->query( sprintf( LegacySchema::CREATE_TABLE, $this->table(), $this->db->collate ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Fixed DDL; the table name comes from the site prefix.
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
 
-		$exists = $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $this->db->esc_like( $this->table() ) ) ) === $this->table();
-		update_option( LegacySchema::VERSION_OPTION, $exists ? LegacySchema::VERSION : '0' );
+		if ( $this->table_exists() && $this->schema_matches() ) {
+			update_option( LegacySchema::VERSION_OPTION, LegacySchema::VERSION );
+		}
+	}
+
+	/**
+	 * Whether the legacy table exists for the current site (reads the database each call).
+	 *
+	 * @phpstan-impure
+	 */
+	private function table_exists(): bool {
+		return $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $this->db->esc_like( $this->table() ) ) ) === $this->table();
+	}
+
+	/**
+	 * Whether the table has exactly the v1.1.6 columns and types, in order.
+	 */
+	private function schema_matches(): bool {
+		$columns = $this->db->get_results( $this->db->prepare( 'SHOW COLUMNS FROM %i', $this->table() ), ARRAY_A );
+		$actual  = array();
+		foreach ( is_array( $columns ) ? $columns : array() as $column ) {
+			$field = $column['Field'] ?? null;
+			$type  = $column['Type'] ?? null;
+			if ( is_string( $field ) && is_string( $type ) ) {
+				$actual[ $field ] = (string) preg_replace( '/^int\(\d+\)/', 'int', strtolower( $type ) );
+			}
+		}
+
+		return LegacySchema::COLUMNS === $actual;
 	}
 
 	/**
@@ -57,8 +92,11 @@ final class LegacyEntryRepository {
 	 */
 	public function insert( array $row ): ?int {
 		$suppress = $this->db->suppress_errors( true );
-		$result   = $this->db->insert( $this->table(), $row, array_fill( 0, count( $row ), '%s' ) );
-		$this->db->suppress_errors( $suppress );
+		try {
+			$result = $this->db->insert( $this->table(), $row, array_fill( 0, count( $row ), '%s' ) );
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
 
 		return ( 1 === $result && $this->db->insert_id > 0 ) ? (int) $this->db->insert_id : null;
 	}

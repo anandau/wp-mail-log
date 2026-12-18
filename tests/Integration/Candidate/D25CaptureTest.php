@@ -45,6 +45,8 @@ final class D25CaptureTest extends CandidateTestCase {
 			'recipients over 100'        => array( array( 'to' => $recipients ), 'recipients_too_long' ),
 			'header line with newline'   => array( array( 'headers' => array( "X-A: 1\r\nX-B: 2" ) ), 'unsupported_headers' ),
 			'message over 64 KiB'        => array( array( 'message' => str_repeat( 'm', 65536 ) ), 'message_too_long' ),
+			'embeds'                     => array( array( 'embeds' => array( 'logo' => '/tmp/logo.png' ) ), 'embeds_unsupported' ),
+			'attachment name override'   => array( array( 'attachments' => array( 'report.pdf' => '/tmp/report.pdf' ) ), 'attachment_name_override' ),
 		);
 	}
 
@@ -64,17 +66,77 @@ final class D25CaptureTest extends CandidateTestCase {
 				'message'     => 'M',
 				'headers'     => '',
 				'attachments' => array(),
+				'embeds'      => array(),
 			),
 			$override
 		);
 
-		$this->assertTrue( wp_mail( $atts['to'], $atts['subject'], $atts['message'], $atts['headers'], $atts['attachments'] ) );
+		$this->assertTrue( wp_mail( $atts['to'], $atts['subject'], $atts['message'], $atts['headers'], $atts['attachments'], $atts['embeds'] ) );
 
 		$this->assertSame( array(), $this->rows() );
 		$this->assertSame( array( $reason => 1 ), $this->omission_counts() );
 		$this->assertCount( 1, $this->sent );
 		$this->assertSame( $atts['subject'], $this->sent[0]['subject'] );
 		$this->assertSame( $atts['attachments'], $this->sent[0]['attachments'] );
+		$this->assertSame( $atts['embeds'], $this->sent[0]['embeds'] );
+	}
+
+	/**
+	 * A file in uploads whose name contains the reference delimiter is omitted (review F7).
+	 */
+	public function test_attachment_with_comma_is_omitted(): void {
+		$this->upload_file( '2026/01/a,b.pdf' );
+
+		$this->assertTrue( wp_mail( 'one@example.test', 'S', 'M', '', array( wp_get_upload_dir()['basedir'] . '/2026/01/a,b.pdf' ) ) );
+
+		$this->assertSame( array(), $this->rows() );
+		$this->assertSame( array( 'attachment_outside_uploads' => 1 ), $this->omission_counts() );
+	}
+
+	/**
+	 * A recorder that always throws cannot interrupt mail (review F10).
+	 */
+	public function test_failing_recorder_never_reaches_mail(): void {
+		global $wpdb;
+		$recorder = new class() implements \WPVibes\WPMailLog\Application\Capture\OmissionRecorder {
+			/**
+			 * Always fails.
+			 *
+			 * @param string $reason Reason.
+			 * @param int    $time   Time.
+			 * @throws \RuntimeException Always.
+			 */
+			public function record( string $reason, int $time ): void {
+				throw new \RuntimeException( 'Synthetic recorder failure' );
+			}
+
+			/**
+			 * No totals.
+			 *
+			 * @return array<string, array{count: int, last_seen: int}>
+			 */
+			public function totals(): array {
+				return array();
+			}
+		};
+		remove_all_filters( 'wp_mail' );
+		( new \WPVibes\WPMailLog\Bootstrap\Plugin( $wpdb, $recorder ) )->register_capture();
+		$throw = static function ( string $query ): string {
+			if ( str_starts_with( $query, 'INSERT INTO `' . self::table() . '`' ) ) {
+				throw new \RuntimeException( 'Synthetic storage failure' );
+			}
+			return $query;
+		};
+
+		$this->transport_result = false;
+		$this->assertFalse( wp_mail( 'one@example.test', str_repeat( 'S', 251 ), 'M' ) );
+		add_filter( 'query', $throw );
+		$this->assertFalse( wp_mail( 'one@example.test', 'Storage', 'M' ) );
+		remove_filter( 'query', $throw );
+
+		$this->assertCount( 2, $this->sent );
+		$this->assertSame( str_repeat( 'S', 251 ), $this->sent[0]['subject'] );
+		$this->assertSame( 'Storage', $this->sent[1]['subject'] );
 	}
 
 	/**
@@ -131,6 +193,7 @@ final class D25CaptureTest extends CandidateTestCase {
 	 * An exception inside capture is counted; mail is unaffected.
 	 */
 	public function test_capture_error_never_reaches_mail(): void {
+		global $wpdb;
 		$throw = static function ( string $query ): string {
 			if ( str_starts_with( $query, 'INSERT INTO `' . self::table() . '`' ) ) {
 				throw new \RuntimeException( 'Synthetic storage failure' );
@@ -139,10 +202,15 @@ final class D25CaptureTest extends CandidateTestCase {
 		};
 		add_filter( 'query', $throw );
 
-		$this->assertTrue( wp_mail( 'one@example.test', 'S', 'M' ) );
+		foreach ( array( false, true ) as $initial ) {
+			$wpdb->suppress_errors( $initial );
+			$this->assertTrue( wp_mail( 'one@example.test', 'S', 'M' ) );
+			$this->assertSame( $initial, $wpdb->suppress_errors, 'Error suppression is restored after a throwing insert (review F9).' );
+		}
+		$wpdb->suppress_errors( false );
 
 		remove_filter( 'query', $throw );
-		$this->assertCount( 1, $this->sent );
-		$this->assertSame( array( 'capture_error' => 1 ), $this->omission_counts() );
+		$this->assertCount( 2, $this->sent );
+		$this->assertSame( array( 'capture_error' => 2 ), $this->omission_counts() );
 	}
 }

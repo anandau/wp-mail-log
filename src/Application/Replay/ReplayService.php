@@ -11,14 +11,17 @@ namespace WPVibes\WPMailLog\Application\Replay;
 
 use WP_Error;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 
 /**
  * Keeps the v1 request and response contract while enforcing D27:
- * - attachments must belong to the record and resolve inside uploads;
- * - records with an unusable attachment reference are refused (D25);
- * - uploads go to a private random temporary file and are deleted after sending;
- * - mail goes only to the confirmed `to_email`: To, Cc and Bcc header lines
- *   are removed from stored and request headers.
+ * - the confirmed address is validated as typed, before any cleanup;
+ * - attachments must belong to the record and resolve to a file in the current site's uploads;
+ * - records whose attachment flag and references disagree, or with any unusable
+ *   or ambiguous reference, are refused (D25);
+ * - uploads go to a private random temporary file and are always deleted;
+ * - mail goes only to the confirmed address: header lines that core would read
+ *   as To, Cc or Bcc, and lines with control characters, are removed.
  */
 final class ReplayService {
 
@@ -35,13 +38,13 @@ final class ReplayService {
 	/**
 	 * Creates the service.
 	 *
-	 * @param LegacyEntryRepository                 $repository      Legacy table.
-	 * @param string                                $uploads_basedir Uploads directory without a trailing slash.
-	 * @param (callable(string, string): bool)|null $mover        Upload mover, injectable for tests.
+	 * @param LegacyEntryRepository                 $repository Legacy table.
+	 * @param SiteUploads                           $uploads    Current site's uploads, resolved per call.
+	 * @param (callable(string, string): bool)|null $mover      Upload mover, injectable for tests.
 	 */
 	public function __construct(
 		private readonly LegacyEntryRepository $repository,
-		private readonly string $uploads_basedir,
+		private readonly SiteUploads $uploads,
 		?callable $mover = null,
 	) {
 		$this->mover = $mover ?? static fn( string $from, string $to ): bool => move_uploaded_file( $from, $to );
@@ -67,12 +70,12 @@ final class ReplayService {
 		if ( ! in_array( $type, array( 'forward', 'resend' ), true ) ) {
 			return new WP_Error( 'invalid_type', __( 'Invalid type.', 'wpv-wml' ), array( 'status' => 400 ) );
 		}
-		$email = sanitize_email( self::scalar( $params['to_email'] ?? '' ) );
-		if ( ! is_email( $email ) ) {
+		$email = trim( self::scalar( $params['to_email'] ?? '' ), " \t" );
+		if ( ! is_email( $email ) || sanitize_email( $email ) !== $email ) {
 			return new WP_Error( 'invalid_email', __( 'Invalid recipient email.', 'wpv-wml' ), array( 'status' => 400 ) );
 		}
 
-		$stored = $this->stored_files( (string) ( $record['files'] ?? '' ) );
+		$stored = $this->stored_files( $record );
 		if ( null === $stored ) {
 			return self::NOT_FOUND_FILE;
 		}
@@ -90,38 +93,43 @@ final class ReplayService {
 		}
 
 		$temporary = array();
-		foreach ( $files as $file ) {
-			$moved = $this->receive_upload( $file );
-			if ( is_string( $moved ) ) {
-				self::delete_all( $temporary );
-				return $moved;
+		try {
+			foreach ( $files as $file ) {
+				$moved = $this->receive_upload( $file, $temporary );
+				if ( is_string( $moved ) ) {
+					return $moved;
+				}
+				$attachments[ $moved['name'] ] = $moved['path'];
 			}
-			$temporary[]                   = $moved['path'];
-			$attachments[ $moved['name'] ] = $moved['path'];
+
+			return wp_mail( $email, (string) ( $record['subject'] ?? '' ), (string) ( $record['message'] ?? '' ), self::without_routing_headers( $headers ), $attachments );
+		} finally {
+			self::delete_all( $temporary );
 		}
-
-		$result = wp_mail( $email, (string) ( $record['subject'] ?? '' ), (string) ( $record['message'] ?? '' ), self::without_routing_headers( $headers ), $attachments );
-		self::delete_all( $temporary );
-
-		return $result;
 	}
 
 	/**
-	 * The record's attachments as absolute paths keyed by stored reference;
-	 * null when any reference is unusable (outside uploads or missing).
+	 * The record's attachments as paths keyed by reference (without the leading
+	 * slash); null when the record is incomplete or any reference is unusable.
 	 *
-	 * @param string $files Stored attachments_file value.
+	 * @param array<string, string|null> $record Legacy row.
 	 * @return array<string, string>|null
 	 */
-	private function stored_files( string $files ): ?array {
+	private function stored_files( array $record ): ?array {
+		$flag  = $record['attachments'] ?? null;
+		$files = (string) ( $record['files'] ?? '' );
+		if ( '' === $files ) {
+			return 'true' === $flag ? null : array();
+		}
+		if ( 'true' !== $flag ) {
+			return null;
+		}
+
 		$out = array();
 		foreach ( explode( ',', $files ) as $reference ) {
 			$reference = trim( $reference );
-			if ( '' === $reference ) {
-				continue;
-			}
-			$path = $this->contained( ltrim( (string) preg_replace( '#^/uploads/#', '', $reference ), '/' ) );
-			if ( ! str_starts_with( $reference, '/' ) || null === $path ) {
+			$path      = '' === $reference ? null : $this->uploads->resolve( $reference );
+			if ( null === $path ) {
 				return null;
 			}
 			$out[ ltrim( $reference, '/' ) ] = $path;
@@ -160,11 +168,13 @@ final class ReplayService {
 
 	/**
 	 * Moves one upload to a private temporary file after checking its real type.
+	 * The target is added to $temporary before the move, so it is always deleted.
 	 *
-	 * @param mixed $file One $_FILES entry.
+	 * @param mixed    $file      One $_FILES entry.
+	 * @param string[] $temporary Temporary files to delete; extended in place.
 	 * @return array{name: string, path: string}|string The file, or a v1 error string.
 	 */
-	private function receive_upload( mixed $file ): array|string {
+	private function receive_upload( mixed $file, array &$temporary ): array|string {
 		$error = is_array( $file ) ? ( $file['error'] ?? 1 ) : 1;
 		if ( ! is_array( $file ) || ! is_string( $file['name'] ?? null ) || ! is_string( $file['tmp_name'] ?? null ) || ! is_numeric( $error ) || 0 !== (int) $error ) {
 			return self::NOT_FOUND_FILE;
@@ -175,11 +185,15 @@ final class ReplayService {
 			return self::TYPE_NOT_ALLOWED;
 		}
 
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
 		$target = wp_tempnam( 'wml-upload' );
-		if ( '' === $target || ! ( $this->mover )( $file['tmp_name'], $target ) ) {
-			if ( '' !== $target && is_file( $target ) ) {
-				wp_delete_file( $target );
-			}
+		if ( '' === $target ) {
+			return self::NOT_FOUND_FILE;
+		}
+		$temporary[] = $target;
+		if ( ! ( $this->mover )( $file['tmp_name'], $target ) ) {
 			return self::NOT_FOUND_FILE;
 		}
 
@@ -190,34 +204,27 @@ final class ReplayService {
 	}
 
 	/**
-	 * Path of an uploads-relative reference (as v1.1.6 builds it), or null when
-	 * it does not resolve to a file inside uploads.
+	 * Keeps only header lines that core would not read as a recipient field.
 	 *
-	 * @param string $relative Path relative to uploads.
-	 */
-	private function contained( string $relative ): ?string {
-		$path = $this->uploads_basedir . '/' . $relative;
-		$base = realpath( $this->uploads_basedir );
-		$real = realpath( $path );
-		if ( false === $base || false === $real || ! is_file( $real ) || ! str_starts_with( $real, $base . DIRECTORY_SEPARATOR ) ) {
-			return null;
-		}
-
-		return $path;
-	}
-
-	/**
-	 * Removes To, Cc and Bcc header lines so mail reaches only the confirmed recipient.
+	 * Splits like wp_mail() (CRLF to LF, then LF) and names fields like it
+	 * (trim, text before the first colon, trim, lowercase). Lines containing any
+	 * other control character are dropped as malformed.
 	 *
 	 * @param string $headers Header text.
 	 */
 	private static function without_routing_headers( string $headers ): string {
-		$lines = preg_split( '/\r\n|\r|\n/', $headers );
-		$kept  = array();
-		foreach ( is_array( $lines ) ? $lines : array() as $line ) {
-			if ( 1 !== preg_match( '/^\s*(to|cc|bcc)\s*:/i', $line ) ) {
-				$kept[] = $line;
+		$kept = array();
+		foreach ( explode( "\n", str_replace( "\r\n", "\n", $headers ) ) as $line ) {
+			if ( 1 === preg_match( '/[\x00-\x08\x0B-\x1F\x7F]/', $line ) ) {
+				continue;
 			}
+			if ( str_contains( $line, ':' ) ) {
+				$name = strtolower( trim( explode( ':', trim( $line ), 2 )[0] ) );
+				if ( in_array( $name, array( 'to', 'cc', 'bcc' ), true ) ) {
+					continue;
+				}
+			}
+			$kept[] = $line;
 		}
 
 		return implode( "\r\n", $kept );
@@ -227,8 +234,6 @@ final class ReplayService {
 	 * Deletes temporary files.
 	 *
 	 * @param string[] $paths Paths.
-	 *
-	 * @phpstan-param list<string> $paths
 	 */
 	private static function delete_all( array $paths ): void {
 		foreach ( $paths as $path ) {

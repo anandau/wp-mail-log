@@ -38,7 +38,7 @@ Derived from `2605662` (`classes/`, `includes/bootstrap.php`, `wp-mail-log.php`)
 | `POST wml/v1/settings` | Only `callback: wml_save_config` (`invalid_callback` 400 otherwise); saves `deleteLogs`/`deleteDays` to `wpv_wml_settings` | None. The settings stay dormant (D08) |
 | Permissions | `manage_options` for every route; `rest_forbidden` 401 | Object checks added for replay (below) |
 | Admin | Menu slug `wp-mail-log` (`dashicons-email-alt`, position 25), screen `toplevel_page_wp-mail-log`, `wml/nav_links` filter, `assets/css/admin.css` on all admin screens | Stored HTML is never injected (isolated preview, 1D/1E) |
-| Lifecycle | `dbDelta` runs on `plugins_loaded` when `wml_db_version` ≠ `1.1`. Activation and deactivation hooks are **not registered** (commented out), so the cleanup callback is never scheduled or cleared. No uninstall routine, so data is kept | The candidate never runs `dbDelta` against an existing legacy table (ARCHITECTURE §3) |
+| Lifecycle | `dbDelta` runs on `plugins_loaded` when `wml_db_version` ≠ `1.1`. Activation and deactivation hooks are **not registered** (commented out), so the cleanup callback is never scheduled or cleared. No uninstall routine, so data is kept | The candidate never runs `dbDelta` against an existing legacy table and never marks an existing or unverified table current (ARCHITECTURE §3) |
 
 Public names kept: slug, main file, `WML_*` constants, text domain `wpv-wml`, route namespace, filter names and option names.
 
@@ -68,7 +68,16 @@ Public names kept: slug, main file, `WML_*` constants, text domain `wpv-wml`, ro
 D25 implementation details, interpreting "represent faithfully":
 - Array headers are stored as one CRLF-joined string when every element is a string without line breaks, which is exactly how `wp_mail()` reads them. Otherwise they are omitted (`unsupported_headers`).
 - String attachments are expanded the way `wp_mail()` expands them.
-- Paths outside uploads, over-long values and anything else that would be lossy are omitted and counted.
+- Paths outside the current site's uploads or containing the reference delimiter (a comma), embeds, attachment name overrides, over-long values and anything else that would be lossy are omitted and counted.
+- References keep the v1.1.6 form, relative to the uploads root (`/sites/N/…` on a subsite). They are resolved per call for the site that is current, and a multisite main site never resolves `/sites/…`.
+
+Replay hardening from the 1B review:
+- the confirmed address is validated as typed;
+- header lines are filtered by core's own field parsing, and lines with control characters are dropped;
+- the attachment flag and references must agree; ambiguous `/uploads/…` references are refused;
+- temporary uploads are deleted in `finally`.
+
+Lifecycle: an existing table is never altered, and its version option is never forced. The option is set to 1.1 only after a newly created table's columns are verified.
 
 Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Candidate*` subclass against `src/`. The candidate run skips only the `parity-change-d25`/`parity-change-d27` tests, which `tests/Integration/Candidate/D25*`/`D27*` replace, and the `parity-1e` admin tests.
 

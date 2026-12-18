@@ -16,6 +16,7 @@ use WPVibes\WPMailLog\Application\Capture\OmissionRecorder;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyRowBuilder;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 use WPVibes\WPMailLog\Rest\V1\LegacyRoutes;
 
 /**
@@ -41,22 +42,28 @@ final class Plugin {
 	private CaptureService $capture;
 
 	/**
+	 * Current site's uploads, resolved per call.
+	 *
+	 * @var SiteUploads
+	 */
+	private SiteUploads $uploads;
+
+	/**
 	 * Creates the runtime.
 	 *
-	 * @param wpdb                                  $db              Database connection for the current site.
-	 * @param string                                $uploads_basedir Uploads directory without a trailing slash.
-	 * @param OmissionRecorder|null                 $omissions       Omission counters (in memory until 1C).
-	 * @param (callable(string, string): bool)|null $upload_mover    Upload mover for replay, injectable for tests.
+	 * @param wpdb                                  $db           Database connection; its prefix follows switch_to_blog().
+	 * @param OmissionRecorder|null                 $omissions    Omission counters (in memory until 1C).
+	 * @param (callable(string, string): bool)|null $upload_mover Upload mover for replay, injectable for tests.
 	 */
 	public function __construct(
 		wpdb $db,
-		private readonly string $uploads_basedir,
-		private readonly ?OmissionRecorder $omissions = null,
+		?OmissionRecorder $omissions = null,
 		private readonly mixed $upload_mover = null,
 	) {
+		$this->uploads    = new SiteUploads();
 		$this->repository = new LegacyEntryRepository( $db );
 		$this->capture    = new CaptureService(
-			new LegacyRowBuilder( $uploads_basedir ),
+			new LegacyRowBuilder( $this->uploads ),
 			$this->repository,
 			$omissions ?? new InMemoryOmissionRecorder()
 		);
@@ -74,7 +81,7 @@ final class Plugin {
 	 */
 	public function register_rest_routes(): void {
 		$mover = is_callable( $this->upload_mover ) ? $this->upload_mover : null;
-		( new LegacyRoutes( $this->repository, new ReplayService( $this->repository, $this->uploads_basedir, $mover ), $this->uploads_basedir ) )->register();
+		( new LegacyRoutes( $this->repository, new ReplayService( $this->repository, $this->uploads, $mover ), $this->uploads ) )->register();
 	}
 
 	/**

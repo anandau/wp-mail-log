@@ -22,6 +22,8 @@ final class Omission {
 	public const UNSUPPORTED_RECIPIENTS     = 'unsupported_recipients';
 	public const ATTACHMENT_OUTSIDE_UPLOADS = 'attachment_outside_uploads';
 	public const ATTACHMENTS_TOO_LONG       = 'attachments_too_long';
+	public const ATTACHMENT_NAME_OVERRIDE   = 'attachment_name_override';
+	public const EMBEDS_UNSUPPORTED         = 'embeds_unsupported';
 	public const INSERT_FAILED              = 'insert_failed';
 	public const CAPTURE_ERROR              = 'capture_error';
 
@@ -37,6 +39,8 @@ final class Omission {
 		self::UNSUPPORTED_RECIPIENTS,
 		self::ATTACHMENT_OUTSIDE_UPLOADS,
 		self::ATTACHMENTS_TOO_LONG,
+		self::ATTACHMENT_NAME_OVERRIDE,
+		self::EMBEDS_UNSUPPORTED,
 		self::INSERT_FAILED,
 		self::CAPTURE_ERROR,
 	);

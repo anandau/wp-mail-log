@@ -30,6 +30,21 @@ final class LegacySchema {
 	public const TEXT_BYTES = 65535;
 
 	/**
+	 * Columns and types of the table v1.1.6 creates, in order (integer display widths ignored).
+	 */
+	public const COLUMNS = array(
+		'id'               => 'int',
+		'to_email'         => 'varchar(100)',
+		'subject'          => 'varchar(250)',
+		'message'          => 'text',
+		'headers'          => 'text',
+		'attachments'      => 'varchar(50)',
+		'sent_date'        => 'varchar(50)',
+		'captured_gmt'     => 'varchar(50)',
+		'attachments_file' => 'text',
+	);
+
+	/**
 	 * DDL used by v1.1.6, for a missing table only. `%1$s` is the table and `%2$s` the collation.
 	 */
 	public const CREATE_TABLE = 'CREATE TABLE IF NOT EXISTS %1$s (

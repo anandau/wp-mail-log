@@ -49,10 +49,23 @@ final class CaptureService {
 			$this->capture( is_array( $atts ) ? $atts : array() );
 		} catch ( Throwable $e ) {
 			unset( $e );
-			$this->omissions->record( Omission::CAPTURE_ERROR, time() );
+			$this->record( Omission::CAPTURE_ERROR );
 		}
 
 		return $atts;
+	}
+
+	/**
+	 * Records an omission; a failing recorder is ignored so mail is never affected.
+	 *
+	 * @param string $reason One of Omission::ALL.
+	 */
+	private function record( string $reason ): void {
+		try {
+			$this->omissions->record( $reason, time() );
+		} catch ( Throwable $e ) {
+			unset( $e );
+		}
 	}
 
 	/**
@@ -63,7 +76,7 @@ final class CaptureService {
 	private function capture( array $atts ): void {
 		$result = $this->builder->build( $atts );
 		if ( null === $result->row ) {
-			$this->omissions->record( $result->reason ?? Omission::CAPTURE_ERROR, time() );
+			$this->record( $result->reason ?? Omission::CAPTURE_ERROR );
 			return;
 		}
 
@@ -72,7 +85,7 @@ final class CaptureService {
 		$row['captured_gmt'] = current_time( 'mysql', true );
 
 		if ( null === $this->repository->insert( $row ) ) {
-			$this->omissions->record( Omission::INSERT_FAILED, time() );
+			$this->record( Omission::INSERT_FAILED );
 			return;
 		}
 

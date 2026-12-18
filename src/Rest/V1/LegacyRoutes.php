@@ -17,6 +17,7 @@ use WPVibes\WPMailLog\Application\Logs\LogQuery;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\MessageFilter;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 
 /**
  * Same routes, methods, parameters and response fields as v1.1.6 (D07, D27).
@@ -33,14 +34,14 @@ final class LegacyRoutes {
 	/**
 	 * Creates the routes.
 	 *
-	 * @param LegacyEntryRepository $repository      Legacy table.
-	 * @param ReplayService         $replay          Resend and forward.
-	 * @param string                $uploads_basedir Uploads directory without a trailing slash.
+	 * @param LegacyEntryRepository $repository Legacy table.
+	 * @param ReplayService         $replay     Resend and forward.
+	 * @param SiteUploads           $uploads    Current site's uploads, resolved per call.
 	 */
 	public function __construct(
 		private readonly LegacyEntryRepository $repository,
 		private readonly ReplayService $replay,
-		private readonly string $uploads_basedir,
+		private readonly SiteUploads $uploads,
 	) {}
 
 	/**
@@ -202,7 +203,9 @@ final class LegacyRoutes {
 
 	/**
 	 * Attachment metadata (v1) for one stored reference (v1.1.6 drops the first
-	 * character of a name without a slash; kept for parity).
+	 * character of a name without a slash; kept for parity). `exist` is true
+	 * only for a file the reference resolves to inside the current site's
+	 * uploads, so unsafe references never disclose anything (D27).
 	 *
 	 * @param string $reference Stored reference such as "/2026/01/a.pdf".
 	 * @return array{name: string, path: string, exist: bool}
@@ -213,7 +216,7 @@ final class LegacyRoutes {
 		return array(
 			'name'  => substr( $reference, false === $slash ? 1 : $slash + 1 ),
 			'path'  => $reference,
-			'exist' => file_exists( $this->uploads_basedir . $reference ),
+			'exist' => null !== $this->uploads->resolve( $reference ),
 		);
 	}
 }

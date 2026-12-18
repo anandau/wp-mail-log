@@ -40,9 +40,8 @@ final class CandidateRuntime implements Runtime {
 		$this->omissions = new InMemoryOmissionRecorder();
 		$this->plugin    = new Plugin(
 			$wpdb,
-			wp_get_upload_dir()['basedir'],
 			$this->omissions,
-			static fn( string $from, string $to ): bool => copy( $from, $to )
+			static fn( string $from, string $to ): bool => is_file( $from ) && copy( $from, $to )
 		);
 	}
 
