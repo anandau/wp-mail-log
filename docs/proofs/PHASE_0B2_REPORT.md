@@ -204,8 +204,8 @@ The CI run of round 0 showed the same shape on slower infrastructure: observer +
 
 ## 7. Decisions
 - **Resolved in round 1:** D15 B, D22 C and D23 A.
-- **D20 (accept ADR-0002).** Pending; the revised storage proofs passed review round 1.
-- **D21 (ADR-0003).** Deferred; the guarantee is withdrawn after round 2. The owner chooses how Phase 1 may use outcome correlation. Options identified, none implemented:
+- **D20 (accept ADR-0002).** Accepted by Anand on 2026-12-18 ([D20](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891537)).
+- **D21 (ADR-0003).** The guarantee was withdrawn after round 2. On 2026-12-18 Anand chose **option (c)** ([D21](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891922)). The options were:
   - (a) show transport outcomes only as best-effort with an explicit confidence label and the documented failure cases;
   - (b) correlate only through explicit integrations or a transport adapter that owns the send (needs an architecture decision, because it is no longer passive);
   - (c) do not show per-attempt outcomes in Phase 1.
