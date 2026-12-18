@@ -47,12 +47,13 @@ final class LogsRouteParityTest extends ParityTestCase {
 				'sent_date' => '2026-12-01 09:05:07',
 			)
 		);
-		$this->insert_row();
+		$this->insert_row( array( 'sent_date' => '2026-12-02 10:00:00' ) );
+		$this->insert_row( array( 'sent_date' => '2027-01-01 00:00:00' ) );
 
 		$response = $this->list(
 			array(
 				'startDate' => '2026-11-01',
-				'endDate'   => gmdate( 'Y-m-d', time() + DAY_IN_SECONDS ),
+				'endDate'   => '2026-12-31',
 				'pageSize'  => 10,
 				'pageIndex' => 0,
 			)
@@ -103,48 +104,114 @@ final class LogsRouteParityTest extends ParityTestCase {
 	}
 
 	/**
-	 * Without dates the range is the last 30 days, compared by date only.
+	 * Without dates the range is the last 30 days, compared by date only: day 30
+	 * is included (any time of day), day 31 is not.
 	 */
 	public function test_default_range_is_last_30_days(): void {
-		$this->insert_row( array( 'sent_date' => gmdate( 'Y-m-d H:i:s', time() - 40 * DAY_IN_SECONDS ) ) );
-		$recent = $this->insert_row( array( 'sent_date' => gmdate( 'Y-m-d H:i:s', time() - 29 * DAY_IN_SECONDS ) ) );
+		$now = time();
+		$this->insert_row( array( 'sent_date' => gmdate( 'Y-m-d 23:59:59', $now - 31 * DAY_IN_SECONDS ) ) );
+		$day30 = $this->insert_row( array( 'sent_date' => gmdate( 'Y-m-d 00:00:00', $now - 30 * DAY_IN_SECONDS ) ) );
+		$today = $this->insert_row( array( 'sent_date' => gmdate( 'Y-m-d 23:59:59', $now ) ) );
+		$this->insert_row( array( 'sent_date' => gmdate( 'Y-m-d 00:00:00', $now + DAY_IN_SECONDS ) ) );
 
 		$data = $this->list( array( 'pageSize' => 10 ) )->get_data();
 
-		$this->assertSame( array( (string) $recent ), array_column( $data['data'], 'id' ) );
+		$this->assertSame( array( (string) $today, (string) $day30 ), array_column( $data['data'], 'id' ) );
+		$this->assertSame( '2', $data['totalRows'] );
 	}
 
 	/**
-	 * Conditional filters on allowed keys and operators; unknown ones are ignored.
+	 * Explicit dates are inclusive on both ends, compared by date only.
 	 */
-	public function test_filters(): void {
-		$this->insert_row( array( 'subject' => 'Order shipped' ) );
-		$match = $this->insert_row( array( 'subject' => 'Password reset' ) );
+	public function test_explicit_range_is_inclusive(): void {
+		$this->insert_row( array( 'sent_date' => '2026-03-09 23:59:59' ) );
+		$first = $this->insert_row( array( 'sent_date' => '2026-03-10 00:00:00' ) );
+		$last  = $this->insert_row( array( 'sent_date' => '2026-03-12 23:59:59' ) );
+		$this->insert_row( array( 'sent_date' => '2026-03-13 00:00:00' ) );
 
-		$like = $this->list(
+		$data = $this->list(
 			array(
-				'pageSize' => 10,
-				'filter'   => array(
-					array(
-						'key'      => 'subject',
-						'operator' => 'LIKE',
-						'value'    => 'Password',
-					),
-					array(
-						'key'      => 'headers',
-						'operator' => 'LIKE',
-						'value'    => 'ignored',
-					),
-					array(
-						'key'      => 'subject',
-						'operator' => 'REGEXP',
-						'value'    => 'ignored',
-					),
-				),
+				'pageSize'  => 10,
+				'startDate' => '2026-03-10 15:00:00',
+				'endDate'   => '2026-03-12 01:00:00',
 			)
 		)->get_data();
-		$this->assertSame( array( (string) $match ), array_column( $like['data'], 'id' ) );
-		$this->assertSame( '1', $like['totalRows'] );
+
+		$this->assertSame( array( (string) $last, (string) $first ), array_column( $data['data'], 'id' ) );
+	}
+
+	/**
+	 * Filter cases: each field and operator, AND and OR within the range, and
+	 * ignored keys and operators. Fixture rows are A, B, C (see test_filters).
+	 *
+	 * @return array<string, array{0: list<array<string, string>>, 1: string, 2: list<string>}>
+	 */
+	public static function filter_cases(): array {
+		$f = static fn( string $key, string $operator, string $value ): array => array(
+			'key'      => $key,
+			'operator' => $operator,
+			'value'    => $value,
+		);
+
+		return array(
+			'to_email LIKE'     => array( array( $f( 'to_email', 'LIKE', 'beta@' ) ), 'AND', array( 'B' ) ),
+			'to_email ='        => array( array( $f( 'to_email', '=', 'alpha@example.test' ) ), 'AND', array( 'A' ) ),
+			'subject NOT LIKE'  => array( array( $f( 'subject', 'NOT LIKE', 'Alpha' ) ), 'AND', array( 'C', 'B' ) ),
+			'subject !='        => array( array( $f( 'subject', '!=', 'Beta report' ) ), 'AND', array( 'C', 'A' ) ),
+			'message LIKE'      => array( array( $f( 'message', 'LIKE', 'third' ) ), 'AND', array( 'C' ) ),
+			'LIKE escapes %'    => array( array( $f( 'subject', 'LIKE', '100%' ) ), 'AND', array( 'C' ) ),
+			'AND of two'        => array( array( $f( 'subject', 'LIKE', 'report' ), $f( 'message', 'LIKE', 'second' ) ), 'AND', array( 'B' ) ),
+			'OR within range'   => array( array( $f( 'subject', '=', 'Alpha report' ), $f( 'subject', '=', 'Gamma 100% off' ) ), 'OR', array( 'C', 'A' ) ),
+			'unknown relation'  => array( array( $f( 'subject', 'LIKE', 'report' ), $f( 'message', 'LIKE', 'second' ) ), 'XOR', array( 'B' ) ),
+			'ignored key or op' => array( array( $f( 'headers', 'LIKE', 'x' ), $f( 'subject', 'REGEXP', 'x' ), $f( 'subject', 'LIKE', 'Alpha' ) ), 'AND', array( 'A' ) ),
+		);
+	}
+
+	/**
+	 * Conditional filters return exactly the matching rows and totals.
+	 *
+	 * @dataProvider filter_cases
+	 *
+	 * @param list<array<string, string>> $filter   Filter clauses.
+	 * @param string                      $relation filterRelation.
+	 * @param string[]                    $expected Expected fixture names, newest first.
+	 */
+	public function test_filters( array $filter, string $relation, array $expected ): void {
+		$ids = array(
+			'A' => $this->insert_row(
+				array(
+					'to_email' => 'alpha@example.test',
+					'subject'  => 'Alpha report',
+					'message'  => 'first body',
+				)
+			),
+			'B' => $this->insert_row(
+				array(
+					'to_email' => 'beta@example.test',
+					'subject'  => 'Beta report',
+					'message'  => 'second body',
+				)
+			),
+			'C' => $this->insert_row(
+				array(
+					'to_email' => 'gamma@example.test',
+					'subject'  => 'Gamma 100% off',
+					'message'  => 'third body',
+				)
+			),
+		);
+
+		$data = $this->list(
+			array(
+				'pageSize'       => 10,
+				'filter'         => $filter,
+				'filterRelation' => $relation,
+			)
+		)->get_data();
+
+		$expected_ids = array_map( static fn( string $name ): string => (string) $ids[ $name ], $expected );
+		$this->assertSame( $expected_ids, array_column( $data['data'], 'id' ) );
+		$this->assertSame( (string) count( $expected ), $data['totalRows'] );
 	}
 
 	/**
@@ -183,18 +250,23 @@ final class LogsRouteParityTest extends ParityTestCase {
 	}
 
 	/**
-	 * Defect: pageSize is not capped.
+	 * Defect: pageSize is not capped. 101 rows come back for pageSize 101, so a
+	 * cap at 100 fails this test.
 	 *
 	 * @group parity-change-d27
 	 */
 	public function test_page_size_is_uncapped(): void {
-		for ( $i = 0; $i < 3; $i++ ) {
-			$this->insert_row();
+		global $wpdb;
+		$now    = current_time( 'mysql' );
+		$values = array();
+		for ( $i = 0; $i < 101; $i++ ) {
+			$values[] = $wpdb->prepare( '(%s, %s, %s, %s, %s, %s, %s, %s)', 'r@example.test', "Row {$i}", 'M', '', 'false', $now, $now, '' );
 		}
+		$wpdb->query( 'INSERT INTO ' . self::table() . ' (to_email, subject, message, headers, attachments, sent_date, captured_gmt, attachments_file) VALUES ' . implode( ',', $values ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- Bulk fixture insert; each tuple is prepared.
 
-		$data = $this->list( array( 'pageSize' => 100000 ) )->get_data();
+		$data = $this->list( array( 'pageSize' => 101 ) )->get_data();
 
-		$this->assertCount( 3, $data['data'] );
+		$this->assertCount( 101, $data['data'] );
 	}
 
 	/**

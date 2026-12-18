@@ -69,6 +69,34 @@ final class DeleteAndSettingsRouteParityTest extends ParityTestCase {
 	}
 
 	/**
+	 * A failed DELETE query returns the failure envelope with HTTP 200 and keeps the rows.
+	 */
+	public function test_delete_database_failure(): void {
+		global $wpdb;
+		$id    = $this->insert_row();
+		$break = static function ( string $query ): string {
+			return str_starts_with( $query, 'DELETE FROM `' . self::table() . '`' ) ? 'DELETE FROM `wml_parity_missing_table` WHERE 0' : $query;
+		};
+		add_filter( 'query', $break );
+		$suppress = $wpdb->suppress_errors( true );
+
+		$response = $this->post_json( '/wml/v1/wml_logs/delete', array( $id ) );
+
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			array(
+				'status'  => 'failed',
+				'message' => 'Database error',
+			),
+			$response->get_data()
+		);
+		$this->assertCount( 1, $this->rows() );
+	}
+
+	/**
 	 * Only manage_options may delete.
 	 */
 	public function test_delete_requires_manage_options(): void {

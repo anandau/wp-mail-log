@@ -12,9 +12,10 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
 /**
  * Pins resend and forward through the fake transport. No mail is sent.
  *
- * Multipart uploads are not characterized here: the route moves them with
- * move_uploaded_file(), which only accepts real HTTP uploads. Their handling is
- * documented from code in docs/PHASE_1_PLAN.md and replaced under D27.
+ * Accepted multipart uploads are not characterized: the route moves them with
+ * move_uploaded_file(), which only accepts real HTTP uploads. The extension
+ * check that runs before the move is pinned (test_upload_with_disallowed_type).
+ * Upload handling is replaced under D27.
  *
  * @coversNothing
  * @group parity
@@ -178,8 +179,59 @@ final class SendMailRouteParityTest extends ParityTestCase {
 			)
 		);
 
+		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( 'File not found', $response->get_data() );
 		$this->assertSame( array(), $this->sent );
+	}
+
+	/**
+	 * Uploads with a disallowed extension are refused before any move or send.
+	 */
+	public function test_upload_with_disallowed_type(): void {
+		$id = $this->insert_row();
+
+		$response = $this->post_form(
+			self::ROUTE,
+			array(
+				'id'       => (string) $id,
+				'type'     => 'forward',
+				'to_email' => 'fwd@example.test',
+			),
+			array(
+				'file' => array(
+					'name'     => 'payload.php',
+					'type'     => 'application/x-php',
+					'tmp_name' => '/nonexistent/upload',
+					'error'    => 0,
+					'size'     => 9,
+				),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'File type not allowed', $response->get_data() );
+		$this->assertSame( array(), $this->sent );
+	}
+
+	/**
+	 * The route returns the wp_mail() result itself, including false.
+	 */
+	public function test_returns_false_when_sending_fails(): void {
+		$id                     = $this->insert_row();
+		$this->transport_result = false;
+
+		$response = $this->post_form(
+			self::ROUTE,
+			array(
+				'id'       => (string) $id,
+				'type'     => 'resend',
+				'to_email' => 'again@example.test',
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertFalse( $response->get_data() );
+		$this->assertCount( 1, $this->sent );
 	}
 
 	/**

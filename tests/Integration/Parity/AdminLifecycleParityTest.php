@@ -20,11 +20,41 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
 final class AdminLifecycleParityTest extends ParityTestCase {
 
 	/**
+	 * Whether the current test ran real DDL and must restore the table.
+	 *
+	 * @var bool
+	 */
+	private bool $ran_ddl = false;
+
+	/**
 	 * Boots the admin hooks for every test.
 	 */
 	public function set_up(): void {
 		parent::set_up();
+		$this->ran_ddl = false;
 		$this->runtime->boot_admin();
+	}
+
+	/**
+	 * After the rollback, restores the class-level table and version a DDL test changed.
+	 */
+	public function tear_down(): void {
+		parent::tear_down();
+		if ( $this->ran_ddl ) {
+			self::drop_legacy_table();
+			delete_option( 'wml_db_version' );
+			\WML\Classes\DbTable::create_db_table();
+		}
+	}
+
+	/**
+	 * Allows real DDL in this test. DDL commits the open transaction, so the
+	 * test must not write anything else before it; tear_down restores the table.
+	 */
+	private function allow_ddl(): void {
+		$this->ran_ddl = true;
+		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
 	}
 
 	/**
@@ -49,7 +79,8 @@ final class AdminLifecycleParityTest extends ParityTestCase {
 	}
 
 	/**
-	 * The navigation filter receives the two built-in links.
+	 * Navigation through public hooks: the top bar renders on screens listed by
+	 * wml/nav_links, which receives the two built-in links and may add more.
 	 *
 	 * @group parity-1e
 	 */
@@ -58,8 +89,8 @@ final class AdminLifecycleParityTest extends ParityTestCase {
 		add_filter(
 			'wml/nav_links',
 			static function ( array $nav ) use ( &$seen ): array {
-				$seen         = array_keys( $nav );
-				$nav['extra'] = array(
+				$seen             = array_keys( $nav );
+				$nav['dashboard'] = array(
 					'label'   => 'Extra',
 					'link'    => 'https://example.test/',
 					'top_nav' => true,
@@ -68,10 +99,47 @@ final class AdminLifecycleParityTest extends ParityTestCase {
 			}
 		);
 
-		$links = \WML\WP_MAIL_LOG::get_instance()->get_nav_links();
+		$render = static function ( string $screen ): string {
+			set_current_screen( $screen );
+			ob_start();
+			do_action( 'in_admin_header' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
+			return (string) ob_get_clean();
+		};
 
+		$this->assertStringContainsString( 'wml-topbar', $render( 'toplevel_page_wp-mail-log' ) );
 		$this->assertSame( array( 'toplevel_page_wp-mail-log', 'wp-mail-log_page_wpv-wpml-settings' ), $seen );
-		$this->assertArrayHasKey( 'extra', $links );
+		$this->assertStringContainsString( 'wml-topbar', $render( 'dashboard' ), 'A filtered-in screen gets the top bar.' );
+		$this->assertStringNotContainsString( 'wml-topbar', $render( 'edit-post' ) );
+		set_current_screen( 'front' );
+	}
+
+	/**
+	 * The plugin bootstrap registers capture on wp_mail at priority 10.
+	 *
+	 * @group parity-1b
+	 */
+	public function test_bootstrap_registers_capture_at_priority_10(): void {
+		$counts = array();
+		foreach ( array( 9, 11 ) as $priority ) {
+			add_filter(
+				'wp_mail',
+				function ( array $atts ) use ( &$counts, $priority ): array {
+					$counts[ $priority ] = count( $this->rows() );
+					return $atts;
+				},
+				$priority
+			);
+		}
+
+		$this->assertTrue( wp_mail( 'one@example.test', 'S', 'M' ) );
+
+		$this->assertSame(
+			array(
+				9  => 0,
+				11 => 1,
+			),
+			$counts
+		);
 	}
 
 	/**
@@ -103,6 +171,7 @@ final class AdminLifecycleParityTest extends ParityTestCase {
 	 */
 	public function test_table_created_on_version_mismatch(): void {
 		global $wpdb;
+		$this->allow_ddl();
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', self::table() ) );
 		delete_option( 'wml_db_version' );
 
@@ -119,6 +188,7 @@ final class AdminLifecycleParityTest extends ParityTestCase {
 	 */
 	public function test_table_not_recreated_when_version_matches(): void {
 		global $wpdb;
+		$this->allow_ddl();
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', self::table() ) );
 		update_option( 'wml_db_version', '1.1' );
 

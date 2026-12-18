@@ -17,8 +17,14 @@ use WP_REST_Server;
 use WP_UnitTestCase;
 
 /**
- * Characterization harness: a fresh legacy table, a fake transport, an
- * administrator, and a REST server, for each test.
+ * Characterization harness: a legacy table, a fake transport, an
+ * administrator, and a REST server.
+ *
+ * Transaction safety (review F7): the legacy table and the administrator are
+ * created once per class, outside the per-test transaction, so no test runs
+ * DDL inside its transaction unless it restores state itself (see
+ * AdminLifecycleParityTest). Rows, options and users a test writes are rolled
+ * back by WP_UnitTestCase.
  *
  * The fake transport short-circuits pre_wp_mail and records the final
  * arguments, so no mail is sent. Fixtures use example.test addresses only.
@@ -32,6 +38,20 @@ use WP_UnitTestCase;
 abstract class ParityTestCase extends WP_UnitTestCase {
 
 	private const OPTIONS = array( 'wml_db_version', 'wpv_wml_settings' );
+
+	/**
+	 * Administrator shared by the class.
+	 *
+	 * @var int
+	 */
+	protected static int $admin_id = 0;
+
+	/**
+	 * Result the fake transport reports.
+	 *
+	 * @var bool
+	 */
+	protected bool $transport_result = true;
 
 	/**
 	 * Runtime under test.
@@ -55,29 +75,48 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	private array $created_files = array();
 
 	/**
-	 * Creates the runtime, table, transport and administrator.
+	 * Creates the legacy table and the administrator once, outside any test transaction.
+	 *
+	 * @param \WP_UnitTest_Factory $factory Test factory.
 	 */
-	public function set_up(): void {
-		parent::set_up();
-		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
-		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
-
-		$this->runtime = self::make_runtime();
-
-		$this->drop_legacy_table();
+	public static function wpSetUpBeforeClass( \WP_UnitTest_Factory $factory ): void { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- WordPress test suite hook name.
+		self::make_runtime();
+		self::drop_legacy_table();
 		foreach ( self::OPTIONS as $option ) {
 			delete_option( $option );
 		}
 		\WML\Classes\DbTable::create_db_table();
 
-		$this->sent = array();
-		add_filter( 'pre_wp_mail', array( $this, 'fake_transport' ), 10, 2 );
-
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		self::$admin_id = (int) $factory->user->create( array( 'role' => 'administrator' ) );
 	}
 
 	/**
-	 * Removes the table, options, files and REST server.
+	 * Drops the legacy table and options after the class (users are removed by the suite).
+	 */
+	public static function tear_down_after_class(): void {
+		self::drop_legacy_table();
+		foreach ( self::OPTIONS as $option ) {
+			delete_option( $option );
+		}
+		parent::tear_down_after_class();
+	}
+
+	/**
+	 * Creates the runtime and transport and logs in the administrator.
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		$this->runtime          = self::make_runtime();
+		$this->sent             = array();
+		$this->transport_result = true;
+		add_filter( 'pre_wp_mail', array( $this, 'fake_transport' ), 10, 2 );
+
+		wp_set_current_user( self::$admin_id );
+	}
+
+	/**
+	 * Removes files and the REST server; WP_UnitTestCase rolls back rows and options.
 	 */
 	public function tear_down(): void {
 		foreach ( $this->created_files as $file ) {
@@ -85,11 +124,7 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 				wp_delete_file( $file );
 			}
 		}
-		$this->created_files = array();
-		$this->drop_legacy_table();
-		foreach ( self::OPTIONS as $option ) {
-			delete_option( $option );
-		}
+		$this->created_files       = array();
 		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Resets the REST server between tests, as core tests do.
 		parent::tear_down();
 	}
@@ -107,7 +142,7 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Fake transport: records the final arguments and reports success.
+	 * Fake transport: records the final arguments and reports $transport_result.
 	 *
 	 * @param null|bool            $short_circuit Earlier short-circuit value.
 	 * @param array<string, mixed> $atts          Final wp_mail() arguments.
@@ -116,7 +151,7 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 		unset( $short_circuit );
 		$this->sent[] = $atts;
 
-		return true;
+		return $this->transport_result;
 	}
 
 	/**
@@ -210,11 +245,13 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	 *
 	 * @param string               $route  Route.
 	 * @param array<string, mixed> $params Body parameters.
+	 * @param array<string, mixed> $files  File parameters, as in $_FILES.
 	 */
-	protected function post_form( string $route, array $params ): WP_REST_Response {
+	protected function post_form( string $route, array $params, array $files = array() ): WP_REST_Response {
 		$request = new WP_REST_Request( 'POST', $route );
 		$request->set_header( 'Content-Type', 'application/x-www-form-urlencoded' );
 		$request->set_body_params( $params );
+		$request->set_file_params( $files );
 
 		return rest_do_request( $request );
 	}
@@ -250,9 +287,9 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Drops the legacy table.
+	 * Drops the legacy table (DDL: only outside a test transaction).
 	 */
-	private function drop_legacy_table(): void {
+	protected static function drop_legacy_table(): void {
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', self::table() ) );
 	}

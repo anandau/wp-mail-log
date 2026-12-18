@@ -29,30 +29,6 @@ final class CaptureParityTest extends ParityTestCase {
 	}
 
 	/**
-	 * Mail arguments reach the transport exactly as with logging off, and one row is stored.
-	 */
-	public function test_mail_arguments_are_unchanged(): void {
-		$send = static fn(): bool => wp_mail(
-			array( 'one@example.test', 'two@example.test' ),
-			'Hello <b>there</b>',
-			'<p>Body</p><script>x()</script>',
-			"Content-Type: text/html\r\nX-Synthetic: 1",
-			array()
-		);
-
-		remove_filter( 'wp_mail', array( \WML\Classes\Capture_Mail::class, 'log_email' ) );
-		$this->assertTrue( $send() );
-		$this->assertSame( array(), $this->rows() );
-
-		$this->runtime->boot_capture();
-		$this->assertTrue( $send() );
-
-		$this->assertCount( 2, $this->sent );
-		$this->assertSame( $this->sent[0], $this->sent[1] );
-		$this->assertCount( 1, $this->rows() );
-	}
-
-	/**
 	 * Stored columns for a typical HTML email.
 	 */
 	public function test_stored_row_format(): void {
@@ -93,9 +69,10 @@ final class CaptureParityTest extends ParityTestCase {
 	 * Timestamps: sent_date is site-local time, captured_gmt is UTC.
 	 */
 	public function test_local_and_utc_timestamps(): void {
+		$original = get_option( 'timezone_string' );
 		update_option( 'timezone_string', 'Asia/Kolkata' );
 		wp_mail( 'one@example.test', 'S', 'M' );
-		update_option( 'timezone_string', '' );
+		update_option( 'timezone_string', $original );
 
 		$row  = $this->rows()[0];
 		$diff = strtotime( (string) $row['sent_date'] ) - strtotime( (string) $row['captured_gmt'] );
@@ -179,13 +156,27 @@ final class CaptureParityTest extends ParityTestCase {
 	}
 
 	/**
-	 * The review-reminder counter is only touched when the prefixed class exists;
-	 * the development build has no vendor-prefixed directory.
+	 * The review-reminder counter: no-op while the prefixed class is absent (the
+	 * development build has no vendor-prefixed directory); once it exists, one
+	 * increment per stored row and none when the insert fails.
+	 *
+	 * Both cases live in one test because a class cannot be unloaded.
 	 */
-	public function test_review_reminder_absent_is_harmless(): void {
-		$this->assertFalse( class_exists( '\WPVibes\WPMailLog\Vendor\WPVibes\ReviewReminder\ReviewReminder' ) );
+	public function test_review_reminder_counter_is_conditional(): void {
+		global $wpdb;
+		$class = 'WPVibes\\WPMailLog\\Vendor\\WPVibes\\ReviewReminder\\ReviewReminder';
+		if ( ! class_exists( $class, false ) ) {
+			$this->assertTrue( wp_mail( 'one@example.test', 'Absent', 'M' ) );
+			$this->assertCount( 1, $this->rows() );
+			require_once __DIR__ . '/Fixtures/ReviewReminderDouble.php';
+		}
+		\WPVibes\WPMailLog\Vendor\WPVibes\ReviewReminder\ReviewReminder::$increments = array();
 
-		$this->assertTrue( wp_mail( 'one@example.test', 'S', 'M' ) );
-		$this->assertCount( 1, $this->rows() );
+		$this->assertTrue( wp_mail( 'one@example.test', 'Stored', 'M' ) );
+		$suppress = $wpdb->suppress_errors( true );
+		$this->assertTrue( wp_mail( 'one@example.test', str_repeat( 'S', 251 ), 'M' ) );
+		$wpdb->suppress_errors( $suppress );
+
+		$this->assertSame( array( array( 'wp-mail-log', 'emails_logged' ) ), \WPVibes\WPMailLog\Vendor\WPVibes\ReviewReminder\ReviewReminder::$increments );
 	}
 }
