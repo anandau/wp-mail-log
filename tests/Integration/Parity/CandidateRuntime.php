@@ -11,6 +11,7 @@ namespace WPVibes\WPMailLog\Tests\Integration\Parity;
 
 use WPVibes\WPMailLog\Application\Capture\InMemoryOmissionRecorder;
 use WPVibes\WPMailLog\Bootstrap\Plugin;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 
 /**
  * Builds the src/ runtime for one test. Uploads are copied instead of moved,
@@ -34,14 +35,17 @@ final class CandidateRuntime implements Runtime {
 
 	/**
 	 * Creates the runtime for the current site.
+	 *
+	 * @param SiteUploads|null $uploads Uploads service, for filesystem doubles.
 	 */
-	public function __construct() {
+	public function __construct( ?SiteUploads $uploads = null ) {
 		global $wpdb;
 		$this->omissions = new InMemoryOmissionRecorder();
 		$this->plugin    = new Plugin(
 			$wpdb,
 			$this->omissions,
-			static fn( string $from, string $to ): bool => is_file( $from ) && copy( $from, $to )
+			static fn( string $from, string $to ): bool => is_file( $from ) && copy( $from, $to ),
+			$uploads
 		);
 	}
 

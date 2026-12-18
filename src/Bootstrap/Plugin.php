@@ -54,13 +54,15 @@ final class Plugin {
 	 * @param wpdb                                  $db           Database connection; its prefix follows switch_to_blog().
 	 * @param OmissionRecorder|null                 $omissions    Omission counters (in memory until 1C).
 	 * @param (callable(string, string): bool)|null $upload_mover Upload mover for replay, injectable for tests.
+	 * @param SiteUploads|null                      $uploads      Current site's uploads, injectable for tests.
 	 */
 	public function __construct(
 		wpdb $db,
 		?OmissionRecorder $omissions = null,
 		private readonly mixed $upload_mover = null,
+		?SiteUploads $uploads = null,
 	) {
-		$this->uploads    = new SiteUploads();
+		$this->uploads    = $uploads ?? new SiteUploads();
 		$this->repository = new LegacyEntryRepository( $db );
 		$this->capture    = new CaptureService(
 			new LegacyRowBuilder( $this->uploads ),

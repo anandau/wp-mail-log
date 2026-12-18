@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
 
+use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
+use WPVibes\WPMailLog\Tests\Integration\Parity\CandidateRuntime;
+
 /**
  * Replaces the parity-change-d27 replay cases, through direct REST requests.
  *
@@ -327,6 +330,57 @@ final class D27ReplayTest extends CandidateTestCase {
 		$this->assertSame( 'File not found', $this->send( $orphan, 'resend' ) );
 		$this->assertSame( 'File not found', $this->send( $orphan, 'forward', array( 'includeAttachment' => (string) wp_json_encode( array( '/uploads/2026/01/x.pdf' => true ) ) ) ) );
 		$this->assertCount( 1, $this->sent, 'A surviving namesake is never mailed.' );
+	}
+
+	/**
+	 * An unreadable attachment is refused before wp_mail() for resend and
+	 * forward, and the list reports it as absent: PHPMailer would drop it and
+	 * the message would go out without it (review round 2 F1). A filesystem
+	 * double marks one file unreadable, so the test does not depend on file
+	 * permissions or the user running it; a readable file is the control.
+	 */
+	public function test_unreadable_attachment_is_refused(): void {
+		$base     = wp_get_upload_dir()['basedir'];
+		$locked   = '/' . $this->upload_file( '2026/01/locked.pdf' );
+		$readable = '/' . $this->upload_file( '2026/01/readable.pdf' );
+		$this->use_uploads(
+			new SiteUploads( static fn( string $path ): bool => realpath( $base . $locked ) !== $path && is_readable( $path ) )
+		);
+
+		$denied = $this->insert_row(
+			array(
+				'attachments'      => 'true',
+				'attachments_file' => $locked,
+			)
+		);
+		$this->assertSame( array( false ), $this->newest_exist_flags() );
+		$this->assertSame( 'File not found', $this->send( $denied, 'resend' ) );
+		$this->assertSame( 'File not found', $this->send( $denied, 'forward', array( 'includeAttachment' => (string) wp_json_encode( array( $locked => true ) ) ) ) );
+		$this->assertSame( array(), $this->sent );
+
+		$allowed = $this->insert_row(
+			array(
+				'attachments'      => 'true',
+				'attachments_file' => $readable,
+			)
+		);
+		$this->assertSame( array( true ), $this->newest_exist_flags() );
+		$this->assertTrue( $this->send( $allowed, 'resend' ) );
+		$this->assertTrue( $this->send( $allowed, 'forward', array( 'includeAttachment' => (string) wp_json_encode( array( $readable => true ) ) ) ) );
+		$expected = array( realpath( $base . $readable ) );
+		$this->assertSame( $expected, $this->sent[0]['attachments'] );
+		$this->assertSame( $expected, $this->sent[1]['attachments'] );
+	}
+
+	/**
+	 * Replaces the runtime with one using the given uploads service and reboots its routes.
+	 *
+	 * @param SiteUploads $uploads Uploads service.
+	 */
+	private function use_uploads( SiteUploads $uploads ): void {
+		remove_action( 'rest_api_init', array( $this->runtime, 'boot_rest' ) );
+		$this->runtime = new CandidateRuntime( $uploads );
+		$this->boot_rest();
 	}
 
 	/**

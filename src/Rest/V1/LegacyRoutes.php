@@ -204,8 +204,8 @@ final class LegacyRoutes {
 	/**
 	 * Attachment metadata (v1) for one stored reference (v1.1.6 drops the first
 	 * character of a name without a slash; kept for parity). `exist` is true
-	 * only for a file the reference resolves to inside the current site's
-	 * uploads, so unsafe references never disclose anything (D27).
+	 * only for a readable file the reference resolves to inside the current
+	 * site's uploads, so unsafe references never disclose anything (D27).
 	 *
 	 * @param string $reference Stored reference such as "/2026/01/a.pdf".
 	 * @return array{name: string, path: string, exist: bool}

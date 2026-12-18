@@ -74,7 +74,7 @@ D25 implementation details, interpreting "represent faithfully":
 Replay hardening from the 1B review:
 - the confirmed address is validated as typed;
 - header lines are filtered by core's own field parsing, and lines with control characters are dropped;
-- the attachment flag and references must agree; ambiguous `/uploads/…` references are refused;
+- the attachment flag and references must agree; each reference resolves only to the exact file it names, with no fallback (`/uploads/2026/01/x.pdf` never resolves to `/2026/01/x.pdf`), and a record whose file is missing, not a regular file or unreadable is refused;
 - temporary uploads are deleted in `finally`.
 
 Lifecycle: an existing table is never altered, and its version option is never forced. The option is set to 1.1 only after a newly created table's columns are verified.

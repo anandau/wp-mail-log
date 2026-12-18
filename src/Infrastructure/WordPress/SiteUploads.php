@@ -20,11 +20,28 @@ namespace WPVibes\WPMailLog\Infrastructure\WordPress;
  * current site's own uploads directory after resolving symlinks. Paths and
  * references with empty, "." or ".." segments are refused. On a multisite main
  * site, the "sites" tree belongs to other sites and is refused by name and by
- * real path.
+ * real path. A resolved file must also be readable, because PHPMailer drops an
+ * unreadable attachment and wp_mail() still sends the message without it.
  */
 final class SiteUploads {
 
 	private const MARKER = '/uploads/';
+
+	/**
+	 * Readability check for a resolved real path.
+	 *
+	 * @var \Closure(string): bool
+	 */
+	private readonly \Closure $readable;
+
+	/**
+	 * Creates the service.
+	 *
+	 * @param (\Closure(string): bool)|null $readable Readability check, injectable for tests; defaults to is_readable().
+	 */
+	public function __construct( ?\Closure $readable = null ) {
+		$this->readable = $readable ?? static fn( string $path ): bool => is_readable( $path );
+	}
 
 	/**
 	 * Current site's uploads directory without a trailing slash, or null when unavailable.
@@ -62,8 +79,8 @@ final class SiteUploads {
 
 	/**
 	 * The verified real path of the file a stored reference names in the current
-	 * site, or null when it is malformed, missing, not a regular file, or outside
-	 * the site's uploads.
+	 * site, or null when it is malformed, missing, not a regular file, not
+	 * readable, or outside the site's uploads.
 	 *
 	 * The reference must be used exactly as stored: nothing is trimmed and no
 	 * alternative form is tried, so a missing file is never replaced by a namesake.
@@ -77,7 +94,9 @@ final class SiteUploads {
 			return null;
 		}
 
-		return $this->contained( $root . $reference, $basedir );
+		$real = $this->contained( $root . $reference, $basedir );
+
+		return null !== $real && ( $this->readable )( $real ) ? $real : null;
 	}
 
 	/**
