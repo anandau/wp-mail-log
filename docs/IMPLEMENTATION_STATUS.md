@@ -33,7 +33,9 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
 - [x] Owner decisions after 0B-2 (Anand, 2026-12-18):
   - **D20**: ADR-0002 storage design accepted ([D20](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891537)); production schema changes still need approval each time;
   - **D21**: option (c), no per-email send outcomes in Phase 1 ([D21](https://github.com/anandau/wp-mail-log/issues/4#issuecomment-7829891922)); ADR-0003 is not adopted for Phase 1.
-- [ ] Phase 1 ([#5](https://github.com/anandau/wp-mail-log/issues/5)): authorized by Anand in `.ai/policy.md` (`b79d12c`, 2026-12-18). Plan only (D24 A): the [Phase 1 plan](PHASE_1_PLAN.md) defines checkpoints 1A–1F, each needing separate authorization, and applies D25 D, D26 B, D27 A and D28 A. No runtime change yet.
+- [ ] Phase 1 ([#5](https://github.com/anandau/wp-mail-log/issues/5)): authorized in `.ai/policy.md`; progression delegated under D29 (`16585e4`). [Phase 1 plan](PHASE_1_PLAN.md) merged (PR #16, `e37d425`).
+  - [ ] 1A legacy parity harness (test-only): 40 characterization tests in `tests/Integration/Parity/` against the unchanged v1.1.6 runtime (capture, the four `wml/v1` routes, permissions, admin menu and assets, table lifecycle). Behavior that D25 or D27 changes is pinned in `parity-change-d25` / `parity-change-d27` groups. Multipart uploads in `send_mail` are not characterized in-process (`move_uploaded_file()` needs a real upload); they are replaced under D27. Runtime unchanged.
+  - [ ] 1B–1F: not started.
 - [ ] Approved private dependency (review-reminder) packaging.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
 - [ ] Phases 2–4: not begun ([#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).

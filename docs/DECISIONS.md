@@ -30,5 +30,6 @@
 | D26 | Failure visibility without per-email correlation | Anand 2026-12-18: **B**, site-level observed-failure panel, allowlisted codes and timestamps only, not linked to entries; storage needs separate approval |
 | D27 | v1 contract defects | Anand 2026-12-18: **A**, fix filter grouping, paging bounds and replay safety with documented tests; preserve v1 request and response fields |
 | D28 | Issue #5 wording | Anand 2026-12-18: **A**, Claude updates issue #5 to match D21 (c) and D24–D27 |
+| D29 | Delegate checkpoint and phase progression and modernization merges to Claude Code | Approved by Anand 2026-12-18 (`.ai/policy.md`, `AGENTS.md`, commit `16585e4`; [issue #5](https://github.com/anandau/wp-mail-log/issues/5#issuecomment-7832955604)). Merge only after Codex approval of the exact head and green CI; hard stops: release/packaging, production schema and migrations, unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions. Supersedes D24 A |
 
 Accepted decisions and required constraints must not be silently changed. Design candidates are not authorization to implement later phases. Record changes with date and owner rationale in docs/adr/.
