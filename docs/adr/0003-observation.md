@@ -4,7 +4,7 @@ Status: Not adopted for Phase 1 (D21 option c, Anand 2026-12-18). Kept as proof 
 
 Core hooks provide no universal mail attempt ID. Consider request-local frame/depth correlation with normalized fingerprint and a unique internal token. Never mutate outbound headers to correlate; do not match by recipient/subject or last insert ID alone. Unknown on ambiguity. WP 6.9 supports embeds and core hooks, third-party SMTP/API may short circuit or queue. Test nested, identical and transformed attempts, failure/short circuit, external/no outcome, plugin storage failures and new site prefix. Successful send is transport-reported only. New outcome features remain blocked pending proof.
 
-## Phase 0B-2 evidence and candidate decision (2026-12-17, still Proposed)
+## Phase 0B-2 evidence and candidate decision (2026-12-17; not adopted for Phase 1, see D21 below)
 Evidence: [Phase 0B-2 report](../proofs/PHASE_0B2_REPORT.md) §3–§5; prototypes in `tests/Proofs/Correlation/`.
 
 Candidate decision for owner acceptance (D21):
