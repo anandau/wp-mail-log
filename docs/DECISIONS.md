@@ -31,9 +31,13 @@
 | D27 | v1 contract defects | Anand 2026-12-18: **A**, fix filter grouping, paging bounds and replay safety with documented tests; preserve v1 request and response fields |
 | D28 | Issue #5 wording | Anand 2026-12-18: **A**, Claude updates issue #5 to match D21 (c) and D24–D27 |
 | D29 | Delegate checkpoint and phase progression and modernization merges to Claude Code | Approved by Anand 2026-12-18 (`.ai/policy.md`, `AGENTS.md`, commit `16585e4`; [issue #5](https://github.com/anandau/wp-mail-log/issues/5#issuecomment-7832955604)). Merge only after Codex approval of the exact head and green CI; hard stops: release/packaging, production schema and migrations, unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions. Supersedes D24 A |
-| D30 | 1C companion details table `{prefix}wml_entry_details`: Phase 1 columns only (identity, attempt UUID, source, context; no outcome columns) | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) ([proposal](PHASE_1C_STORAGE.md)) |
-| D31 | 1C storage of D25 omission and insert-failure counters | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
+| D30 | 1C companion details table `{prefix}wml_entry_details` | Withdrawn 2026-12-19 by Claude Code after Anand's storage direction (new table holds everything); never decided. See D34 on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
+| D31 | 1C counters for emails that could not be logged (database failures only after revision 2) | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) ([proposal](PHASE_1C_STORAGE.md)) |
 | D32 | 1C storage and cap of D26 observed mail failures | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
-| D33 | 1C provisioning, orphan sweep and their trigger | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
+| D33 | 1C provisioning and its trigger (revised: activation, first request after update, admin, hourly cron) | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
+| D34 | New primary table `{prefix}wml_emails`: every email stored in full, raw, captured after all `wp_mail` filters | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) ([ADR-0005](adr/0005-primary-email-store.md)) |
+| D35 | Legacy `wml_entries` read-only after cutover, separate Old log view; supersedes D05 and D25 D if approved | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
+| D36 | Upgrade screen: opt-in copy (all, 30 or 7 days) and explicit, confirmed drop of the old table; AGENTS.md rule change; checkpoint 1G | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
+| D37 | `wml/v1` routes after cutover serve the new table with unchanged fields | Open: decision request on [PR #19](https://github.com/anandau/wp-mail-log/pull/19) |
 
 Accepted decisions and required constraints must not be silently changed. Design candidates are not authorization to implement later phases. Record changes with date and owner rationale in docs/adr/.
