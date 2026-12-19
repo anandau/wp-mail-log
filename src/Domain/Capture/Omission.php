@@ -25,6 +25,8 @@ final class Omission {
 	public const ATTACHMENT_NAME_OVERRIDE   = 'attachment_name_override';
 	public const EMBEDS_UNSUPPORTED         = 'embeds_unsupported';
 	public const INSERT_FAILED              = 'insert_failed';
+	public const STORAGE_NOT_READY          = 'storage_not_ready';
+	public const ENCODING_UNSUPPORTED       = 'encoding_unsupported';
 	public const CAPTURE_ERROR              = 'capture_error';
 
 	/**
@@ -41,6 +43,20 @@ final class Omission {
 		self::ATTACHMENTS_TOO_LONG,
 		self::ATTACHMENT_NAME_OVERRIDE,
 		self::EMBEDS_UNSUPPORTED,
+		self::INSERT_FAILED,
+		self::STORAGE_NOT_READY,
+		self::ENCODING_UNSUPPORTED,
+		self::CAPTURE_ERROR,
+	);
+
+	/**
+	 * Reasons the primary email store can report (D31 B, D34). The size-based
+	 * reasons above belong to the checkpoint 1B legacy writer and are removed
+	 * with it in checkpoint 1C-2.
+	 */
+	public const STORE = array(
+		self::STORAGE_NOT_READY,
+		self::ENCODING_UNSUPPORTED,
 		self::INSERT_FAILED,
 		self::CAPTURE_ERROR,
 	);
