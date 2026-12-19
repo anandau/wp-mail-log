@@ -5,11 +5,12 @@ Updated 2026-12-19. Integration branch modernization, baseline main 2605662 (v1.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email (D05, D25 superseded; D30 withdrawn).
 - CI: GitHub Actions refuses to start jobs (account billing). Under D39 a full local run of the CI matrix replaces it until Actions runs again; full GitHub CI on modernization is required before 1F.
-- Next: Codex reviews round 1 of PR #22 (local CI under D39); Claude Code merges under D29 after approval, then starts 1D-2.
+- Next: Codex reviews round 2 of PR #22 (local CI under D39); Claude Code merges under D29 after approval, then starts 1D-2.
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-19: PR #22 round-1 review (changes_required, F5) addressed: empty pages keep the counted totals.
 - 2026-12-19: PR #22 round-0 review (changes_required) addressed: F1 old log readable without the email table, F2 cached total never hides rows, F3 no paths in attachment metadata, F4 implementation status.
 - 2026-12-19: 1C-2 merged (PR #21, `06704a6`) after Codex approval (round 2); 1D-1 started.
 - 2026-12-19: GitHub Actions blocked by account billing; Anand approved D39 (temporary local CI).

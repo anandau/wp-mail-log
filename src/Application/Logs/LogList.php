@@ -79,7 +79,10 @@ final class LogList {
 					$total_old = $this->old_total( $copied, true ); // The page disagrees with the cache: recount now.
 				}
 			}
-			$total_old = max( $total_old ?? 0, $old_offset + count( $old ) );
+			$total_old = $total_old ?? 0;
+			if ( array() !== $old ) {
+				$total_old = max( $total_old, $old_offset + count( $old ) ); // Rows actually reached; an empty page proves nothing.
+			}
 		}
 		if ( null === $total_new && ! $old_available ) {
 			return null;

@@ -113,6 +113,72 @@ final class D35V2ListTest extends V2TestCase {
 	}
 
 	/**
+	 * F5 (round 1): pages past the end, an empty log and a filter with no
+	 * match report the counted totals, in the body and in both headers.
+	 */
+	public function test_empty_pages_keep_the_counted_totals(): void {
+		$totals = function ( array $params ): array {
+			$response = $this->get( '/wml/v2/logs', $params );
+			$this->assertSame( 200, $response->get_status() );
+			$data    = $response->get_data();
+			$headers = $response->get_headers();
+
+			return array( count( $data['items'] ), $data['total'], $data['total_new'], $data['total_old'], $headers['X-WP-Total'], $headers['X-WP-TotalPages'] );
+		};
+
+		$this->assertSame( array( 0, 0, 0, 0, '0', '0' ), $totals( array( 'page' => 2 ) ), 'Empty log, page 2.' );
+
+		for ( $i = 0; $i < 7; $i++ ) {
+			$this->insert_email();
+		}
+		for ( $i = 0; $i < 5; $i++ ) {
+			$this->insert_legacy();
+		}
+		$this->assertSame(
+			array( 0, 12, 7, 5, '12', '4' ),
+			$totals(
+				array(
+					'page'     => 6,
+					'per_page' => 3,
+				)
+			),
+			'Past the end, cache cold.'
+		);
+		$this->assertSame(
+			array( 0, 12, 7, 5, '12', '4' ),
+			$totals(
+				array(
+					'page'     => 6,
+					'per_page' => 3,
+				)
+			),
+			'Past the end, cache warm.'
+		);
+		$this->assertSame(
+			array( 3, 12, 7, 5, '12', '4' ),
+			$totals(
+				array(
+					'page'     => 4,
+					'per_page' => 3,
+				)
+			),
+			'Last page.'
+		);
+
+		$none = array(
+			'page'   => 3,
+			'filter' => array(
+				array(
+					'key'      => 'subject',
+					'operator' => '=',
+					'value'    => 'No such subject',
+				),
+			),
+		);
+		$this->assertSame( array( 0, 0, 0, 0, '0', '0' ), $totals( $none ), 'A filter with no match.' );
+	}
+
+	/**
 	 * Activation clears the cached total, so a re-upgrade recounts (D35).
 	 */
 	public function test_activation_clears_the_cached_total(): void {
