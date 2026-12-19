@@ -310,6 +310,7 @@ final class D27ReplayTest extends CandidateTestCase {
 		$this->update_email(
 			$id,
 			array(
+				'subject'     => 'Empty lists',
 				'headers'     => '[]',
 				'attachments' => '[]',
 				'embeds'      => '[]',
