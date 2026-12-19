@@ -4,11 +4,12 @@ Updated 2026-12-19. Integration branch modernization, baseline main 2605662 (v1.
 - Active task: Phase 1 checkpoint 1C, production storage ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)), on `feature/phase-1c-schema-decision`, [PR #19](https://github.com/anandau/wp-mail-log/pull/19): [proposal](../docs/PHASE_1C_STORAGE.md) revision 2 after Anand's 2026-12-19 storage direction (new primary table `wml_emails`, read-only old log, opt-in migration and delete), decision requests D31–D37 (D30 withdrawn), proposed ADR-0005. Hard stop under D20: nothing is implemented until Anand decides.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: 1C production schema (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D25 D (resolves D22), D26 B, D27 A, D28 A, D29 (supersedes D24 A).
-- Next: all 1C decisions made (D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B). Codex review round 5 (authorized by Anand 2026-12-19) of the round-4 corrections, decision records and D38; after approval and green CI, Claude Code implements 1C on PR #19.
+- Next: Codex round 5 at `79deb99`: changes_required, F9 (Failed label could not order events) and F10 (list tie-breaker), corrected since. F9 adds column `open_call` to `wml_mail_failures`, which needs Anand's D20 approval; review round 6 needs Anand's authorization.
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-19: round-5 F9/F10 corrected (open_call send-order tracking; created_gmt, email_id total order).
 - 2026-12-19: Anand decided D38 B (request-linked failure markers); round 5 authorized.
 - 2026-12-19: Anand decided D31 B, D32 A, D33 A; all 1C storage decisions made.
 - 2026-12-19: Anand decided D34 A, D35 B, D36 B, D37 A; ADR-0005 accepted, ADR-0002 superseded, AGENTS.md storage rule updated; round-4 F4/F6 corrected.

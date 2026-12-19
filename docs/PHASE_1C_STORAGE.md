@@ -112,9 +112,11 @@ Decided: **A** (Anand, 2026-12-19), with the identity key as corrected in round 
 Anand chose **B** on 2026-12-19: old rows that were not copied are shown in the main list, not in a separate view.
 
 - From cutover, new emails go only to `wml_emails` (D34). The old table receives no new rows, edits or per-entry deletes from the new runtime.
-- **One list, new emails first.** The main list (admin and v2) shows every row of `wml_emails`, newest first by `created_gmt`, then the old rows that were not copied, newest first by `id`. Old rows are marked "old log · read-only" and offer view and preview only: no resend, forward or delete.
+- **One list, new emails first.** The main list (admin and v2) shows every row of `wml_emails`, newest first by `created_gmt DESC, email_id DESC` (a total order, because `created_gmt` has one-second resolution and many emails can share a second), then the old rows that were not copied, newest first by `id`. Old rows are marked "old log · read-only" and offer view and preview only: no resend, forward or delete.
   - **Why this order.** Old rows can only be newer than new emails if v1.1.6 wrote them during a downgrade. Sorting both tables by one date would need a full scan of the old table on every page, because the old table has no date index and its `sent_date` is site-local text. With this order, each page reads at most one page from each table, using primary keys.
+  - **Index use (round 5, F10).** InnoDB secondary indexes carry the primary key, so `KEY created_gmt` serves `ORDER BY created_gmt DESC, email_id DESC`. 1D measures the real query plan (`EXPLAIN`) at 100,000 and 1,000,000 rows and reports it.
   - **Paging.** With `N` matching new emails, a page that starts at offset `o` takes rows `o…` from `wml_emails`. If that is fewer than a page, it fills up from the old table at offset `max(0, o − N)`.
+  - **Tests:** many emails sharing one timestamp across page boundaries; a page that spans new and old rows; every matching row appears exactly once over all pages of a fixed dataset.
   - **Filters** apply to both parts: date range (new: `created_gmt` converted to site time; old: `sent_date`, as v1.1.6 compares it) and the text filters on recipients, subject and body.
   - **Total.** The number of old rows that were not copied is counted once and cached, because the old table is read-only. It is recounted after a migration batch, a delete of a copied record, or a re-upgrade. Filtered totals are counted per request, as v1.1.6 does today.
   - **The old part disappears** when the old table is deleted or every row has been copied.
@@ -270,6 +272,7 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_mail_failures` (
 	failed_gmt DATETIME NOT NULL,
 	request_id CHAR(32) NOT NULL,
 	mail_calls SMALLINT UNSIGNED NOT NULL,
+	open_call SMALLINT UNSIGNED NOT NULL,
 	PRIMARY KEY  (failure_id),
 	KEY request_id (request_id)
 ) ENGINE=InnoDB {charset_collate}
@@ -357,20 +360,28 @@ It also stores the raw error text. We do none of this.
 - Each PHP request (page load, cron run, REST call, CLI command) gets one random ID: 32 lowercase hex characters from `random_bytes(16)`. It is created the first time it is needed and is the same for the rest of the request.
 - It identifies nothing about the user or site. It is stored on every email captured in the request (`wml_emails.request_id`; `''` on copied rows) and on every failure (`wml_mail_failures.request_id`).
 - The failure row also stores `mail_calls`: how many times our `wp_mail` callback ran in this request up to that failure (capped at 65,535). That count includes emails whose logging failed.
+- **Send order without timestamps (round 5, F9).** The failure row also stores `open_call`: the number (1, 2, …) of the `wp_mail` call that was still in progress when the failure arrived, or 0 if none was. It comes from request-local state, not from `created_gmt` or `failed_gmt`, which have one-second resolution and cannot order events within a second.
+  - Our `wp_mail` callback sets the open call to its own call number.
+  - The open call is cleared (set to 0) when:
+    - `wp_mail_succeeded` fires;
+    - `wp_mail_failed` fires, after the failure row is written;
+    - `pre_wp_mail` (observed at `PHP_INT_MAX`) returns a non-`null` value, because another plugin then sent the mail and core fires neither action.
+  - So a failure fired by other code after the email already finished or was handed off is stored with `open_call` = 0. A failure fired before any capture is stored with `mail_calls` = 0.
+  - **Schema change:** `open_call` is a new column on top of the D38 DDL, so it needs Anand's approval under D20.
 
 **What the list shows.** For each failure among the newest 100 (D32), the list looks up the emails with the same `request_id` (indexed; one query per page, for the page's request IDs).
 
 | Situation | What is shown |
 |---|---|
-| The request logged exactly one email, `mail_calls` is 1, and the failure came after that email was captured | That email gets a **Failed** label with the code and time. Its tooltip says "A mail error was reported while this email was being sent" |
-| The request logged several emails, or `mail_calls` is more than 1 | Each email from that request gets a marker "1 failure among N emails in this request", linking to a filtered list of those emails |
+| The request logged exactly one email, `mail_calls` is 1 **and** `open_call` is 1 (the failure arrived while that one call was still open) | That email gets a **Failed** label with the code and time. Its tooltip says "A mail error was reported while this email was being sent" |
+| Any other failure in a request that logged emails (several emails, `mail_calls` above 1, or `open_call` 0 because the error came after the send finished or before any capture) | Each email from that request gets a marker "1 failure among N emails in this request", linking to a filtered list of those emails |
 | The request logged no email (for example its logging failed) | The failure appears only in the panel |
 
 - **The panel** links each failure to "emails from this request".
 - **A list filter**, "Requests with a failure", finds every affected email at once.
 - **An email without a mark** is not shown as "sent". It is simply shown without a status, as in D21 (c).
 
-**Residual limit (documented in the tooltip and the readme).** One case can still put **Failed** on the wrong email: in a request that logged one email, code that bypasses the `wp_mail` filters but still fires `wp_mail_failed` for a different email. `mail_calls` cannot see such a send. That needs a plugin that replaces `wp_mail()` without running its filters, which is rare.
+**Residual limit (documented in the tooltip and the readme).** **Failed** can still be wrong if, while our one call is open, other code fires `wp_mail_failed` for a different reason. For example, a `phpmailer_init` callback fires it by hand for an unrelated problem, or the send is aborted by an uncaught exception in another plugin's filter and caught higher up, leaving the call open. Core itself fires `wp_mail_failed` while a call is open only for that call's own failure.
 
 **Not changed:**
 - v1 responses (D37);
@@ -381,7 +392,11 @@ It also stores the raw error text. We do none of this.
 
 **Tests (fake transport):**
 - one email that fails;
-- one email that succeeds followed by an unrelated failure fired directly (with `mail_calls` 1 and no capture after it, so no label is shown);
+- a genuine failure of one email (label shown);
+- one email that succeeds, then an unrelated `wp_mail_failed` fired directly in the same request and second (`open_call` 0, so no label, only the request marker);
+- a failure fired before any capture (`mail_calls` 0: panel only);
+- a short-circuit by `pre_wp_mail`, then a direct failure (no label);
+- an exception that aborts a send, then a direct failure (the documented residual case, pinned by a test);
 - three emails with one failure;
 - a nested send from a failure handler;
 - a send whose logging failed;
@@ -405,7 +420,7 @@ Only what is approved, under `src/`, still not loaded by `wp-mail-log.php`:
 - **Tests:**
   - ported from `tests/Integration/Proofs/` (provisioning: fresh, repeated, lookalike and mismatched tables, DML-only user, interrupted and concurrent, backoff, multisite isolation);
   - capture fidelity: long, array and odd values stored exactly; string, array and keyed embeds with CIDs; invalid UTF-8 counted; a later-registered equal-priority mutator (documented limit); mail arguments unchanged;
-  - D38: request IDs stored on emails and failures, `mail_calls` counting;
+  - D38: request IDs stored on emails and failures, `mail_calls` counting, `open_call` tracking through `wp_mail_succeeded`, `wp_mail_failed` and `pre_wp_mail`;
   - v1: ID offset, stale legacy IDs refused for delete, resend and forward, replay of records with embeds refused;
   - legacy table, rows, DDL and options byte-identical throughout;
   - per-mail cost against v1.1.6, including a 10 MB body.
