@@ -1,4 +1,5 @@
-import { listArgs, previewUrl, type ListQuery } from '../api';
+import { listArgs, previewUrl, replayBlocker, type ListQuery } from '../api';
+import { detail, oldRow, summary } from '../testing/fixtures';
 
 const base: ListQuery = {
 	page: 2,
@@ -7,6 +8,8 @@ const base: ListQuery = {
 	endDate: '',
 	conditions: [],
 	relation: 'AND',
+	withFailure: false,
+	requestId: null,
 };
 
 describe( 'listArgs', () => {
@@ -38,6 +41,67 @@ describe( 'listArgs', () => {
 				{ key: 'message', operator: 'NOT LIKE', value: 'x' },
 			],
 		} );
+	} );
+} );
+
+describe( 'listArgs failure filters', () => {
+	it( 'sends the failure filter and the request ID only when set', () => {
+		expect(
+			listArgs( {
+				...base,
+				withFailure: true,
+				requestId: 'f'.repeat( 32 ),
+			} )
+		).toEqual( {
+			page: 2,
+			per_page: 50,
+			with_failure: true,
+			request: 'f'.repeat( 32 ),
+		} );
+	} );
+} );
+
+describe( 'replayBlocker', () => {
+	const ok = detail( summary() );
+
+	it( 'allows a complete new email', () => {
+		expect( replayBlocker( ok ) ).toBeNull();
+	} );
+
+	it( 'blocks old entries, damaged records, embeds and unusable attachments', () => {
+		expect( replayBlocker( detail( oldRow() ) ) ).toBe( 'read_only' );
+		expect( replayBlocker( { ...ok, intact: false } ) ).toBe(
+			'incomplete'
+		);
+		expect(
+			replayBlocker( { ...ok, embeds: [ { cid: 'a', name: 'a.png' } ] } )
+		).toBe( 'embeds' );
+		expect(
+			replayBlocker( {
+				...ok,
+				attachments: [
+					{
+						name: 'a.pdf',
+						reference: '/a.pdf',
+						exists: false,
+						outside_uploads: false,
+					},
+				],
+			} )
+		).toBe( 'attachments' );
+		expect(
+			replayBlocker( {
+				...ok,
+				attachments: [
+					{
+						name: 'a.pdf',
+						reference: null,
+						exists: false,
+						outside_uploads: true,
+					},
+				],
+			} )
+		).toBe( 'attachments' );
 	} );
 } );
 

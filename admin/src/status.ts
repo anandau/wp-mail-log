@@ -121,3 +121,38 @@ export function rowContext( item: Summary ): string {
 	};
 	return labels[ item.context ] ?? item.context;
 }
+
+/**
+ * A readable name for a stored failure code (D32). The original error text is
+ * never stored, because it can contain addresses.
+ *
+ * @param code Stored code.
+ */
+export function failureLabel( code: string ): string {
+	const labels: Record< string, string > = {
+		phpmailer_0: __( 'Mail library error', 'wpv-wml' ),
+		phpmailer_1: __( 'Mail library error, sending continued', 'wpv-wml' ),
+		phpmailer_2: __( 'Critical mail library error', 'wpv-wml' ),
+		wp_mail_failed: __( 'WordPress mail failure', 'wpv-wml' ),
+		other: __( 'Mail failure reported by another plugin', 'wpv-wml' ),
+	};
+	return labels[ code ] ?? labels.other ?? code;
+}
+
+/**
+ * Why emails could not be logged (D31).
+ *
+ * @param reason Stored reason.
+ */
+export function omissionLabel( reason: string ): string {
+	const labels: Record< string, string > = {
+		storage_not_ready: __( 'the log table was not ready', 'wpv-wml' ),
+		encoding_unsupported: __(
+			'the email used characters the database cannot store',
+			'wpv-wml'
+		),
+		insert_failed: __( 'the database refused the record', 'wpv-wml' ),
+		capture_error: __( 'an unexpected error while recording', 'wpv-wml' ),
+	};
+	return labels[ reason ] ?? labels.capture_error ?? reason;
+}

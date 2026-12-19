@@ -6,6 +6,7 @@ import {
 	errorMessage,
 	fetchDetail,
 	previewUrl,
+	replayBlocker,
 	type Attachment,
 	type Detail,
 	type Summary,
@@ -17,6 +18,27 @@ interface Props {
 	item: Summary;
 	onClose: () => void;
 	onDelete: ( item: Summary ) => void;
+	onReplay: ( mode: 'resend' | 'forward', email: Detail ) => void;
+}
+
+function blockerText( blocker: string ): string {
+	switch ( blocker ) {
+		case 'embeds':
+			return __(
+				'This email had inline images, which cannot be sent again exactly as before, so it cannot be resent or forwarded.',
+				'wpv-wml'
+			);
+		case 'attachments':
+			return __(
+				'An attachment is missing or outside the uploads folder, so this email cannot be resent or forwarded.',
+				'wpv-wml'
+			);
+		default:
+			return __(
+				'Part of this record could not be read, so it cannot be resent or forwarded.',
+				'wpv-wml'
+			);
+	}
 }
 
 function attachmentNote( attachment: Attachment ): string {
@@ -33,7 +55,7 @@ function attachmentNote( attachment: Attachment ): string {
  * server's preview document in a sandboxed frame with no scripts, forms or
  * remote loading (1D-2).
  */
-export function EmailDetail( { item, onClose, onDelete }: Props ) {
+export function EmailDetail( { item, onClose, onDelete, onReplay }: Props ) {
 	const [ detail, setDetail ] = useState< Detail | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
 
@@ -84,12 +106,9 @@ export function EmailDetail( { item, onClose, onDelete }: Props ) {
 							) }
 						</Notice>
 					) }
-					{ ! detail.intact && (
+					{ ! detail.read_only && replayBlocker( detail ) && (
 						<Notice status="warning" isDismissible={ false }>
-							{ __(
-								'Part of this record could not be read, so it cannot be resent or forwarded.',
-								'wpv-wml'
-							) }
+							{ blockerText( replayBlocker( detail ) ?? '' ) }
 						</Notice>
 					) }
 					<dl className="wml-fields">
@@ -164,6 +183,22 @@ export function EmailDetail( { item, onClose, onDelete }: Props ) {
 
 					{ ! detail.read_only && (
 						<div className="wml-detail-actions">
+							<Button
+								__next40pxDefaultSize
+								variant="secondary"
+								disabled={ replayBlocker( detail ) !== null }
+								onClick={ () => onReplay( 'resend', detail ) }
+							>
+								{ __( 'Resend', 'wpv-wml' ) }
+							</Button>
+							<Button
+								__next40pxDefaultSize
+								variant="secondary"
+								disabled={ replayBlocker( detail ) !== null }
+								onClick={ () => onReplay( 'forward', detail ) }
+							>
+								{ __( 'Forward', 'wpv-wml' ) }
+							</Button>
 							<Button
 								__next40pxDefaultSize
 								variant="secondary"

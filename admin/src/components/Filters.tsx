@@ -1,5 +1,6 @@
 import {
 	Button,
+	CheckboxControl,
 	Flex,
 	FlexItem,
 	SelectControl,
@@ -18,7 +19,7 @@ import {
 
 export type FilterValues = Pick<
 	ListQuery,
-	'startDate' | 'endDate' | 'conditions' | 'relation'
+	'startDate' | 'endDate' | 'conditions' | 'relation' | 'withFailure'
 >;
 
 export const EMPTY_FILTERS: FilterValues = {
@@ -26,6 +27,7 @@ export const EMPTY_FILTERS: FilterValues = {
 	endDate: '',
 	conditions: [],
 	relation: 'AND',
+	withFailure: false,
 };
 
 interface Props {
@@ -129,6 +131,23 @@ export function Filters( { applied, onApply }: Props ) {
 					</FlexItem>
 				) }
 			</Flex>
+
+			<div className="wml-filter-failure">
+				<CheckboxControl
+					__nextHasNoMarginBottom
+					label={ __(
+						'Only emails from requests with a mail failure',
+						'wpv-wml'
+					) }
+					checked={ values.withFailure }
+					onChange={ ( withFailure ) =>
+						setValues( ( current ) => ( {
+							...current,
+							withFailure,
+						} ) )
+					}
+				/>
+			</div>
 
 			{ values.conditions.map( ( condition, index ) => (
 				<fieldset className="wml-condition" key={ index }>

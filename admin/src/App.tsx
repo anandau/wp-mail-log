@@ -14,17 +14,21 @@ import {
 	deleteEmail,
 	errorMessage,
 	fetchList,
+	type Detail,
 	type ListPage,
+	type ReplayResult,
 	type Summary,
 } from './api';
 import { ConfirmDelete } from './components/ConfirmDelete';
 import { EmailDetail } from './components/EmailDetail';
+import { FailurePanel } from './components/FailurePanel';
 import {
 	EMPTY_FILTERS,
 	Filters,
 	type FilterValues,
 } from './components/Filters';
 import { LogTable } from './components/LogTable';
+import { ReplayDialog } from './components/ReplayDialog';
 
 interface Message {
 	status: 'success' | 'error';
@@ -42,6 +46,11 @@ interface Message {
  */
 export function App() {
 	const [ filters, setFilters ] = useState< FilterValues >( EMPTY_FILTERS );
+	const [ requestId, setRequestId ] = useState< string | null >( null );
+	const [ replay, setReplay ] = useState< {
+		mode: 'resend' | 'forward';
+		email: Detail;
+	} | null >( null );
 	const [ page, setPage ] = useState( 1 );
 	const [ perPage, setPerPage ] = useState< number >( PAGE_SIZES[ 0 ] );
 	const [ reload, setReload ] = useState( 0 );
@@ -61,7 +70,7 @@ export function App() {
 		const id = ++request.current;
 		setLoading( true );
 		setLoadError( null );
-		fetchList( { ...filters, page, perPage } ).then(
+		fetchList( { ...filters, requestId, page, perPage } ).then(
 			( loaded ) => {
 				if ( id !== request.current ) {
 					return;
@@ -95,7 +104,7 @@ export function App() {
 				setLoading( false );
 			}
 		);
-	}, [ filters, page, perPage, reload ] );
+	}, [ filters, requestId, page, perPage, reload ] );
 
 	const items = list?.items ?? [];
 	const first = items.length === 0 ? 0 : ( page - 1 ) * perPage + 1;
@@ -134,6 +143,43 @@ export function App() {
 				  )
 				: new Set()
 		);
+
+	const showRequest = ( id: string | null ) => {
+		setRequestId( id );
+		setPage( 1 );
+		setSelected( new Set() );
+		setOpen( null );
+	};
+
+	const replayDone = ( result: ReplayResult ) => {
+		const mode = result.type;
+		setReplay( null );
+		setOpen( null );
+		if ( result.sent ) {
+			setMessage( {
+				status: 'success',
+				text:
+					mode === 'resend'
+						? __(
+								'Email resent. The new copy is in the log.',
+								'wpv-wml'
+						  )
+						: __(
+								'Email forwarded. The new copy is in the log.',
+								'wpv-wml'
+						  ),
+			} );
+		} else {
+			setMessage( {
+				status: 'error',
+				text: __(
+					'WordPress reported that the email could not be sent. The attempt is in the log.',
+					'wpv-wml'
+				),
+			} );
+		}
+		setReload( ( current ) => current + 1 );
+	};
 
 	const go = ( to: number ) => {
 		setPage( to );
@@ -207,7 +253,28 @@ export function App() {
 				) }
 			</Notice>
 
+			<FailurePanel reload={ reload } onShowRequest={ showRequest } />
+
 			<Filters applied={ filters } onApply={ applyFilters } />
+
+			{ requestId && (
+				<Notice
+					status="info"
+					isDismissible={ false }
+					className="wml-request-filter"
+					actions={ [
+						{
+							label: __( 'Show all emails', 'wpv-wml' ),
+							onClick: () => showRequest( null ),
+						},
+					] }
+				>
+					{ __(
+						'Showing only the emails logged in the request where the failure happened.',
+						'wpv-wml'
+					) }
+				</Notice>
+			) }
 
 			{ message && (
 				<Notice
@@ -310,7 +377,7 @@ export function App() {
 							'wpv-wml'
 						) }
 					{ page === 1 &&
-						( filters === EMPTY_FILTERS
+						( filters === EMPTY_FILTERS && ! requestId
 							? __( 'No emails have been logged yet.', 'wpv-wml' )
 							: __(
 									'No emails match these filters.',
@@ -335,6 +402,16 @@ export function App() {
 					item={ open }
 					onClose={ () => setOpen( null ) }
 					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
+					onReplay={ ( mode, email ) => setReplay( { mode, email } ) }
+				/>
+			) }
+
+			{ replay && (
+				<ReplayDialog
+					mode={ replay.mode }
+					email={ replay.email }
+					onDone={ replayDone }
+					onCancel={ () => setReplay( null ) }
 				/>
 			) }
 

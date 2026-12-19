@@ -1,4 +1,10 @@
-import { rowContext, rowSource, rowStatus } from '../status';
+import {
+	failureLabel,
+	omissionLabel,
+	rowContext,
+	rowSource,
+	rowStatus,
+} from '../status';
 import { oldRow, summary } from '../testing/fixtures';
 
 describe( 'rowStatus', () => {
@@ -82,5 +88,25 @@ describe( 'rowSource and rowContext', () => {
 	it( 'shows Not tracked for old-log rows', () => {
 		expect( rowSource( oldRow() ) ).toBe( 'Not tracked' );
 		expect( rowContext( oldRow() ) ).toBe( 'Not tracked' );
+	} );
+} );
+
+describe( 'failureLabel and omissionLabel', () => {
+	it( 'names every stored code and falls back for unknown ones', () => {
+		expect( failureLabel( 'phpmailer_2' ) ).toBe(
+			'Critical mail library error'
+		);
+		expect( failureLabel( 'wp_mail_failed' ) ).toBe(
+			'WordPress mail failure'
+		);
+		expect( failureLabel( 'something_new' ) ).toBe(
+			'Mail failure reported by another plugin'
+		);
+		expect( omissionLabel( 'insert_failed' ) ).toBe(
+			'the database refused the record'
+		);
+		expect( omissionLabel( 'unknown' ) ).toBe(
+			'an unexpected error while recording'
+		);
 	} );
 } );

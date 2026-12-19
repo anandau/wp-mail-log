@@ -94,8 +94,9 @@ final class Plugin {
 	public function register_rest_routes(): void {
 		$mover   = is_callable( $this->upload_mover ) ? $this->upload_mover : null;
 		$deleter = new DeleteService( $this->store->emails );
-		( new LegacyRoutes( $this->store->emails, $deleter, new ReplayService( $this->uploads, $mover ), $this->uploads, $this->int_size ) )->register();
-		( new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads ) )->register();
+		$replay  = new ReplayService( $this->uploads, $mover );
+		( new LegacyRoutes( $this->store->emails, $deleter, $replay, $this->uploads, $this->int_size ) )->register();
+		( new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads, $replay ) )->register();
 	}
 
 	/**

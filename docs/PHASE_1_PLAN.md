@@ -155,9 +155,11 @@ Delivered in two parts, both inactive:
 
 No placeholders. Accessibility and i18n are checked, and Playwright covers behavior.
 
-1E is delivered in two parts, both inactive until 1F:
+1E is delivered in three parts, all inactive until 1F:
 - **1E-1**: `src/Admin/AdminPage` keeps the v1.1.6 menu, screen ID, `wml/nav_links` top bar and shared stylesheet, and loads the React bundle on its own screen only (`manage_options`). The screen has the list (new emails, then old rows read-only), date and condition filters, "Newer"/"Older" paging (no jump to a page number, so no request goes deep into a large log), source and status columns, the full view with the sandboxed preview frame, headers and attachment references, delete with confirmation, and the on-screen "logged is not delivered" note. DataViews is not used: it is not a WordPress-provided script on 6.9, so it would be bundled, and the list needs only a table.
-- **1E-2**: resend and forward with every recipient confirmed (v2 routes over the D27 replay service), the failure panel with the D31 counts, the "Requests with a failure" filter, the readme note, and Playwright end-to-end tests with an accessibility check.
+- **1E-2**: resend and forward (`POST /wml/v2/logs/{id}/resend` and `/forward` over the D27 replay service, no uploads), the failure panel with the D31 counts and a link from each failure to the emails of its request, the "Requests with a failure" filter, and the readme note.
+  - Resend lists every stored recipient, each unticked until the administrator confirms it, and goes only to the ticked ones; the server accepts only the email's own recipients, exactly as stored. Forward goes to one typed address with only the ticked attachments of the email's own. Both drop stored To, Cc and Bcc header lines and otherwise keep the stored headers (v1 forward's added `Content-Type: text/html` is not repeated). Incomplete records (undecodable column, embeds, a missing or outside-uploads attachment) are refused with 409. Old-log entries have no resend or forward (D35 B). The sent copy is captured as a new email.
+- **1E-3**: Playwright end-to-end tests against a running WordPress with an accessibility check (axe), as a new CI job.
 
 **1G — Upgrade screen, migration and old-log delete (D36 B; before 1F).** Adds:
 - the upgrade notice and screen with old-log numbers;

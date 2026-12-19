@@ -123,6 +123,78 @@ final class ReplayService {
 	}
 
 	/**
+	 * Handles a v2 resend or forward (checkpoint 1E-2), with the D27 rules and
+	 * no uploads:
+	 * - resend goes only to recipients the administrator confirmed, each of
+	 *   which must be one of the record's own stored recipients, exactly as
+	 *   stored; every stored attachment is attached again;
+	 * - forward goes to one typed address, validated as typed, with only the
+	 *   requested attachments, each of which must belong to the record;
+	 * - both send the stored subject, body and headers, without any header line
+	 *   core would read as To, Cc or Bcc, so nobody the administrator did not
+	 *   confirm receives the email. Stored headers are not changed otherwise
+	 *   (unlike v1 forward, no Content-Type is added).
+	 *
+	 * @param StoredEmail $record      The email.
+	 * @param string      $type        `resend` or `forward`.
+	 * @param string[]    $to          Confirmed recipients (resend) or the one typed address (forward).
+	 * @param string[]    $attachments Requested attachment references (forward only).
+	 * @phpstan-param list<string> $to
+	 * @phpstan-param list<string> $attachments
+	 * @return bool|WP_Error The wp_mail() result, or why nothing was sent.
+	 */
+	public function replay( StoredEmail $record, string $type, array $to, array $attachments ): bool|WP_Error {
+		if ( ! $record->intact || $record->embeds > 0 ) {
+			return new WP_Error( self::INCOMPLETE, __( 'This email cannot be resent or forwarded: its stored copy is incomplete.', 'wpv-wml' ), array( 'status' => 409 ) );
+		}
+		$stored = $this->stored_files( $record );
+		if ( null === $stored ) {
+			return new WP_Error( self::INCOMPLETE, __( 'This email cannot be resent or forwarded: an attachment is missing or outside the uploads folder.', 'wpv-wml' ), array( 'status' => 409 ) );
+		}
+
+		if ( 'resend' === $type ) {
+			$to = array_values( array_unique( $to ) );
+			if ( array() === $to ) {
+				return new WP_Error( 'wml_no_recipients', __( 'Confirm at least one recipient.', 'wpv-wml' ), array( 'status' => 400 ) );
+			}
+			foreach ( $to as $recipient ) {
+				if ( ! in_array( $recipient, $record->recipients, true ) ) {
+					return new WP_Error( 'wml_unknown_recipient', __( 'Resend can only go to the email’s own recipients. Use forward for another address.', 'wpv-wml' ), array( 'status' => 400 ) );
+				}
+			}
+			$selected = $stored;
+		} elseif ( 'forward' === $type ) {
+			$email = 1 === count( $to ) ? trim( $to[0], " \t" ) : '';
+			if ( ! is_email( $email ) || sanitize_email( $email ) !== $email ) {
+				return new WP_Error( 'invalid_email', __( 'Invalid recipient email.', 'wpv-wml' ), array( 'status' => 400 ) );
+			}
+			$to       = array( $email );
+			$selected = array();
+			foreach ( array_values( array_unique( $attachments ) ) as $key ) {
+				$key     = ltrim( $key, '/' );
+				$matches = array_values( array_filter( $stored, static fn( array $file ): bool => $file['key'] === $key ) );
+				if ( array() === $matches ) {
+					return new WP_Error( 'wml_unknown_attachment', __( 'Only the email’s own attachments can be included.', 'wpv-wml' ), array( 'status' => 400 ) );
+				}
+				array_push( $selected, ...$matches );
+			}
+		} else {
+			return new WP_Error( 'invalid_type', __( 'Invalid type.', 'wpv-wml' ), array( 'status' => 400 ) );
+		}
+
+		$files = array();
+		foreach ( $selected as $file ) {
+			if ( null === $file['name'] ) {
+				$files[] = $file['path'];
+			} else {
+				$files[ $file['name'] ] = $file['path'];
+			}
+		}
+
+		return wp_mail( $to, $record->subject, $record->message, self::without_routing_headers( $record->header_text() ), $files );
+	}
+
+	/**
 	 * The record's attachments in order, each with its reference (without the
 	 * leading slash), verified real path and any name override; null when any
 	 * attachment cannot be represented as a reference to the current site's

@@ -40,9 +40,10 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [ ] 1D v2 read API and isolated preview, in two parts (both inactive):
     - [x] 1D-1, the `wml/v2` read routes (list of new emails then old rows not copied, detail, delete, read-only old-row detail, D38 marks and filters, failure panel with D31 counts): merged (PR #22, `85d8c2a`) after Codex approval (round 2). GitHub Actions is blocked by account billing; checks ran locally under D39.
     - [ ] 1D-2, the isolated preview (sandboxed `text/html` document with a strict CSP) and the `EXPLAIN` plans at 100,000 and 1,000,000 rows, with the list paged through a deferred join on `created_gmt` ([measurements](proofs/PHASE_1D_LIST_MEASUREMENTS.md)): merged (PR #23, `2a7a3b6`) after Codex approval (round 2), with a full local CI run under D39.
-  - [ ] 1E React admin, in two parts (both inactive):
-    - [ ] 1E-1, the admin page (v1.1.6 menu, top bar and stylesheet; the React bundle on its own screen) and the list, filters, "Newer"/"Older" paging, full view with the sandboxed preview, and delete: in review.
-    - [ ] 1E-2, resend and forward, the failure panel and D31 counts, the failure filter, the readme note and Playwright: not started.
+  - [ ] 1E React admin, in three parts (all inactive):
+    - [x] 1E-1, the admin page (v1.1.6 menu, top bar and stylesheet; the React bundle on its own screen) and the list, filters, "Newer"/"Older" paging, full view with the sandboxed preview, and delete: merged (PR #24, `8eb0e7c`) after Codex approval (round 1), with a full local CI run under D39.
+    - [ ] 1E-2, resend and forward (v2 routes), the failure panel and D31 counts, the failure filter and the readme note: in review.
+    - [ ] 1E-3, Playwright end-to-end and accessibility tests in CI: not started.
   - [ ] 1G (upgrade screen, migration, delete) and 1F: not started.
 - [ ] Approved private dependency (review-reminder) packaging.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
