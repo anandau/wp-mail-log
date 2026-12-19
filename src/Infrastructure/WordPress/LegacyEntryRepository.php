@@ -198,12 +198,19 @@ final class LegacyEntryRepository {
 	 * The copied-row exclusion for alias `e`, with one `%i` for the email table.
 	 *
 	 * Compared as bytes, so the old and new tables' collations never conflict;
-	 * keys are lowercase hex either way. The lookup uses `legacy_source`.
+	 * keys are lowercase hex either way.
+	 *
+	 * The check runs per old row as one `legacy_source` lookup (1D-2
+	 * measurements). `NO_SEMIJOIN` stops MySQL 8 from turning it into an
+	 * anti-join that materializes every copied key for each page: at 500,000
+	 * copies that cost 0.5–0.75 s even for the first page, against under 1 ms
+	 * per row lookup. Servers without optimizer hints read it as a comment.
+	 * `IS NOT NULL` keeps any materialization to copied rows.
 	 *
 	 * @return literal-string
 	 */
 	private function not_copied(): string {
-		return 'NOT EXISTS ( SELECT 1 FROM %i m WHERE m.legacy_id = e.id AND CAST(m.legacy_key AS BINARY) = CAST(' . LegacyIdentity::SQL_EXPRESSION . ' AS BINARY) )';
+		return 'NOT EXISTS ( SELECT /*+ NO_SEMIJOIN() */ 1 FROM %i m WHERE m.legacy_id IS NOT NULL AND m.legacy_id = e.id AND CAST(m.legacy_key AS BINARY) = CAST(' . LegacyIdentity::SQL_EXPRESSION . ' AS BINARY) )';
 	}
 
 	/**

@@ -127,7 +127,20 @@ final class D35ListMeasurementTest extends CandidateTestCase {
 					$list->page( $query( array() ) );
 				}
 			),
+			'new_totals_recount_ms'        => $this->median_ms(
+				static function () use ( $list, $query ): void {
+					delete_transient( LogList::NEW_TOTAL_CACHE );
+					$list->page( $query( array() ) );
+				}
+			),
+			'new_totals_full_count_ms'     => $this->median_ms( static fn() => $emails->totals( 0, PHP_INT_MAX, PHP_INT_MAX - 1000 ) ),
 			'old_total_count_no_copies_ms' => $this->median_ms( static fn() => $legacy->count_uncopied( $query( array() ), false ) ),
+			'new_count_ms'                 => $this->median_ms( static fn() => $emails->count( $query( array() ), array() ) ),
+			'copied_count_ms'              => $this->median_ms( static fn() => $emails->copied() ),
+			'old_max_id_ms'                => $this->median_ms( static fn() => $legacy->max_id() ),
+			'new_summaries_page_1_ms'      => $this->median_ms( static fn() => $emails->summaries( $query( array() ), 0, 20, array() ) ),
+			'new_summaries_deep_ms'        => $this->median_ms( static fn() => $emails->summaries( $deep_new, $offset( $deep_new ), 20, array() ) ),
+			'old_page_deep_ms'             => $this->median_ms( static fn() => $legacy->uncopied( $deep_old, $old_start( $deep_old ), 20, true ) ),
 			'detail_ms'                    => $this->median_ms( static fn() => $list->email( $detail_id ) ),
 			'failure_panel_ms'             => $this->median_ms( static fn() => $list->failures() ),
 		);
@@ -141,19 +154,28 @@ final class D35ListMeasurementTest extends CandidateTestCase {
 			'request_sizes'           => $this->plan( static fn() => $emails->request_sizes( $requests ) ),
 			'calls'                   => $this->plan( static fn() => $emails->calls( $requests, $open ) ),
 			'copied_count'            => $this->plan( static fn() => $emails->copied() ),
+			'totals_full_copied'      => $this->plan( static fn() => $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(email_id) FROM %i FORCE INDEX (legacy_source) WHERE legacy_id IS NOT NULL AND email_id <= %d', $wpdb->prefix . StoreSchema::EMAILS, PHP_INT_MAX ) ) ),
+			'totals_full_emails'      => $this->plan( static fn() => $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(email_id) FROM %i FORCE INDEX (created_gmt) WHERE email_id <= %d', $wpdb->prefix . StoreSchema::EMAILS, PHP_INT_MAX ) ) ),
+			'totals_increment'        => $this->plan( static fn() => $emails->totals( $new - 1000, PHP_INT_MAX, $new - 900 ) ),
+			'new_page_last'           => $this->plan( static fn() => $emails->summaries( $spanning, $offset( $spanning ), 7, array() ) ),
 			'old_page_deep_anti_join' => $this->plan( static fn() => $legacy->uncopied( $deep_old, $old_start( $deep_old ), 20, true ) ),
 			'old_count_anti_join'     => $this->plan( static fn() => $legacy->count_uncopied( $query( array() ), true ) ),
 			'old_count_filtered'      => $this->plan( static fn() => $legacy->count_uncopied( $filtered, true ) ),
 		);
 
-		foreach ( array( 'new_page_1', 'new_page_deep' ) as $name ) {
+		foreach ( array( 'new_page_1', 'new_page_deep', 'new_page_last' ) as $name ) {
 			$paging = array_values( array_filter( $plans[ $name ], static fn( string $line ): bool => str_starts_with( $line, 'DERIVED' ) ) );
 			$this->assertCount( 1, $paging, $name );
 			$this->assertStringContainsString( 'key=created_gmt', $paging[0], "{$name}: the page is found on the created_gmt index." );
 			$this->assertStringContainsString( 'Using index', $paging[0], "{$name}: without reading rows." );
 			$this->assertStringNotContainsString( 'filesort', $paging[0], $name );
 		}
-		$this->assertStringContainsString( 'key=legacy_source', implode( ' ', $plans['old_page_deep_anti_join'] ), 'The copied-row check uses legacy_source.' );
+		foreach ( array( 'old_page_deep_anti_join', 'old_count_anti_join', 'old_count_filtered' ) as $name ) {
+			$this->assertStringContainsString( 'DEPENDENT SUBQUERY m type=ref key=legacy_source', implode( "\n", $plans[ $name ] ), "{$name}: the copied-row check is one legacy_source lookup per old row." );
+			$this->assertStringNotContainsString( 'MATERIALIZED', implode( "\n", $plans[ $name ] ), $name );
+		}
+		$this->assertStringContainsString( 'key=legacy_source', implode( ' ', $plans['totals_full_copied'] ) );
+		$this->assertStringContainsString( 'Using index', implode( ' ', $plans['totals_full_copied'] ) );
 
 		Evidence::record(
 			"measurements.list_{$rows}",

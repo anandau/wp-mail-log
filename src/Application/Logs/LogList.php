@@ -33,6 +33,16 @@ final class LogList {
 	public const OLD_TOTAL_CACHE = 'wml_old_log_total';
 
 	/**
+	 * Transient holding the number of emails and of copied old rows up to an email ID.
+	 */
+	public const NEW_TOTAL_CACHE = 'wml_email_totals';
+
+	/**
+	 * IDs below the cached highest ID that every read recounts.
+	 */
+	private const RECOUNT_WINDOW = 1000;
+
+	/**
 	 * Creates the list.
 	 *
 	 * @param EmailRepository       $emails   Email table.
@@ -60,14 +70,23 @@ final class LogList {
 		$failures  = $this->failures->newest();
 		$requests  = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
 		$offset    = $query->page_size * $query->page_index;
-		$total_new = $this->emails->count( $query, $requests );
+		$totals    = $this->new_totals( false );
+		$cached    = ! $query->narrowed() && null !== $totals;
+		$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests );
 		$emails    = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests ) : array();
+		if ( $cached && count( $emails ) !== min( $query->page_size, max( 0, (int) $total_new - $offset ) ) ) {
+			$totals    = $this->new_totals( true ); // The page disagrees with the cache: recount now.
+			$total_new = null === $totals ? $this->emails->count( $query, $requests ) : $totals['total'];
+		}
+		if ( null !== $total_new && array() !== $emails ) {
+			$total_new = max( $total_new, $offset + count( $emails ) );
+		}
 
 		$old           = array();
 		$total_old     = 0;
 		$old_available = $this->legacy->exists();
 		if ( $old_available && $query->includes_old_log() ) {
-			$copied     = null === $total_new ? 0 : $this->emails->copied();
+			$copied     = null === $total_new ? 0 : ( null === $totals ? $this->emails->copied() : $totals['copied'] );
 			$copies     = null !== $copied && $copied > 0;
 			$old_offset = max( 0, $offset - (int) $total_new );
 			$room       = $query->page_size - count( $emails );
@@ -225,6 +244,87 @@ final class LogList {
 		}
 
 		return $marks;
+	}
+
+	/**
+	 * The number of emails and of copied old rows, counted once and then kept
+	 * current from IDs near and above the cached highest ID (1D-2: the full
+	 * count takes seconds at a million emails).
+	 *
+	 * Emails only grow by new IDs. Each read recounts the last RECOUNT_WINDOW
+	 * IDs up to the cached highest ID as well as every ID above it, in one
+	 * primary-key range, so an email whose ID was allocated before the count
+	 * but committed after it (a slow transaction) is still counted, as is any
+	 * change inside the window. The one delete path (DeleteService) and
+	 * activation clear the cache; page() recounts when a page shows fewer
+	 * emails than the cached total promises; and the cache is recounted
+	 * after an hour, which bounds any other change (direct SQL).
+	 *
+	 * @param bool $fresh Whether to ignore the cached value.
+	 * @return array{total: int, copied: int}|null Null on a database error.
+	 */
+	private function new_totals( bool $fresh ): ?array {
+		$max = $this->emails->max_id();
+		if ( null === $max ) {
+			return null;
+		}
+		$now    = time();
+		$stored = get_transient( self::NEW_TOTAL_CACHE );
+		$cached = $fresh ? null : self::cached_totals( $stored );
+		if ( null !== $cached && $cached['max'] <= $max && $cached['until'] > $now ) {
+			$recount = $this->emails->totals( max( 0, $cached['max'] - self::RECOUNT_WINDOW ), $max, max( 0, $max - self::RECOUNT_WINDOW ) );
+			if ( null === $recount ) {
+				return null;
+			}
+			$total  = $cached['total'] - $cached['window_total'] + $recount['total'];
+			$copied = $cached['copied'] - $cached['window_copied'] + $recount['copied'];
+			$until  = $cached['until'];
+		} else {
+			$recount = $this->emails->totals( 0, $max, max( 0, $max - self::RECOUNT_WINDOW ) );
+			if ( null === $recount ) {
+				return null;
+			}
+			$total  = $recount['total'];
+			$copied = $recount['copied'];
+			$until  = $now + HOUR_IN_SECONDS;
+		}
+		$value = array(
+			'max'           => $max,
+			'total'         => $total,
+			'copied'        => $copied,
+			'window_total'  => $recount['window_total'],
+			'window_copied' => $recount['window_copied'],
+			'until'         => $until,
+		);
+		if ( $value !== $stored ) {
+			set_transient( self::NEW_TOTAL_CACHE, $value, max( 1, $until - $now ) );
+		}
+
+		return array(
+			'total'  => $total,
+			'copied' => $copied,
+		);
+	}
+
+	/**
+	 * The stored totals when every value is an integer, else null.
+	 *
+	 * @param mixed $stored Transient value.
+	 * @return array<string, int>|null
+	 */
+	private static function cached_totals( mixed $stored ): ?array {
+		if ( ! is_array( $stored ) ) {
+			return null;
+		}
+		$cached = array();
+		foreach ( array( 'max', 'total', 'copied', 'window_total', 'window_copied', 'until' ) as $key ) {
+			if ( ! is_int( $stored[ $key ] ?? null ) ) {
+				return null;
+			}
+			$cached[ $key ] = $stored[ $key ];
+		}
+
+		return $cached;
 	}
 
 	/**

@@ -190,13 +190,16 @@ final class EmailRepository {
 	 */
 	public function summaries( LogQuery $query, int $offset, int $limit, array $requests ): array {
 		list( $where_sql, $where_values ) = $this->where( $query, $requests );
+		// Near the end of a large table MySQL otherwise reads and sorts every row
+		// (1D-2: over 10 s at 1.5 million). Request filters keep their own index.
+		$index = null === $query->request_id && ! $query->with_failure ? ' FORCE INDEX (created_gmt)' : '';
 
 		return self::rows(
 			self::quietly(
 				$this->db,
 				fn() => $this->db->get_results(
 					$this->db->prepare(
-						'SELECT ' . self::SUMMARY_COLUMNS_X . " FROM %i x JOIN ( SELECT email_id FROM %i WHERE 1 = 1{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d OFFSET %d ) p ON p.email_id = x.email_id ORDER BY x.created_gmt DESC, x.email_id DESC", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
+						'SELECT ' . self::SUMMARY_COLUMNS_X . " FROM %i x JOIN ( SELECT email_id FROM %i{$index} WHERE 1 = 1{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d OFFSET %d ) p ON p.email_id = x.email_id ORDER BY x.created_gmt DESC, x.email_id DESC", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
 						array_merge( array( $this->table(), $this->table() ), $where_values, array( max( 0, $limit ), max( 0, $offset ) ) )
 					),
 					ARRAY_A
@@ -309,6 +312,62 @@ final class EmailRepository {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Highest email ID, 0 when empty, or null on a database error.
+	 */
+	public function max_id(): ?int {
+		$max = self::quietly( $this->db, fn() => $this->db->get_var( $this->db->prepare( 'SELECT COALESCE(MAX(email_id), 0) FROM %i', $this->table() ) ) );
+
+		return is_numeric( $max ) ? (int) $max : null;
+	}
+
+	/**
+	 * Number of emails and of copied old rows with an ID in ($after, $through],
+	 * and of those with an ID above $window, or null on a database error.
+	 *
+	 * With $after = 0 this is the full count (1D-2 measurements: seconds at
+	 * 1.5 million emails on a 128 MB buffer pool): IDs up to $window are read
+	 * from the `created_gmt` and `legacy_source` indexes, which both carry the
+	 * ID, and the window from the primary key; the total is their sum, so the
+	 * window counts are part of the total whatever commits in between.
+	 * Above a cached $after it is one short primary-key range.
+	 *
+	 * @param int $after   Exclusive lower ID bound.
+	 * @param int $through Inclusive upper ID bound.
+	 * @param int $window  Exclusive lower ID bound of the window counts.
+	 * @return array{total: int, copied: int, window_total: int, window_copied: int}|null
+	 */
+	public function totals( int $after, int $through, int $window ): ?array {
+		$window_sql = 'SELECT COUNT(email_id) AS window_total, COUNT(legacy_id) AS window_copied FROM %i WHERE email_id > %d AND email_id <= %d';
+		if ( $after > 0 ) {
+			$row = self::quietly(
+				$this->db,
+				fn() => $this->db->get_row( $this->db->prepare( 'SELECT COUNT(email_id) AS total, COUNT(legacy_id) AS copied, COUNT(IF(email_id > %d, 1, NULL)) AS window_total, COUNT(IF(email_id > %d, legacy_id, NULL)) AS window_copied FROM %i WHERE email_id > %d AND email_id <= %d', $window, $window, $this->table(), $after, $through ), ARRAY_A )
+			);
+		} else {
+			$total  = self::quietly( $this->db, fn() => $this->db->get_var( $this->db->prepare( 'SELECT COUNT(email_id) FROM %i FORCE INDEX (created_gmt) WHERE email_id <= %d', $this->table(), $window ) ) );
+			$copied = self::quietly( $this->db, fn() => $this->db->get_var( $this->db->prepare( 'SELECT COUNT(email_id) FROM %i FORCE INDEX (legacy_source) WHERE legacy_id IS NOT NULL AND email_id <= %d', $this->table(), $window ) ) );
+			$row    = self::quietly( $this->db, fn() => $this->db->get_row( $this->db->prepare( $window_sql, $this->table(), $window, $through ), ARRAY_A ) );
+			if ( ! is_numeric( $total ) || ! is_numeric( $copied ) || ! is_array( $row ) || ! is_numeric( $row['window_total'] ?? null ) || ! is_numeric( $row['window_copied'] ?? null ) ) {
+				return null;
+			}
+			$row['total']  = (int) $total + (int) $row['window_total'];
+			$row['copied'] = (int) $copied + (int) $row['window_copied'];
+		}
+		if ( ! is_array( $row ) ) {
+			return null;
+		}
+		$counts = array();
+		foreach ( array( 'total', 'copied', 'window_total', 'window_copied' ) as $key ) {
+			if ( ! is_numeric( $row[ $key ] ?? null ) ) {
+				return null;
+			}
+			$counts[ $key ] = (int) $row[ $key ];
+		}
+
+		return $counts;
 	}
 
 	/**
