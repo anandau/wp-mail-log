@@ -367,7 +367,7 @@ It also stores the raw error text. We do none of this.
     - `wp_mail_failed` fires, after the failure row is written;
     - `pre_wp_mail` (observed at `PHP_INT_MAX`) returns a non-`null` value, because another plugin then sent the mail and core fires neither action.
   - So a failure fired by other code after the email already finished or was handed off is stored with `open_call` = 0. A failure fired before any capture is stored with `mail_calls` = 0.
-  - **Schema change:** `open_call` is a new column on top of the D38 DDL, so it needs Anand's approval under D20.
+  - **Schema change:** `open_call` was added on top of the D38 DDL; Anand approved it on 2026-12-19 (D20).
 
 **What the list shows.** For each failure among the newest 100 (D32), the list looks up the emails with the same `request_id` (indexed; one query per page, for the page's request IDs).
 
