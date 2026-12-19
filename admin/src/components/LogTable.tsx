@@ -11,6 +11,7 @@ interface Props {
 	onToggle: ( id: number, checked: boolean ) => void;
 	onToggleAll: ( checked: boolean ) => void;
 	onOpen: ( item: Summary ) => void;
+	disabled: boolean;
 }
 
 export function rowKey( item: Pick< Summary, 'type' | 'id' > ): string {
@@ -27,6 +28,7 @@ export function LogTable( {
 	onToggle,
 	onToggleAll,
 	onOpen,
+	disabled,
 }: Props ) {
 	const deletable = items.filter( ( item ) => ! item.read_only );
 	const allSelected =
@@ -34,7 +36,10 @@ export function LogTable( {
 		deletable.every( ( item ) => selected.has( item.id ) );
 
 	return (
-		<table className="wp-list-table widefat striped wml-log-table">
+		<table
+			className="wp-list-table widefat striped wml-log-table"
+			aria-busy={ disabled }
+		>
 			<caption className="screen-reader-text">
 				{ __( 'Logged emails, newest first', 'wpv-wml' ) }
 			</caption>
@@ -48,7 +53,7 @@ export function LogTable( {
 								'wpv-wml'
 							) }
 							checked={ allSelected }
-							disabled={ deletable.length === 0 }
+							disabled={ disabled || deletable.length === 0 }
 							onChange={ ( event ) =>
 								onToggleAll( event.target.checked )
 							}
@@ -86,6 +91,7 @@ export function LogTable( {
 											subject
 										) }
 										checked={ selected.has( item.id ) }
+										disabled={ disabled }
 										onChange={ ( event ) =>
 											onToggle(
 												item.id,

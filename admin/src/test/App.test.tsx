@@ -183,7 +183,7 @@ describe( 'App', () => {
 		await click( boxes[ 1 ] as HTMLInputElement );
 		await click( button( 'Delete selected (2)' ) );
 		expect( document.body.textContent ).toContain(
-			'2 emails will be permanently deleted'
+			'These 2 emails will be permanently deleted'
 		);
 
 		fetchMock.mockResolvedValueOnce( { deleted: true, id: 1 } );
@@ -201,6 +201,179 @@ describe( 'App', () => {
 			[ 'GET', '/wml/v2/logs?page=1&per_page=20' ],
 		] );
 		expect( container.textContent ).toContain( '2 emails deleted.' );
+	} );
+
+	it( 'names every email in the delete confirmation', async () => {
+		const items = [
+			summary( { id: 1, subject: 'First' } ),
+			summary( { id: 2, subject: 'Second' } ),
+		];
+		fetchMock.mockResolvedValueOnce( page( items ) );
+		await render();
+		const boxes = container.querySelectorAll< HTMLInputElement >(
+			'tbody input[type=checkbox]'
+		);
+		await click( boxes[ 1 ] as HTMLInputElement );
+		await click( button( 'Delete selected (1)' ) );
+
+		const listed = [
+			...document.querySelectorAll( '.wml-delete-list li' ),
+		].map( ( element ) => element.textContent );
+		expect( listed ).toEqual( [
+			'2026-12-19 10:00:00 · Second · to one@example.test',
+		] );
+	} );
+
+	it( 'offers Older after a full page even when the cached total says it is the last (F1)', async () => {
+		const full = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValueOnce( page( full, 20 ) );
+		await render();
+		expect( button( 'Older' ).disabled ).toBe( false );
+
+		const late = summary( { id: 3, subject: 'Late arrival' } );
+		fetchMock.mockResolvedValueOnce( { ...page( [ late ], 20 ), page: 2 } );
+		await click( button( 'Older' ) );
+		expect( lastPath() ).toBe( '/wml/v2/logs?page=2&per_page=20' );
+		expect( container.textContent ).toContain( 'Late arrival' );
+		expect( container.textContent ).toContain( '21–21 of 21' );
+		expect( button( 'Older' ).disabled ).toBe( true );
+	} );
+
+	it( 'ends safely on an empty page past the last email (F1)', async () => {
+		const full = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValueOnce( page( full, 20 ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( { ...page( [], 20 ), page: 2 } );
+		await click( button( 'Older' ) );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+		expect( container.textContent ).toContain(
+			'There are no older emails'
+		);
+		expect( button( 'Older' ).disabled ).toBe( true );
+		expect( button( 'Newer' ).disabled ).toBe( false );
+		expect( button( 'Delete selected (0)' ).disabled ).toBe( true );
+	} );
+
+	it( 'drops a selected email that a refresh moves off the page (F2)', async () => {
+		const first = summary( { id: 1, subject: 'First' } );
+		fetchMock.mockResolvedValueOnce( page( [ first ] ) );
+		await render();
+		await click(
+			container.querySelector< HTMLInputElement >(
+				'tbody input[type=checkbox]'
+			) as HTMLInputElement
+		);
+		expect( button( 'Delete selected (1)' ).disabled ).toBe( false );
+
+		fetchMock.mockResolvedValueOnce(
+			page( [ summary( { id: 9, subject: 'Newer arrival' } ) ] )
+		);
+		await click( button( 'Refresh' ) );
+
+		expect( container.textContent ).toContain( 'Newer arrival' );
+		expect( button( 'Delete selected (0)' ).disabled ).toBe( true );
+		expect(
+			container.querySelector< HTMLInputElement >(
+				'tbody input[type=checkbox]'
+			)?.checked
+		).toBe( false );
+
+		// The dropped selection does not come back with the row.
+		fetchMock.mockResolvedValueOnce( page( [ first ] ) );
+		await click( button( 'Refresh' ) );
+		expect(
+			container.querySelector< HTMLInputElement >(
+				'tbody input[type=checkbox]'
+			)?.checked
+		).toBe( false );
+		expect( button( 'Delete selected (0)' ).disabled ).toBe( true );
+	} );
+
+	it( 'locks the rows and delete while a request is pending (F2)', async () => {
+		const full = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValueOnce( page( full, 45 ) );
+		await render();
+		await click(
+			container.querySelector< HTMLInputElement >(
+				'tbody input[type=checkbox]'
+			) as HTMLInputElement
+		);
+		expect( button( 'Delete selected (1)' ).disabled ).toBe( false );
+
+		let resolve: ( value: unknown ) => void = () => undefined;
+		fetchMock.mockReturnValueOnce(
+			new Promise( ( done ) => {
+				resolve = done;
+			} )
+		);
+		await click( button( 'Refresh' ) );
+
+		const boxes = [
+			...container.querySelectorAll< HTMLInputElement >(
+				'input[type=checkbox]'
+			),
+		];
+		expect( boxes.length ).toBe( 21 );
+		expect( boxes.every( ( box ) => box.disabled ) ).toBe( true );
+		expect( button( 'Delete selected (1)' ).disabled ).toBe( true );
+		expect( button( 'Older' ).disabled ).toBe( true );
+
+		await act( async () => {
+			resolve( page( full, 45 ) );
+		} );
+		const after = [
+			...container.querySelectorAll< HTMLInputElement >(
+				'tbody input[type=checkbox]'
+			),
+		];
+		expect( after.every( ( box ) => ! box.disabled ) ).toBe( true );
+		expect( after[ 0 ]?.checked ).toBe( true );
+		expect( button( 'Delete selected (1)' ).disabled ).toBe( false );
+	} );
+
+	it( 'ignores a slower earlier response', async () => {
+		fetchMock.mockResolvedValueOnce(
+			page( [ summary( { id: 1, subject: 'Start' } ) ] )
+		);
+		await render();
+
+		let slow: ( value: unknown ) => void = () => undefined;
+		fetchMock.mockReturnValueOnce(
+			new Promise( ( done ) => {
+				slow = done;
+			} )
+		);
+		await click( button( 'Refresh' ) );
+		fetchMock.mockResolvedValueOnce(
+			page( [ summary( { id: 2, subject: 'Current' } ) ] )
+		);
+		await click( button( 'Add condition' ) );
+		const value = [
+			...container.querySelectorAll< HTMLInputElement >(
+				'.wml-condition input'
+			),
+		].pop() as HTMLInputElement;
+		await act( async () => {
+			Object.getOwnPropertyDescriptor(
+				HTMLInputElement.prototype,
+				'value'
+			)?.set?.call( value, 'Current' );
+			value.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		} );
+		await click( button( 'Apply filters' ) );
+		await act( async () => {
+			slow( page( [ summary( { id: 3, subject: 'Stale' } ) ] ) );
+		} );
+
+		expect( container.textContent ).toContain( 'Current' );
+		expect( container.textContent ).not.toContain( 'Stale' );
 	} );
 
 	it( 'reports deletes that fail', async () => {

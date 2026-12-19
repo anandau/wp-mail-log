@@ -82,3 +82,10 @@
 .wml-detail .wml-detail-actions {
 	margin-top: 16px;
 }
+.wml-delete-list {
+	max-height: 240px;
+	overflow-y: auto;
+	margin: 0 0 16px 1.5em;
+	list-style: disc;
+	overflow-wrap: anywhere;
+}

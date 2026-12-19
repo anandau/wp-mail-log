@@ -34,6 +34,11 @@ interface Message {
 /*
  * The email log screen (checkpoint 1E). Pages are reached one step at a
  * time ("Newer" and "Older"), so no request jumps deep into a large log.
+ *
+ * The total can briefly undercount new emails (LogList caches it), so it is
+ * never taken as proof that no older page exists: a full page always offers
+ * "Older". Selections only ever hold rows of the page last loaded, and rows
+ * cannot be selected or deleted while another page is loading.
  */
 export function App() {
 	const [ filters, setFilters ] = useState< FilterValues >( EMPTY_FILTERS );
@@ -45,7 +50,7 @@ export function App() {
 	const [ loadError, setLoadError ] = useState< string | null >( null );
 	const [ selected, setSelected ] = useState< Set< number > >( new Set() );
 	const [ open, setOpen ] = useState< Summary | null >( null );
-	const [ pendingDelete, setPendingDelete ] = useState< number[] | null >(
+	const [ pendingDelete, setPendingDelete ] = useState< Summary[] | null >(
 		null
 	);
 	const [ deleting, setDeleting ] = useState( false );
@@ -61,13 +66,21 @@ export function App() {
 				if ( id !== request.current ) {
 					return;
 				}
+				const shown = new Set(
+					loaded.items
+						.filter( ( item ) => ! item.read_only )
+						.map( ( item ) => item.id )
+				);
+				setSelected( ( current ) => {
+					const kept = [ ...current ].filter( ( key ) =>
+						shown.has( key )
+					);
+					return kept.length === current.size
+						? current
+						: new Set( kept );
+				} );
 				setList( loaded );
 				setLoading( false );
-				if ( loaded.items.length === 0 && page > 1 ) {
-					setPage(
-						Math.max( 1, Math.ceil( loaded.total / perPage ) )
-					);
-				}
 			},
 			( failure: unknown ) => {
 				if ( id !== request.current ) {
@@ -85,9 +98,14 @@ export function App() {
 	}, [ filters, page, perPage, reload ] );
 
 	const items = list?.items ?? [];
-	const total = list?.total ?? 0;
-	const first = total === 0 ? 0 : ( page - 1 ) * perPage + 1;
-	const last = Math.min( total, ( page - 1 ) * perPage + items.length );
+	const first = items.length === 0 ? 0 : ( page - 1 ) * perPage + 1;
+	const last = ( page - 1 ) * perPage + items.length;
+	const total = Math.max( list?.total ?? 0, last );
+	const hasOlder =
+		items.length > 0 && ( items.length === perPage || last < total );
+	const toDelete = items.filter(
+		( item ) => ! item.read_only && selected.has( item.id )
+	);
 
 	const applyFilters = useCallback( ( values: FilterValues ) => {
 		setFilters( values );
@@ -122,7 +140,10 @@ export function App() {
 		setSelected( new Set() );
 	};
 
-	const runDelete = async ( ids: number[] ) => {
+	const runDelete = async ( rows: Summary[] ) => {
+		const ids = rows
+			.filter( ( row ) => ! row.read_only )
+			.map( ( row ) => row.id );
 		setDeleting( true );
 		let failed = 0;
 		for ( const id of ids ) {
@@ -203,13 +224,13 @@ export function App() {
 						__next40pxDefaultSize
 						variant="secondary"
 						isDestructive
-						disabled={ selected.size === 0 }
-						onClick={ () => setPendingDelete( [ ...selected ] ) }
+						disabled={ loading || toDelete.length === 0 }
+						onClick={ () => setPendingDelete( toDelete ) }
 					>
 						{ sprintf(
 							/* translators: %d: number of selected emails. */
 							__( 'Delete selected (%d)', 'wpv-wml' ),
-							selected.size
+							toDelete.length
 						) }
 					</Button>
 				</FlexItem>
@@ -237,7 +258,7 @@ export function App() {
 						<Button
 							__next40pxDefaultSize
 							variant="secondary"
-							disabled={ loading || last >= total }
+							disabled={ loading || ! hasOlder }
 							onClick={ () => go( page + 1 ) }
 						>
 							{ __( 'Older', 'wpv-wml' ) }
@@ -283,9 +304,18 @@ export function App() {
 
 			{ ! loadError && list && items.length === 0 && ! loading && (
 				<p className="wml-empty">
-					{ filters === EMPTY_FILTERS
-						? __( 'No emails have been logged yet.', 'wpv-wml' )
-						: __( 'No emails match these filters.', 'wpv-wml' ) }
+					{ page > 1 &&
+						__(
+							'There are no older emails. Use “Newer” to go back.',
+							'wpv-wml'
+						) }
+					{ page === 1 &&
+						( filters === EMPTY_FILTERS
+							? __( 'No emails have been logged yet.', 'wpv-wml' )
+							: __(
+									'No emails match these filters.',
+									'wpv-wml'
+							  ) ) }
 				</p>
 			) }
 
@@ -295,6 +325,7 @@ export function App() {
 					selected={ selected }
 					onToggle={ toggle }
 					onToggleAll={ toggleAll }
+					disabled={ loading }
 					onOpen={ setOpen }
 				/>
 			) }
@@ -303,13 +334,13 @@ export function App() {
 				<EmailDetail
 					item={ open }
 					onClose={ () => setOpen( null ) }
-					onDelete={ ( item ) => setPendingDelete( [ item.id ] ) }
+					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
 				/>
 			) }
 
 			{ pendingDelete && (
 				<ConfirmDelete
-					count={ pendingDelete.length }
+					rows={ pendingDelete }
 					busy={ deleting }
 					onCancel={ () => setPendingDelete( null ) }
 					onConfirm={ () => runDelete( pendingDelete ) }
