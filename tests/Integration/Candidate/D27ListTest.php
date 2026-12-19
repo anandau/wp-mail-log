@@ -7,7 +7,6 @@
 
 declare(strict_types=1);
 
-// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Bulk fixture insert into the legacy table in a disposable database.
 
 namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
 
@@ -69,13 +68,9 @@ final class D27ListTest extends CandidateTestCase {
 	 * The page size is capped at 100; totals still count every row.
 	 */
 	public function test_page_size_is_capped(): void {
-		global $wpdb;
-		$now    = current_time( 'mysql' );
-		$values = array();
 		for ( $i = 0; $i < 101; $i++ ) {
-			$values[] = $wpdb->prepare( '(%s, %s, %s, %s, %s, %s, %s, %s)', 'r@example.test', "Row {$i}", 'M', '', 'false', $now, $now, '' );
+			$this->insert_row( array( 'subject' => "Row {$i}" ) );
 		}
-		$wpdb->query( 'INSERT INTO ' . self::table() . ' (to_email, subject, message, headers, attachments, sent_date, captured_gmt, attachments_file) VALUES ' . implode( ',', $values ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Each tuple is prepared.
 
 		$data = $this->post_json(
 			'/wml/v1/wml_logs',

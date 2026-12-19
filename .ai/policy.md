@@ -7,6 +7,12 @@ Mode: lightweight human-coordinated development, modeled after Webhook Craft.
 - Claude Code may squash-merge its own PR into modernization only when all of these hold: the latest Codex review is `approved` at the exact current head; all required CI checks pass on that head; no decision request in the PR is unanswered; and the PR does not touch a hard stop below. Never merge into main or develop, never force-push, never change branch rules.
 - Routine choices include implementation details, tests, refactoring, bug fixes, status documentation, CI fixes that do not weaken gates, architecture and ADR decisions consistent with ROADMAP.md and accepted ADRs, and dev or runtime dependency changes. Each such ADR or dependency decision is recorded in docs/DECISIONS.md as "Claude Code (delegated, D29)" and must survive Codex review.
 
+## Temporary: local CI while GitHub Actions is unavailable (D39, Anand 2026-12-19)
+- While GitHub Actions refuses to start jobs for billing reasons, a full local run of every `.github/workflows/ci.yml` job and matrix cell at the exact head replaces "all required CI checks pass" for starting Codex reviews and for D29 merges into modernization.
+- Local runs use disposable containers, a clean copy of the commit, fresh dependency installs, disposable databases and synthetic data only. Each handover lists the head SHA and one line per job and cell with its command and real result, marked as a local run under D39. Any cell not run locally blocks the merge. A new push needs a new local run.
+- Full GitHub CI must pass on modernization before 1F, release, packaging or any activation. Code merged under D39 is re-checked then, and any failure is fixed before 1F.
+- D39 ends as soon as GitHub Actions starts jobs again. Every other gate, review rule and hard stop is unchanged.
+
 ## Owner approval required (hard stops)
 Claude Code stops and posts a decision request for:
 - release, packaging, version numbers, WordPress.org publishing and any public deployment (D13, D14);

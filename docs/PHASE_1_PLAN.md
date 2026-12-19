@@ -75,7 +75,7 @@ Public names kept: slug, main file, `WML_*` constants, text domain `wpv-wml`, ro
 ## Checkpoints (in order under D29; hard stops as noted; order 1A–1E, 1G, then 1F under D36)
 **1A — Legacy parity harness (test-only; delivered in `tests/Integration/Parity/`).** Build the runtime adapter, fixtures (synthetic `example.test`) and a fake transport. Add characterization tests for every matrix row against `Legacy`, including the mixed error responses, forward and resend differences, `exist: false` file metadata, the conditional counter and the lossy capture cases. The runtime is unchanged.
 
-**1B — Core services and v1 adapter (inactive; delivered).** Under `src/`:
+**1B — Core services and v1 adapter (inactive; delivered; its legacy writer and D25 omissions were replaced in 1C-2).** Under `src/`:
 - `Domain/Capture`: `LegacySchema` (v1.1.6 table contract), `Omission` reasons, `CaptureResult`;
 - `Infrastructure/WordPress`: `LegacyRowBuilder` (byte-identical v1.1.6 rows plus the D25 representability check), `LegacyEntryRepository` (prepared insert, find, page, count and delete; creates a missing table with the v1.1.6 DDL and never alters an existing one), `MessageFilter`;
 - `Application`: `CaptureService` (returns arguments unchanged and never throws), `OmissionRecorder` with an in-memory implementation until 1C, `LogQuery` (v1 parameters with the D27 fixes), `ReplayService` (D27 replay safety);
@@ -96,7 +96,7 @@ Replay hardening from the 1B review:
 
 Lifecycle: an existing table is never altered, and its version option is never forced. The option is set to 1.1 only after a newly created table's columns are verified.
 
-Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Candidate*` subclass against `src/`. The candidate run skips only the `parity-change-d25`/`parity-change-d27` tests, which `tests/Integration/Candidate/D25*`/`D27*` replace, and the `parity-1e` admin tests.
+Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Candidate*` subclass against `src/`. The candidate run skips only the `parity-change-d<n>` tests, which `tests/Integration/Candidate/D<n>*` replace, and the `parity-1e` admin tests. In 1C-2 the D25 group became `parity-change-d34`.
 
 **1C — Production storage (stops for D20 approval before implementation).** The exact DDL, provisioning and migration behavior are submitted as decision requests. Proposal: [Phase 1C storage](PHASE_1C_STORAGE.md) revision 2, decisions D31–D37 (pending; D30 withdrawn). After approval, 1C implements:
 - the new email table (D34) with locked, verified provisioning and its trigger (D33);
@@ -104,6 +104,17 @@ Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Ca
 - the 1B rework: capture writes the new table, the legacy repository is read-only, and v1 serves the new table (D35, D37).
 
 No automatic provisioning on live sites before 1F.
+
+Delivered in two parts, both inactive:
+- **1C-1** (PR #20): the store tables and verified provisioning, raw capture at `PHP_INT_MAX`, omission counts in an option, failure observation with request IDs and open calls.
+- **1C-2**: the 1B rework.
+  - `Plugin` composes the store runtime; new email goes only to `wml_emails`.
+  - `LegacyEntryRepository` keeps only its reads (for the 1D old log); nothing creates, writes or deletes `wml_entries` (D35).
+  - The `wml/v1` routes serve `wml_emails` with offset IDs, exact parsing, all-or-nothing bulk delete, and a 501 refusal on 32-bit PHP (D37). Recipients, headers and dates are shown in the v1.1.6 forms. Filters and the site-time date range apply to them.
+  - Replay keeps the D27 rules. It refuses emails with embeds or with a column that does not decode (409 `wml_replay_incomplete`), and keeps captured attachment names.
+  - `LegacyRowBuilder`, `CaptureService`, `CaptureResult`, the in-memory recorder and the D25 size reasons are removed.
+
+The parity suite runs the same v1 requests against both runtimes, seeding and reading through each runtime's own storage. Rows that pin v1.1.6 storage, the capture priority, legacy table creation or v1.1.6 IDs move to `parity-change-d34`, `parity-change-d35` and `parity-change-d37`. They are replaced by `tests/Integration/Candidate/D34*`, `D35*` and `D37*`.
 
 **1D — v2 read API and isolated preview.** Add:
 - `GET wml/v2/logs` (summary only, bounded paging, no body);

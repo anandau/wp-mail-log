@@ -36,8 +36,13 @@ use WP_UnitTestCase;
  * Group conventions (docs/PHASE_1_PLAN.md, "Test layout and gates"):
  * - `parity` on every test;
  * - `parity-1b` or `parity-1e`: the checkpoint that delivers the candidate replacement;
- * - `parity-change-d25` / `parity-change-d27`: v1.1.6 behavior that a recorded
- *   decision changes. The candidate gets separate tests named for the decision.
+ * - `parity-change-d<n>`: v1.1.6 behavior that a recorded decision changes
+ *   (D27 replay safety; D34 capture into `wml_emails`; D35 the read-only old
+ *   table; D37 v1 IDs). The candidate gets separate tests named for the decision.
+ *
+ * Rows go through the runtime: insert_row() and rows() use the legacy table
+ * for v1.1.6 and `wml_emails` for the candidate (see CandidateRuntime), so the
+ * same v1 requests and assertions run against both.
  */
 abstract class ParityTestCase extends WP_UnitTestCase {
 
@@ -90,6 +95,7 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 			delete_option( $option );
 		}
 		\WML\Classes\DbTable::create_db_table();
+		static::make_runtime()->prepare_storage();
 
 		self::$admin_id = (int) $factory->user->create( array( 'role' => 'administrator' ) );
 	}
@@ -98,6 +104,7 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	 * Drops the legacy table and options after the class (users are removed by the suite).
 	 */
 	public static function tear_down_after_class(): void {
+		static::make_runtime()->drop_storage();
 		self::drop_legacy_table();
 		foreach ( self::OPTIONS as $option ) {
 			delete_option( $option );
@@ -173,12 +180,11 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Inserts a legacy row and returns its ID.
+	 * Stores an email given as a legacy row and returns the ID v1 uses for it.
 	 *
 	 * @param array<string, string> $row Column values; defaults fill the rest.
 	 */
 	protected function insert_row( array $row = array() ): int {
-		global $wpdb;
 		$now = current_time( 'mysql' );
 		$row = array_merge(
 			array(
@@ -193,20 +199,19 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 			),
 			$row
 		);
-		$this->assertSame( 1, $wpdb->insert( self::table(), $row ) );
+		$id  = $this->runtime->insert_row( $row );
+		$this->assertGreaterThan( 0, $id );
 
-		return (int) $wpdb->insert_id;
+		return $id;
 	}
 
 	/**
-	 * All legacy rows, oldest first.
+	 * Every stored email in v1.1.6 row form, oldest first.
 	 *
 	 * @return list<array<string, string|null>>
 	 */
 	protected function rows(): array {
-		global $wpdb;
-
-		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id ASC', self::table() ), ARRAY_A );
+		return $this->runtime->rows();
 	}
 
 	/**

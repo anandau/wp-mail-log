@@ -85,4 +85,45 @@ final class LegacyRuntime implements Runtime {
 		}
 		require_once $this->root . '/includes/bootstrap.php';
 	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function prepare_storage(): void {}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function drop_storage(): void {}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function table(): string {
+		global $wpdb;
+
+		return $wpdb->prefix . 'wml_entries';
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @param array<string, string> $row Every legacy column except id.
+	 */
+	public function insert_row( array $row ): int {
+		global $wpdb;
+
+		return 1 === $wpdb->insert( $this->table(), $row ) ? (int) $wpdb->insert_id : 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Fixture row in the disposable database.
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @return list<array<string, string|null>>
+	 */
+	public function rows(): array {
+		global $wpdb;
+
+		return array_values( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id ASC', $this->table() ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the disposable database.
+	}
 }

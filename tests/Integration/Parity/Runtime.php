@@ -40,4 +40,34 @@ interface Runtime {
 	 * Registers admin and lifecycle hooks (menu, assets, table check).
 	 */
 	public function boot_admin(): void;
+
+	/**
+	 * Creates the runtime's own storage once per test class, outside any test
+	 * transaction (DDL commits it). The legacy table already exists.
+	 */
+	public function prepare_storage(): void;
+
+	/**
+	 * Removes what prepare_storage() created.
+	 */
+	public function drop_storage(): void;
+
+	/**
+	 * The table the v1 routes read and delete from.
+	 */
+	public function table(): string;
+
+	/**
+	 * Stores an email given as a full v1.1.6 row and returns the ID the v1 routes use for it.
+	 *
+	 * @param array<string, string> $row Every legacy column except id.
+	 */
+	public function insert_row( array $row ): int;
+
+	/**
+	 * Every stored email in v1.1.6 row form, oldest first.
+	 *
+	 * @return list<array<string, string|null>>
+	 */
+	public function rows(): array;
 }

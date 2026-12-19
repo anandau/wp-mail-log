@@ -10,16 +10,19 @@ declare(strict_types=1);
 namespace WPVibes\WPMailLog\Application\Replay;
 
 use WP_Error;
-use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
+use WPVibes\WPMailLog\Application\Logs\StoredEmail;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 
 /**
  * Keeps the v1 request and response contract while enforcing D27:
  * - the confirmed address is validated as typed, before any cleanup;
  * - attachments must belong to the record and resolve to a file in the current site's uploads;
- * - records whose attachment flag and references disagree, or with any unusable
- *   or ambiguous reference, are refused (D25);
- * - stored references are used exactly as stored, never trimmed or rewritten;
+ * - records with any attachment outside the current site's uploads, missing or
+ *   unreadable, or with a column that did not decode, are refused;
+ * - records with any embed are refused as known-incomplete (D34): core's
+ *   `wp_mail_embed_args` can have changed each embed after capture;
+ * - stored paths and references are used exactly as stored, never trimmed or rewritten;
+ * - a captured attachment name override is kept on resend and forward;
  * - uploads go to a private random temporary file and are always deleted; two
  *   uploads whose sanitized names collide are refused rather than one being dropped;
  * - mail goes only to the confirmed address: header lines that core would read
@@ -30,6 +33,7 @@ final class ReplayService {
 	public const NOT_FOUND_FILE   = 'File not found';
 	public const TYPE_NOT_ALLOWED = 'File type not allowed';
 	public const DUPLICATE_UPLOAD = 'Duplicate file name';
+	public const INCOMPLETE       = 'wml_replay_incomplete';
 
 	/**
 	 * Moves an uploaded file; move_uploaded_file() by default.
@@ -41,12 +45,10 @@ final class ReplayService {
 	/**
 	 * Creates the service.
 	 *
-	 * @param LegacyEntryRepository                 $repository Legacy table.
-	 * @param SiteUploads                           $uploads    Current site's uploads, resolved per call.
-	 * @param (callable(string, string): bool)|null $mover      Upload mover, injectable for tests.
+	 * @param SiteUploads                           $uploads Current site's uploads, resolved per call.
+	 * @param (callable(string, string): bool)|null $mover   Upload mover, injectable for tests.
 	 */
 	public function __construct(
-		private readonly LegacyEntryRepository $repository,
 		private readonly SiteUploads $uploads,
 		?callable $mover = null,
 	) {
@@ -54,21 +56,14 @@ final class ReplayService {
 	}
 
 	/**
-	 * Handles one v1 send_mail request.
+	 * Handles one v1 send_mail request for a found email.
 	 *
+	 * @param StoredEmail  $record The email the request's ID names.
 	 * @param array<mixed> $params Body parameters.
 	 * @param array<mixed> $files  File parameters.
 	 * @return bool|string|WP_Error The v1 response: the wp_mail() result, a v1 error string, or a WP_Error.
 	 */
-	public function send( array $params, array $files ): bool|string|WP_Error {
-		$id = absint( self::scalar( $params['id'] ?? 0 ) );
-		if ( 0 === $id ) {
-			return 'Invalid ID';
-		}
-		$record = $this->repository->find( $id );
-		if ( null === $record ) {
-			return new WP_Error( 'not_found', __( 'Log entry not found.', 'wpv-wml' ), array( 'status' => 404 ) );
-		}
+	public function send( StoredEmail $record, array $params, array $files ): bool|string|WP_Error {
 		$type = sanitize_key( self::scalar( $params['type'] ?? 'resend' ) );
 		if ( ! in_array( $type, array( 'forward', 'resend' ), true ) ) {
 			return new WP_Error( 'invalid_type', __( 'Invalid type.', 'wpv-wml' ), array( 'status' => 400 ) );
@@ -78,21 +73,34 @@ final class ReplayService {
 			return new WP_Error( 'invalid_email', __( 'Invalid recipient email.', 'wpv-wml' ), array( 'status' => 400 ) );
 		}
 
+		if ( ! $record->intact || $record->embeds > 0 ) {
+			return new WP_Error( self::INCOMPLETE, __( 'This email cannot be resent or forwarded: its stored copy is incomplete.', 'wpv-wml' ), array( 'status' => 409 ) );
+		}
+
 		$stored = $this->stored_files( $record );
 		if ( null === $stored ) {
 			return self::NOT_FOUND_FILE;
 		}
 
 		if ( 'forward' === $type ) {
-			$attachments = $this->requested_files( $params['includeAttachment'] ?? null, $stored );
-			if ( null === $attachments ) {
+			$selected = $this->requested_files( $params['includeAttachment'] ?? null, $stored );
+			if ( null === $selected ) {
 				return self::NOT_FOUND_FILE;
 			}
-			$headers = (string) ( $record['headers'] ?? '' );
+			$headers = $record->header_text();
 			$headers = '' === $headers ? 'Content-Type: text/html' : $headers;
 		} else {
-			$attachments = array_values( $stored );
-			$headers     = sanitize_textarea_field( self::scalar( $params['headers'] ?? '' ) );
+			$selected = $stored;
+			$headers  = sanitize_textarea_field( self::scalar( $params['headers'] ?? '' ) );
+		}
+
+		$attachments = array();
+		foreach ( $selected as $file ) {
+			if ( null === $file['name'] ) {
+				$attachments[] = $file['path'];
+			} else {
+				$attachments[ $file['name'] ] = $file['path'];
+			}
 		}
 
 		$temporary = array();
@@ -108,36 +116,34 @@ final class ReplayService {
 				$attachments[ $moved['name'] ] = $moved['path'];
 			}
 
-			return wp_mail( $email, (string) ( $record['subject'] ?? '' ), (string) ( $record['message'] ?? '' ), self::without_routing_headers( $headers ), $attachments );
+			return wp_mail( $email, $record->subject, $record->message, self::without_routing_headers( $headers ), $attachments );
 		} finally {
 			self::delete_all( $temporary );
 		}
 	}
 
 	/**
-	 * The record's attachments as paths keyed by reference (without the leading
-	 * slash); null when the record is incomplete or any reference is unusable.
+	 * The record's attachments in order, each with its reference (without the
+	 * leading slash), verified real path and any name override; null when any
+	 * attachment cannot be represented as a reference to the current site's
+	 * uploads or does not resolve there.
 	 *
-	 * @param array<string, string|null> $record Legacy row.
-	 * @return array<string, string>|null
+	 * @param StoredEmail $record Email.
+	 * @return list<array{key: string, path: string, name: string|null}>|null
 	 */
-	private function stored_files( array $record ): ?array {
-		$flag  = $record['attachments'] ?? null;
-		$files = (string) ( $record['files'] ?? '' );
-		if ( '' === $files ) {
-			return 'true' === $flag ? null : array();
-		}
-		if ( 'true' !== $flag ) {
-			return null;
-		}
-
+	private function stored_files( StoredEmail $record ): ?array {
 		$out = array();
-		foreach ( explode( ',', $files ) as $reference ) {
-			$path = $this->uploads->resolve( $reference );
-			if ( null === $path ) {
+		foreach ( $record->attachments as $attachment ) {
+			$reference = null === $attachment['path'] ? $attachment['ref'] : $this->uploads->reference_for( $attachment['path'] );
+			$path      = null === $reference ? null : $this->uploads->resolve( $reference );
+			if ( null === $reference || null === $path ) {
 				return null;
 			}
-			$out[ ltrim( $reference, '/' ) ] = $path;
+			$out[] = array(
+				'key'  => ltrim( $reference, '/' ),
+				'path' => $path,
+				'name' => $attachment['name'],
+			);
 		}
 
 		return $out;
@@ -146,9 +152,9 @@ final class ReplayService {
 	/**
 	 * Requested attachments, which must be among the record's own.
 	 *
-	 * @param mixed                 $requested includeAttachment JSON (keys are references).
-	 * @param array<string, string> $stored    The record's attachments.
-	 * @return list<string>|null Null when a requested file does not belong to the record.
+	 * @param mixed                                                     $requested includeAttachment JSON (keys are references).
+	 * @param list<array{key: string, path: string, name: string|null}> $stored    The record's attachments.
+	 * @return list<array{key: string, path: string, name: string|null}>|null Null when a requested file does not belong to the record.
 	 */
 	private function requested_files( mixed $requested, array $stored ): ?array {
 		if ( ! is_string( $requested ) || '' === $requested ) {
@@ -161,11 +167,12 @@ final class ReplayService {
 
 		$out = array();
 		foreach ( array_keys( $keys ) as $key ) {
-			$key = ltrim( (string) $key, '/' );
-			if ( ! isset( $stored[ $key ] ) ) {
+			$key     = ltrim( (string) $key, '/' );
+			$matches = array_values( array_filter( $stored, static fn( array $file ): bool => $file['key'] === $key ) );
+			if ( array() === $matches ) {
 				return null;
 			}
-			$out[] = $stored[ $key ];
+			array_push( $out, ...$matches );
 		}
 
 		return $out;

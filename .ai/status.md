@@ -1,14 +1,18 @@
 # WP Mail Log status
 
 Updated 2026-12-19. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: Phase 1 checkpoint 1C-1, store and capture ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)), on `feature/phase-1c-storage`, [PR #20](https://github.com/anandau/wp-mail-log/pull/20): approved tables `wml_emails` and `wml_mail_failures`, verified provisioning (D33 A), raw capture at PHP_INT_MAX (D34), option omission counts (D31 B), failure observation with request ID and open call (D32 A, D38). Inactive: not loaded by `wp-mail-log.php`. 1C-2 (v1 rework over `wml_emails`, legacy repository read-only) follows.
+- Active task: Phase 1 checkpoint 1C-2, v1 over the store ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)), on `feature/phase-1c-v1`: `Plugin` composes the store runtime (new email only in `wml_emails`), legacy repository read-only (D35), `wml/v1` routes over `wml_emails` with offset IDs, exact parsing, all-or-nothing delete and a 32-bit refusal (D37), replay refuses embeds, D25 size checks and the 1B legacy writer removed. Inactive: not loaded by `wp-mail-log.php`.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
-- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3 (D05, D25 superseded; D30 withdrawn).
-- Next: Codex reviews round 2 of PR #20 (deterministic prune/insert overlap, F11/F12 failed-capture variants) once CI is green; Claude Code merges under D29 after approval, then starts 1C-2.
+- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email (D05, D25 superseded; D30 withdrawn).
+- CI: GitHub Actions refuses to start jobs (account billing). Under D39 a full local run of the CI matrix replaces it until Actions runs again; full GitHub CI on modernization is required before 1F.
+- Next: Codex reviews round 1 of the 1C-2 PR (#21) after the full local run passes; Claude Code merges under D29 after approval, then starts 1D (v2 read API and isolated preview).
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-19: PR #21 round-0 review (changes_required) addressed: F1 under D40 (Anand), F2 JSON objects rejected in list columns.
+- 2026-12-19: GitHub Actions blocked by account billing; Anand approved D39 (temporary local CI).
+- 2026-12-19: 1C-1 merged (PR #20, `f76e8e2`) after Codex approval (round 2); 1C-2 started.
 - 2026-12-19: PR #20 round-1 review (changes_required, F2 remainder) addressed: overlap tests, F12 failed capture, F11 unlogged-A with identical timestamps.
 - 2026-12-19: PR #20 round-0 review (changes_required) addressed: F1 try/finally on every error-suppression change, F2 D32/D34/D38 acceptance tests and measurements.
 - 2026-12-19: 1C proposal merged (PR #19, `2b720d6`) after Codex approval at `3554dd5` (round 8); 1C-1 implementation started.

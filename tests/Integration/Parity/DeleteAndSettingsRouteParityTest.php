@@ -28,6 +28,8 @@ class DeleteAndSettingsRouteParityTest extends ParityTestCase {
 
 	/**
 	 * Deleting IDs removes exactly those rows.
+	 *
+	 * @group parity-change-d37
 	 */
 	public function test_delete_ids(): void {
 		$a    = $this->insert_row();
@@ -74,8 +76,9 @@ class DeleteAndSettingsRouteParityTest extends ParityTestCase {
 	public function test_delete_database_failure(): void {
 		global $wpdb;
 		$id    = $this->insert_row();
-		$break = static function ( string $query ): string {
-			return str_starts_with( $query, 'DELETE FROM `' . self::table() . '`' ) ? 'DELETE FROM `wml_parity_missing_table` WHERE 0' : $query;
+		$table = $this->runtime->table();
+		$break = static function ( string $query ) use ( $table ): string {
+			return str_starts_with( $query, 'DELETE FROM `' . $table . '`' ) ? 'DELETE FROM `wml_parity_missing_table` WHERE 0' : $query;
 		};
 		add_filter( 'query', $break );
 		$suppress = $wpdb->suppress_errors( true );
