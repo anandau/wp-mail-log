@@ -106,6 +106,11 @@ final class EmailRepository {
 	private const SUMMARY_COLUMNS = 'email_id, created_gmt, origin, legacy_id, recipients, subject, headers, attachments, embeds, source_type, source_slug, source_confidence, context, request_id, call_no';
 
 	/**
+	 * SUMMARY_COLUMNS of alias `x`, for the deferred join of summaries().
+	 */
+	private const SUMMARY_COLUMNS_X = 'x.email_id, x.created_gmt, x.origin, x.legacy_id, x.recipients, x.subject, x.headers, x.attachments, x.embeds, x.source_type, x.source_slug, x.source_confidence, x.context, x.request_id, x.call_no';
+
+	/**
 	 * Largest request IDs or call numbers looked up in one statement.
 	 */
 	private const LOOKUP_LIMIT = 200;
@@ -170,6 +175,11 @@ final class EmailRepository {
 	 * Matching emails without their body, newest first by `created_gmt DESC,
 	 * email_id DESC`, a total order (D35, round 5 F10).
 	 *
+	 * Deferred join (1D-2 measurements): the inner query pages over email IDs
+	 * only, which the `created_gmt` index covers (InnoDB appends the primary
+	 * key), so a deep page scans index entries instead of sorting whole rows,
+	 * whatever the table statistics say. Only the page's rows are then read.
+	 *
 	 * @param LogQuery $query    Validated query.
 	 * @param int      $offset   Rows to skip.
 	 * @param int      $limit    Rows to return.
@@ -186,8 +196,8 @@ final class EmailRepository {
 				$this->db,
 				fn() => $this->db->get_results(
 					$this->db->prepare(
-						'SELECT ' . self::SUMMARY_COLUMNS . " FROM %i WHERE 1 = 1{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
-						array_merge( array( $this->table() ), $where_values, array( max( 0, $limit ), max( 0, $offset ) ) )
+						'SELECT ' . self::SUMMARY_COLUMNS_X . " FROM %i x JOIN ( SELECT email_id FROM %i WHERE 1 = 1{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d OFFSET %d ) p ON p.email_id = x.email_id ORDER BY x.created_gmt DESC, x.email_id DESC", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
+						array_merge( array( $this->table(), $this->table() ), $where_values, array( max( 0, $limit ), max( 0, $offset ) ) )
 					),
 					ARRAY_A
 				)

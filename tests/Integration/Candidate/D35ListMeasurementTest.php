@@ -146,8 +146,13 @@ final class D35ListMeasurementTest extends CandidateTestCase {
 			'old_count_filtered'      => $this->plan( static fn() => $legacy->count_uncopied( $filtered, true ) ),
 		);
 
-		$this->assertStringContainsString( 'key=created_gmt', implode( ' ', $plans['new_page_1'] ), 'The first page reads the created_gmt index.' );
-		$this->assertStringNotContainsString( 'filesort', implode( ' ', $plans['new_page_1'] ) );
+		foreach ( array( 'new_page_1', 'new_page_deep' ) as $name ) {
+			$paging = array_values( array_filter( $plans[ $name ], static fn( string $line ): bool => str_starts_with( $line, 'DERIVED' ) ) );
+			$this->assertCount( 1, $paging, $name );
+			$this->assertStringContainsString( 'key=created_gmt', $paging[0], "{$name}: the page is found on the created_gmt index." );
+			$this->assertStringContainsString( 'Using index', $paging[0], "{$name}: without reading rows." );
+			$this->assertStringNotContainsString( 'filesort', $paging[0], $name );
+		}
 		$this->assertStringContainsString( 'key=legacy_source', implode( ' ', $plans['old_page_deep_anti_join'] ), 'The copied-row check uses legacy_source.' );
 
 		Evidence::record(
