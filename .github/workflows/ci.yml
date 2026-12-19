@@ -44,6 +44,57 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  e2e:
+    name: Admin end-to-end and accessibility (WP 6.9, PHP 8.1)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: synthetic-root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -psynthetic-root"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      WML_DISPOSABLE_TEST: '1'
+      WML_E2E_URL: http://127.0.0.1:8889
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mysqli, mbstring
+          tools: wp-cli:2.12.0
+          coverage: none
+      - name: Build admin bundle
+        run: |
+          npm ci
+          npm run build
+      - run: composer install --no-interaction --no-progress
+      - run: npx playwright install --with-deps chromium
+      - name: Build the disposable site (synthetic data, no mail leaves it)
+        run: |
+          echo "WP_ROOT=$RUNNER_TEMP/wordpress" >> "$GITHUB_ENV"
+          WP_ROOT="$RUNNER_TEMP/wordpress" DB_HOST=127.0.0.1:3306 DB_NAME=wordpress DB_USER=root DB_PASSWORD=synthetic-root WP_VERSION=6.9 bash tests/e2e/site/setup.sh
+      - name: Serve the site
+        run: PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8889 -t "$WP_ROOT" > "$RUNNER_TEMP/php-server.log" 2>&1 &
+      - run: npm run test:e2e
+      - name: Upload report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: .e2e/
+          retention-days: 14
+
   php-quality:
     name: PHP ${{ matrix.php }} WPCS, PHPStan and unit tests
     runs-on: ubuntu-latest
@@ -164,7 +215,7 @@ jobs:
           coverage: none
       - run: |
           php -l wp-mail-log.php
-          find classes includes src tests/compatibility tests/Unit tests/Integration tests/Proofs -name '*.php' -print0 | xargs -0 -n 1 php -l
+          find classes includes src tests/compatibility tests/Unit tests/Integration tests/Proofs tests/e2e -name '*.php' -print0 | xargs -0 -n 1 php -l
 
   legacy-upgrade:
     name: Legacy upgrade and rollback (WP ${{ matrix.wp }}, PHP ${{ matrix.php }})

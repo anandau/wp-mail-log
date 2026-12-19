@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Builds the disposable end-to-end site (checkpoint 1E-3). Synthetic data only.
+#
+# Required environment: WP_ROOT (empty or missing directory), WML_E2E_URL,
+# DB_HOST, DB_NAME, DB_USER, DB_PASSWORD. Optional: WP_VERSION (default 6.9),
+# WP (WP-CLI command, default "wp"). Run from the plugin repository root after
+# `npm ci && npm run build` and `composer install`.
+set -euo pipefail
+: "${WP_ROOT:?}" "${WML_E2E_URL:?}" "${DB_HOST:?}" "${DB_NAME:?}" "${DB_USER:?}" "${DB_PASSWORD:?}"
+WP_CMD=${WP:-wp}
+w() { $WP_CMD --path="$WP_ROOT" "$@"; }
+repo=$(pwd)
+
+mkdir -p "$WP_ROOT"
+w core download --version="${WP_VERSION:-6.9}"
+w config create --dbname="$DB_NAME" --dbuser="$DB_USER" --dbpass="$DB_PASSWORD" --dbhost="$DB_HOST" --skip-check
+w core install --url="$WML_E2E_URL" --title='Synthetic WP Mail Log' --admin_user=admin --admin_password=synthetic-admin-password --admin_email=admin@example.test --skip-email
+w user create editor editor@example.test --role=editor --user_pass=synthetic-editor-password
+w option update permalink_structure ''
+
+mkdir -p "$WP_ROOT/wp-content/mu-plugins" "$WP_ROOT/wp-content/plugins/wp-mail-log"
+cp tests/e2e/site/wml-e2e.php "$WP_ROOT/wp-content/mu-plugins/wml-e2e.php"
+tar -C "$repo" --exclude=./node_modules --exclude=./.e2e --exclude=./.git --exclude=./legacy -cf - . | tar -C "$WP_ROOT/wp-content/plugins/wp-mail-log" -xf -
+
+# The old log: two emails logged by v1.1.6, which wp-mail-log.php loads until 1F.
+w plugin activate wp-mail-log
+w eval 'wp_mail( "welcome@example.test", "Old welcome", "Welcome from the old log." );'
+w eval 'wp_mail( "buyer@example.test", "Old receipt", "Receipt from the old log." );'
+w plugin deactivate wp-mail-log
+
+# Then the rebuilt runtime, provisioned as its activation would.
+w option update wml_e2e_candidate 1
+w eval '$GLOBALS["wml_e2e_plugin"]->activate();'
+w eval-file "$repo/tests/e2e/site/seed-new.php"
+# A separate request whose only email fails while it is being sent (D38 "Failed").
+w eval 'wp_mail( "customer@example.test", "Order confirmation [fail]", "Your order." );'
+w eval 'echo $GLOBALS["wpdb"]->get_var( "SELECT COUNT(*) FROM {$GLOBALS["wpdb"]->prefix}wml_entries" ), " old, ", $GLOBALS["wpdb"]->get_var( "SELECT COUNT(*) FROM {$GLOBALS["wpdb"]->prefix}wml_emails" ), " new\n";'

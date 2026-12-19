@@ -1,15 +1,16 @@
 # WP Mail Log status
 
 Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: Phase 1 checkpoint 1E-2 (issue #5), on `feature/phase-1e-replay` (PR #25): v2 resend and forward routes and dialogs, the failure panel with D31 counts, the "Requests with a failure" filter, and the readme note. Inactive: not loaded by `wp-mail-log.php`.
+- Active task: Phase 1 checkpoint 1E-3 (issue #5), on `feature/phase-1e-e2e` (PR #26): Playwright end-to-end tests and axe WCAG 2.1 A/AA checks of the admin screen as a new CI job `e2e`, against a disposable site. Inactive runtime: not loaded by `wp-mail-log.php`.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
-- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 admin dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
+- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: GitHub Actions refuses to start jobs (account billing). Under D39 a full local run of the CI matrix replaces it until Actions runs again; full GitHub CI on modernization is required before 1F.
-- Next: Codex reviews round 1 of PR #25 (local CI under D39); Claude Code merges under D29 after approval. Then 1E-3 (Playwright), 1G, 1F.
+- Next: Codex reviews round 0 of PR #26 (local CI under D39, now including `e2e`); Claude Code merges under D29 after approval. Then 1G, 1F.
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-20: 1E-2 merged (PR #25, `91f27ca`) after Codex approval (round 1); 1E-3 built: 10 browser tests with axe; contrast fix for the default admin scheme.
 - 2026-12-20: PR #25 round-0 review (changes_required) addressed: F1 replay notices state only the wp_mail() result, F2 "No active send identified" instead of "Outside any send".
 - 2026-12-20: 1E-1 merged (PR #24, `8eb0e7c`) after Codex approval (round 1); 1E-2 started.
 - 2026-12-19: PR #24 round-0 review (changes_required) addressed: F1 a full page always offers Older, F2 selections only from the loaded page and locked while loading, F3 per-cell D39 record, F4 D41 dependency record.

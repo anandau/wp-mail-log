@@ -39,6 +39,8 @@ Pinned versions and reasons are recorded in [ADR-0004](adr/0004-toolchain-and-la
 - `@wordpress/*` packages and `@wordpress/scripts` use the npm `wp-6.9` dist-tag set (React 18.3), so the code is typed and tested against the oldest supported WordPress. At runtime these packages are externals provided by WordPress, so they are dev dependencies and nothing from `node_modules` ships. `verify:build` fails if the bundle contains React internals or lacks the expected WordPress script handles.
 - PHPUnit 9.6, because the WordPress 6.9 core test suite and Yoast PHPUnit Polyfills (2.x–4.x) do not support PHPUnit 10.
 
+End-to-end tests (`tests/e2e/`) need a built admin bundle and `composer install`. `tests/e2e/run-local.sh` runs them in disposable containers (MySQL, a PHP image with WP-CLI, and the official Playwright image), with nothing installed on the host, and removes them afterwards. The site is synthetic, logs only `example.test` addresses, and a test-only must-use plugin answers every `wp_mail()` call, so no email is sent. Reports and traces go to `.e2e/` (ignored).
+
 ## Legacy baseline commands
 ```sh
 cd legacy
@@ -50,6 +52,7 @@ The legacy `npm run lint` uses `--fix` and has no verified config. Its Composer 
 ## CI
 - Legacy JS: `npm ci` and build in `legacy/`, then `git diff --exit-code` on the committed bundle.
 - Admin JS quality: `npm run check`.
+- Admin end-to-end and accessibility: a disposable WordPress 6.9 site on PHP 8.1 (`tests/e2e/site/setup.sh`), served by PHP's built-in server, then `npm run test:e2e` (Playwright, Chromium, axe WCAG 2.1 A/AA).
 - PHP quality on 8.1 and 8.4: `composer validate --strict`, `composer check`.
 - WordPress integration: WP 6.9/PHP 8.1 and latest WP/PHP 8.4 against a disposable MySQL service.
 - PHP syntax on 8.1 and 8.4 for legacy and new PHP.

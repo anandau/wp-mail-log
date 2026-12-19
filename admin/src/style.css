@@ -1,3 +1,15 @@
+/*
+ * The components' default accent (#007cba) is below 4.5:1 on the admin's grey
+ * backgrounds (4.01 on #f0f0f1, 4.26 on striped rows). In the default "fresh"
+ * scheme, use core's own link colours instead (about 5:1); other admin colour
+ * schemes keep their accent.
+ */
+.admin-color-fresh .wml-admin {
+	--wp-admin-theme-color: #2271b1;
+	--wp-admin-theme-color-darker-10: #135e96;
+	--wp-admin-theme-color-darker-20: #0a4b78;
+}
+
 .wml-admin .wml-delivery-note {
 	margin: 12px 0;
 }
