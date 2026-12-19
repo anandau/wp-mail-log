@@ -1,16 +1,22 @@
-import apiFetch from '@wordpress/api-fetch';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { App } from '../App';
 import { detail, oldRow, summary } from '../testing/fixtures';
 
+const mockApi = jest.fn();
+const mockFailures = jest.fn();
+
 jest.mock( '@wordpress/api-fetch', () => ( {
 	__esModule: true,
-	default: jest.fn(),
+	default: ( options: { path: string } ) =>
+		options.path === '/wml/v2/failures'
+			? mockFailures( options )
+			: mockApi( options ),
 } ) );
 
-const fetchMock = apiFetch as unknown as jest.Mock;
+// List, detail, delete and replay calls; the failure panel has its own mock.
+const fetchMock = mockApi;
 
 declare global {
 	// eslint-disable-next-line no-var
@@ -70,6 +76,8 @@ beforeAll( () => {
 
 beforeEach( () => {
 	fetchMock.mockReset();
+	mockFailures.mockReset();
+	mockFailures.mockResolvedValue( { failures: [], omissions: {} } );
 	window.wmlAdmin = {
 		restRoot: 'https://site.example.test/wp-json/wml/v2/',
 		nonce: 'n1',
@@ -317,7 +325,7 @@ describe( 'App', () => {
 
 		const boxes = [
 			...container.querySelectorAll< HTMLInputElement >(
-				'input[type=checkbox]'
+				'.wml-log-table input[type=checkbox]'
 			),
 		];
 		expect( boxes.length ).toBe( 21 );
@@ -418,6 +426,244 @@ describe( 'App', () => {
 
 		expect( decodeURIComponent( lastPath() ) ).toBe(
 			'/wml/v2/logs?page=1&per_page=20&filter[0][key]=subject&filter[0][operator]=LIKE&filter[0][value]=Invoice&relation=AND'
+		);
+	} );
+
+	it( 'resends only to the recipients the administrator ticks', async () => {
+		const item = summary( {
+			recipients: [ 'Alice <alice@example.test>', 'bob@example.test' ],
+		} );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce(
+			detail( item, {
+				headers: [
+					'Content-Type: text/html',
+					'Cc: carol@example.test',
+				],
+			} )
+		);
+		await click( button( 'Welcome' ) );
+		await click( button( 'Resend' ) );
+
+		expect( document.body.textContent ).toContain(
+			'Tick each recipient to send the email to again'
+		);
+		expect( document.body.textContent ).toContain(
+			'They are left out, so only the addresses above receive it.'
+		);
+		const boxes = [
+			...document.querySelectorAll< HTMLInputElement >(
+				'.wml-replay-recipients input[type=checkbox]'
+			),
+		];
+		expect( boxes.map( ( box ) => box.checked ) ).toEqual( [
+			false,
+			false,
+		] );
+		expect( button( 'Resend to 0' ).disabled ).toBe( true );
+
+		await click( boxes[ 1 ] as HTMLInputElement );
+		fetchMock.mockResolvedValueOnce( { type: 'resend', sent: true } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await click( button( 'Resend to 1' ) );
+
+		const send = fetchMock.mock.calls.find(
+			( [ options ] ) => options.method === 'POST'
+		)?.[ 0 ];
+		expect( send ).toEqual( {
+			path: '/wml/v2/logs/1/resend',
+			method: 'POST',
+			data: { recipients: [ 'bob@example.test' ] },
+		} );
+		expect( container.textContent ).toContain(
+			'WordPress accepted the resent email for sending. This does not confirm delivery.'
+		);
+		expect( container.textContent ).not.toContain( 'in the log' );
+		expect( document.querySelector( '.wml-detail' ) ).toBeNull();
+	} );
+
+	it( 'forwards to one address with only the ticked attachments', async () => {
+		const item = summary( { attachment_count: 2 } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce(
+			detail( item, {
+				attachments: [
+					{
+						name: 'a.pdf',
+						reference: '/uploads/a.pdf',
+						exists: true,
+						outside_uploads: false,
+					},
+					{
+						name: 'b.pdf',
+						reference: '/uploads/b.pdf',
+						exists: true,
+						outside_uploads: false,
+					},
+				],
+			} )
+		);
+		await click( button( 'Welcome' ) );
+		await click( button( 'Forward' ) );
+		expect( button( 'Forward' ) ).toBeTruthy();
+
+		const input = document.querySelector< HTMLInputElement >(
+			'.components-modal__content input[type=email]'
+		) as HTMLInputElement;
+		await act( async () => {
+			Object.getOwnPropertyDescriptor(
+				HTMLInputElement.prototype,
+				'value'
+			)?.set?.call( input, ' dave@example.test ' );
+			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		} );
+		await click(
+			document.querySelectorAll< HTMLInputElement >(
+				'.wml-replay-attachments input[type=checkbox]'
+			)[ 1 ] as HTMLInputElement
+		);
+		fetchMock.mockResolvedValueOnce( { type: 'forward', sent: false } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		const submit = [ ...document.querySelectorAll( 'button' ) ].filter(
+			( element ) => element.textContent === 'Forward'
+		);
+		await click( submit[ submit.length - 1 ] as HTMLButtonElement );
+
+		expect(
+			fetchMock.mock.calls.find(
+				( [ options ] ) => options.method === 'POST'
+			)?.[ 0 ]
+		).toEqual( {
+			path: '/wml/v2/logs/1/forward',
+			method: 'POST',
+			data: {
+				to: 'dave@example.test',
+				attachments: [ '/uploads/b.pdf' ],
+			},
+		} );
+		expect( container.textContent ).toContain(
+			'WordPress reported that the email could not be sent.'
+		);
+		expect( container.textContent ).not.toContain( 'in the log' );
+	} );
+
+	it( 'shows a refused replay and keeps the dialog open', async () => {
+		const item = summary();
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( item ) );
+		await click( button( 'Welcome' ) );
+		await click( button( 'Resend' ) );
+		await click(
+			document.querySelector< HTMLInputElement >(
+				'.wml-replay-recipients input[type=checkbox]'
+			) as HTMLInputElement
+		);
+		fetchMock.mockRejectedValueOnce( {
+			code: 'wml_replay_incomplete',
+			message: 'This email cannot be resent or forwarded.',
+		} );
+		await click( button( 'Resend to 1' ) );
+
+		expect( document.body.textContent ).toContain(
+			'This email cannot be resent or forwarded.'
+		);
+		expect( button( 'Resend to 1' ).disabled ).toBe( false );
+	} );
+
+	it( 'disables resend and forward for an email with inline images', async () => {
+		const item = summary( { embed_count: 1 } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce(
+			detail( item, { embeds: [ { cid: 'logo', name: 'logo.png' } ] } )
+		);
+		await click( button( 'Welcome' ) );
+
+		expect( button( 'Resend' ).disabled ).toBe( true );
+		expect( button( 'Forward' ).disabled ).toBe( true );
+		expect( document.body.textContent ).toContain( 'inline images' );
+	} );
+
+	it( 'shows failures and lists the emails of a failing request', async () => {
+		mockFailures.mockReset();
+		mockFailures.mockResolvedValue( {
+			failures: [
+				{
+					id: 4,
+					code: 'phpmailer_2',
+					date_gmt: '2026-12-19 09:00:00',
+					date: '2026-12-19 09:00:00',
+					request_id: 'b'.repeat( 32 ),
+					emails: 2,
+					labelled_id: null,
+					while_sending: true,
+				},
+				{
+					id: 3,
+					code: 'other',
+					date_gmt: '2026-12-19 08:00:00',
+					date: '2026-12-19 08:00:00',
+					request_id: 'c'.repeat( 32 ),
+					emails: 0,
+					labelled_id: null,
+					while_sending: false,
+				},
+			],
+			omissions: {
+				insert_failed: {
+					count: 3,
+					last_date_gmt: '2026-12-18 08:00:00',
+				},
+			},
+		} );
+		fetchMock.mockResolvedValue( page() );
+		await render();
+
+		expect( container.textContent ).toContain(
+			'At least 3 emails could not be logged because the database refused the record. Last time: 2026-12-18 08:00:00 UTC.'
+		);
+		expect( container.textContent ).toContain(
+			'2 recent mail failures recorded.'
+		);
+		await click( button( 'Show failures' ) );
+		expect( container.textContent ).toContain(
+			'Critical mail library error'
+		);
+		expect( container.textContent ).toContain(
+			'While an email was being sent'
+		);
+		expect( container.textContent ).toContain(
+			'No active send identified'
+		);
+		expect( container.textContent ).not.toContain( 'Outside' );
+		await click( button( 'Show 2 emails from this request' ) );
+
+		expect( lastPath() ).toBe(
+			`/wml/v2/logs?page=1&per_page=20&request=${ 'b'.repeat( 32 ) }`
+		);
+		expect( container.textContent ).toContain(
+			'Showing only the emails logged in the request'
+		);
+		await click( button( 'Show all emails' ) );
+		expect( lastPath() ).toBe( '/wml/v2/logs?page=1&per_page=20' );
+	} );
+
+	it( 'filters to requests with a failure', async () => {
+		fetchMock.mockResolvedValue( page() );
+		await render();
+		const box = [
+			...container.querySelectorAll< HTMLInputElement >(
+				'.wml-filter-failure input[type=checkbox]'
+			),
+		][ 0 ] as HTMLInputElement;
+		await click( box );
+		await click( button( 'Apply filters' ) );
+
+		expect( lastPath() ).toBe(
+			'/wml/v2/logs?page=1&per_page=20&with_failure=true'
 		);
 	} );
 

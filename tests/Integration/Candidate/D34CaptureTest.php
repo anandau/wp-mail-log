@@ -274,7 +274,15 @@ final class D34CaptureTest extends CandidateTestCase {
 			wp_mail( 'one@example.test', 'Now', 'M' );
 			$created = (string) $this->stored()[0]['created_gmt'];
 			$this->assertEqualsWithDelta( time(), (int) strtotime( $created . ' UTC' ), 5 );
-			$item = $this->listed()[0];
+			// Explicit site-local dates: v1's default window ends on the UTC date
+			// (as v1.1.6), which excludes this email just after local midnight.
+			$today = get_date_from_gmt( $created, 'Y-m-d' );
+			$item  = $this->listed(
+				array(
+					'startDate' => $today,
+					'endDate'   => $today,
+				)
+			)[0];
 			$this->assertSame( get_date_from_gmt( $created, 'Y/m/d H:i:s' ), $item['sent_date'] );
 			$this->assertSame( 19800, (int) strtotime( str_replace( '/', '-', $item['sent_date'] ) . ' UTC' ) - (int) strtotime( $created . ' UTC' ) );
 

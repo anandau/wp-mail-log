@@ -23,6 +23,8 @@ export interface ListQuery {
 	endDate: string;
 	conditions: Condition[];
 	relation: 'AND' | 'OR';
+	withFailure: boolean;
+	requestId: string | null;
 }
 
 export interface Summary {
@@ -106,6 +108,12 @@ export function listArgs( query: ListQuery ): Record< string, unknown > {
 	const conditions = query.conditions.filter(
 		( condition ) => condition.value.trim() !== ''
 	);
+	if ( query.withFailure ) {
+		args.with_failure = true;
+	}
+	if ( query.requestId ) {
+		args.request = query.requestId;
+	}
 	if ( conditions.length > 0 ) {
 		args.filter = conditions.map( ( condition ) => ( {
 			key: condition.key,
@@ -133,6 +141,97 @@ export function fetchDetail(
 	item: Pick< Summary, 'type' | 'id' >
 ): Promise< Detail > {
 	return apiFetch< Detail >( { path: itemPath( item ) } );
+}
+
+export interface ReplayResult {
+	type: 'resend' | 'forward';
+	sent: boolean;
+}
+
+/**
+ * Resends to recipients the administrator confirmed; the server accepts only
+ * the email's own recipients, exactly as stored.
+ *
+ * @param id         Email ID.
+ * @param recipients Confirmed recipients.
+ */
+export function resendEmail(
+	id: number,
+	recipients: string[]
+): Promise< ReplayResult > {
+	return apiFetch< ReplayResult >( {
+		path: `/wml/v2/logs/${ id }/resend`,
+		method: 'POST',
+		data: { recipients },
+	} );
+}
+
+/**
+ * Forwards to one address with the chosen attachments of the email's own.
+ *
+ * @param id          Email ID.
+ * @param to          The address.
+ * @param attachments Attachment references.
+ */
+export function forwardEmail(
+	id: number,
+	to: string,
+	attachments: string[]
+): Promise< ReplayResult > {
+	return apiFetch< ReplayResult >( {
+		path: `/wml/v2/logs/${ id }/forward`,
+		method: 'POST',
+		data: { to, attachments },
+	} );
+}
+
+export interface Failure {
+	id: number;
+	code: string;
+	date_gmt: string;
+	date: string;
+	request_id: string;
+	emails: number;
+	labelled_id: number | null;
+	while_sending: boolean;
+}
+
+export interface FailureReport {
+	failures: Failure[];
+	omissions: Record<
+		string,
+		{ count: number; last_date_gmt: string | null }
+	>;
+}
+
+export function fetchFailures(): Promise< FailureReport > {
+	return apiFetch< FailureReport >( { path: '/wml/v2/failures' } );
+}
+
+/**
+ * Why an email cannot be resent or forwarded, or null when it can. The
+ * server checks the same rules again (D27, D34, D35).
+ *
+ * @param detail The loaded email.
+ */
+export function replayBlocker( detail: Detail ): string | null {
+	if ( detail.read_only ) {
+		return 'read_only';
+	}
+	if ( ! detail.intact ) {
+		return 'incomplete';
+	}
+	if ( detail.embeds.length > 0 || detail.embed_count > 0 ) {
+		return 'embeds';
+	}
+	if (
+		detail.attachments.some(
+			( attachment ) => attachment.outside_uploads || ! attachment.exists
+		)
+	) {
+		return 'attachments';
+	}
+	return null;
 }
 
 export function deleteEmail( id: number ): Promise< unknown > {

@@ -20,6 +20,7 @@ use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogList;
 use WPVibes\WPMailLog\Application\Logs\LogQuery;
 use WPVibes\WPMailLog\Application\Logs\StoredEmail;
+use WPVibes\WPMailLog\Application\Replay\ReplayService;
 use WPVibes\WPMailLog\Infrastructure\WordPress\PreviewDocument;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 
@@ -55,12 +56,14 @@ final class LogRoutes {
 	 * @param DeleteService    $deleter   Shared delete path.
 	 * @param OmissionRecorder $omissions Counts of emails not logged.
 	 * @param SiteUploads      $uploads   Current site's uploads.
+	 * @param ReplayService    $replay    Resend and forward (1E-2).
 	 */
 	public function __construct(
 		private readonly LogList $logs,
 		private readonly DeleteService $deleter,
 		private readonly OmissionRecorder $omissions,
 		private readonly SiteUploads $uploads,
+		private readonly ReplayService $replay,
 	) {}
 
 	/**
@@ -136,6 +139,47 @@ final class LogRoutes {
 			);
 		}
 		add_filter( 'rest_pre_serve_request', array( $this, 'serve_preview' ), 10, 3 );
+		$strings = array(
+			'type'     => 'array',
+			'maxItems' => 100,
+			'items'    => array(
+				'type'      => 'string',
+				'maxLength' => 1000,
+			),
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/logs/(?P<id>\d+)/resend',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'resend_log' ),
+					'permission_callback' => $permission,
+					'args'                => $id + array(
+						'recipients' => array( 'required' => true ) + $strings,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/logs/(?P<id>\d+)/forward',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'forward_log' ),
+					'permission_callback' => $permission,
+					'args'                => $id + array(
+						'to'          => array(
+							'type'      => 'string',
+							'required'  => true,
+							'maxLength' => 254,
+						),
+						'attachments' => array( 'default' => array() ) + $strings,
+					),
+				),
+			)
+		);
 		register_rest_route(
 			self::NAMESPACE,
 			'/failures',
@@ -257,6 +301,68 @@ final class LogRoutes {
 	}
 
 	/**
+	 * POST /logs/{id}/resend: to confirmed recipients of the email's own (D27).
+	 * Old-log entries have no resend route: they are read-only (D35 B).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function resend_log( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return $this->replay_log( $request, 'resend', self::string_list( $request->get_param( 'recipients' ) ), array() );
+	}
+
+	/**
+	 * POST /logs/{id}/forward: to one typed address, with chosen attachments (D27).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function forward_log( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$to = $request->get_param( 'to' );
+
+		return $this->replay_log( $request, 'forward', array( is_string( $to ) ? $to : '' ), self::string_list( $request->get_param( 'attachments' ) ) );
+	}
+
+	/**
+	 * Sends a stored email again; `sent` is the wp_mail() result.
+	 *
+	 * @param WP_REST_Request $request     Request.
+	 * @param string          $type        `resend` or `forward`.
+	 * @param string[]        $to          Recipients.
+	 * @param string[]        $attachments Attachment references.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 * @phpstan-param list<string> $to
+	 * @phpstan-param list<string> $attachments
+	 */
+	private function replay_log( WP_REST_Request $request, string $type, array $to, array $attachments ): WP_REST_Response|WP_Error {
+		$found = $this->logs->email( self::id( $request ) );
+		if ( null === $found ) {
+			return self::not_found();
+		}
+		$sent = $this->replay->replay( StoredEmail::from_row( $found['email'] ), $type, $to, $attachments );
+		if ( $sent instanceof WP_Error ) {
+			return $sent;
+		}
+
+		return new WP_REST_Response(
+			array(
+				'type' => $type,
+				'sent' => $sent,
+			)
+		);
+	}
+
+	/**
+	 * A validated string-array parameter as a list.
+	 *
+	 * @param mixed $value Parameter.
+	 * @return list<string>
+	 */
+	private static function string_list( mixed $value ): array {
+		return is_array( $value ) ? array_values( array_filter( $value, 'is_string' ) ) : array();
+	}
+
+	/**
 	 * GET /old-log/{id}.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -360,7 +466,10 @@ final class LogRoutes {
 	}
 
 	/**
-	 * GET /failures.
+	 * GET /failures. `while_sending` is true only when a numbered call was
+	 * open (`open_call` > 0). False is not proof that no email was being sent:
+	 * calls after the 65,535th are unnumbered, and a nested call closing
+	 * clears the marker while its outer call runs (D38).
 	 */
 	public function get_failures(): WP_REST_Response {
 		$failures = array();

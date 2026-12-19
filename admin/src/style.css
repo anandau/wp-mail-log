@@ -81,6 +81,11 @@
 }
 .wml-detail .wml-detail-actions {
 	margin-top: 16px;
+	display: flex;
+	gap: 8px;
+}
+.wml-admin .wml-filter-failure {
+	margin-top: 12px;
 }
 .wml-delete-list {
 	max-height: 240px;
@@ -88,4 +93,29 @@
 	margin: 0 0 16px 1.5em;
 	list-style: disc;
 	overflow-wrap: anywhere;
+}
+.wml-admin .wml-failures {
+	margin: 12px 0;
+}
+.wml-admin .wml-failures-summary {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+.wml-admin .wml-failure-table {
+	margin-top: 8px;
+}
+.wml-admin .wml-request-filter {
+	margin: 12px 0;
+}
+.wml-replay-recipients,
+.wml-replay-attachments {
+	margin: 12px 0;
+	border: 0;
+	padding: 0;
+}
+.wml-replay-recipients legend,
+.wml-replay-attachments legend {
+	margin-bottom: 8px;
+	font-weight: 600;
 }

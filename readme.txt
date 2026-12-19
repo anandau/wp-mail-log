@@ -42,6 +42,10 @@ WP Mail Log is a WordPress plugin that allows you to easily log and view all ema
 
 No, it is plug 'n' play plugin. Just install the plugin and it will start capturing and displaying emails. 
 
+= Does a logged email mean it was delivered? =
+
+No. "Logged" means WordPress handed the email to your site's mail system. The plugin does not see what happens after that: the mail server can still fail to send it, the recipient's provider can reject it, and it can land in spam. When WordPress itself reports a mail failure, the log shows it next to the emails sent at that moment.
+
 
 == Changelog ==
 
