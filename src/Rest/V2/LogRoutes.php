@@ -20,6 +20,7 @@ use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogList;
 use WPVibes\WPMailLog\Application\Logs\LogQuery;
 use WPVibes\WPMailLog\Application\Logs\StoredEmail;
+use WPVibes\WPMailLog\Infrastructure\WordPress\PreviewDocument;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 
 /**
@@ -28,17 +29,24 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
  *   without bodies, with Failed labels and request markers (D38);
  * - `GET  /logs/{id}` and `DELETE /logs/{id}`: one new email;
  * - `GET  /old-log/{id}`: one old row not copied, read-only;
+ * - `GET  /logs/{id}/preview` and `/old-log/{id}/preview`: the body as an
+ *   isolated HTML document ({@see PreviewDocument}), served as `text/html`;
  * - `GET  /failures`: the newest observed failures (D26, D32) and the counts
  *   of emails that could not be logged (D31).
  *
  * Values are returned as stored, unescaped JSON strings; the admin escapes
- * every value it shows and previews bodies only in a sandbox (1D-2). No
+ * every value it shows and previews bodies only in the sandboxed preview. No
  * absolute file path is returned: attachments outside the uploads folder are
  * flagged instead.
  */
 final class LogRoutes {
 
 	public const NAMESPACE = 'wml/v2';
+
+	/**
+	 * Routes served as HTML instead of JSON.
+	 */
+	private const PREVIEW_ROUTE = '#^/wml/v2/(logs|old-log)/\d+/preview$#D';
 
 	/**
 	 * Creates the routes.
@@ -110,6 +118,24 @@ final class LogRoutes {
 				),
 			)
 		);
+		foreach ( array(
+			'/logs/(?P<id>\d+)/preview'    => 'preview_log',
+			'/old-log/(?P<id>\d+)/preview' => 'preview_old_entry',
+		) as $route => $callback ) {
+			register_rest_route(
+				self::NAMESPACE,
+				$route,
+				array(
+					array(
+						'methods'             => WP_REST_Server::READABLE,
+						'callback'            => array( $this, $callback ),
+						'permission_callback' => $permission,
+						'args'                => $id,
+					),
+				)
+			);
+		}
+		add_filter( 'rest_pre_serve_request', array( $this, 'serve_preview' ), 10, 3 );
 		register_rest_route(
 			self::NAMESPACE,
 			'/failures',
@@ -259,6 +285,78 @@ final class LogRoutes {
 		$data['embeds']      = array();
 
 		return new WP_REST_Response( $data );
+	}
+
+	/**
+	 * GET /logs/{id}/preview.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function preview_log( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$found = $this->logs->email( self::id( $request ) );
+		if ( null === $found ) {
+			return self::not_found();
+		}
+		$email = StoredEmail::from_row( $found['email'] );
+
+		return self::preview( $email->message, $email->headers );
+	}
+
+	/**
+	 * GET /old-log/{id}/preview.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function preview_old_entry( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$row = $this->logs->old_entry( self::id( $request ) );
+		if ( null === $row ) {
+			return self::not_found();
+		}
+
+		return self::preview( (string) ( $row['message'] ?? '' ), self::lines( $row['headers'] ?? '' ) );
+	}
+
+	/**
+	 * Sends a successful preview as its HTML document instead of JSON.
+	 *
+	 * Runs on rest_pre_serve_request, after the server has sent the response's
+	 * own headers (Content-Type and the isolation headers). Errors, other
+	 * routes and HEAD requests keep the normal JSON handling.
+	 *
+	 * @param bool                  $served  Whether the request was already served.
+	 * @param mixed                 $result  Response.
+	 * @param WP_REST_Request|mixed $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>>|mixed $request
+	 */
+	public function serve_preview( bool $served, mixed $result, mixed $request ): bool {
+		if ( $served || ! $result instanceof WP_REST_Response || ! $request instanceof WP_REST_Request
+			|| 200 !== $result->get_status() || ! is_string( $result->get_data() ) || 1 !== preg_match( self::PREVIEW_ROUTE, $request->get_route() ) ) {
+			return $served;
+		}
+		if ( 'HEAD' !== $request->get_method() ) {
+			echo $result->get_data(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- An isolated document: sandboxed by its CSP header and only shown in a sandboxed iframe.
+		}
+
+		return true;
+	}
+
+	/**
+	 * A preview response.
+	 *
+	 * @param string   $message Body as stored.
+	 * @param string[] $headers Header lines as stored.
+	 *
+	 * @phpstan-param list<string> $headers
+	 */
+	private static function preview( string $message, array $headers ): WP_REST_Response {
+		$response = new WP_REST_Response( PreviewDocument::build( $message, $headers ) );
+		foreach ( PreviewDocument::headers() as $name => $value ) {
+			$response->header( $name, $value );
+		}
+
+		return $response;
 	}
 
 	/**
