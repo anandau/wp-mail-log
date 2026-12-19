@@ -78,6 +78,17 @@ final class SiteUploads {
 	}
 
 	/**
+	 * Whether a stored reference has the form of a current-site uploads
+	 * reference (`/` then non-empty segments, no `.` or `..`, no delimiter or
+	 * control character). Says nothing about whether the file exists.
+	 *
+	 * @param string $reference Stored reference.
+	 */
+	public function well_formed( string $reference ): bool {
+		return ! self::unsafe( $reference ) && self::canonical( $reference ) && ! $this->foreign( $reference ) && ! str_contains( $reference, '\\' );
+	}
+
+	/**
 	 * The verified real path of the file a stored reference names in the current
 	 * site, or null when it is malformed, missing, not a regular file, not
 	 * readable, or outside the site's uploads.

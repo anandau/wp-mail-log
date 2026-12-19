@@ -16,9 +16,10 @@ use WPVibes\WPMailLog\Application\Logs\LogQuery;
 use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
 
 /**
- * One prepared INSERT per captured email, and the reads and deletes the v1
- * routes need (D37). Every read and delete takes an upper email ID bound, so
- * an email without a v1 ID is never listed, found or deleted through v1.
+ * One prepared INSERT per captured email, and the reads and deletes of the v1
+ * (D37) and v2 (D35, D38) routes. Every v1 read and delete takes an upper
+ * email ID bound, so an email without a v1 ID is never listed, found or
+ * deleted through v1.
  */
 final class EmailRepository {
 
@@ -95,9 +96,19 @@ final class EmailRepository {
 	}
 
 	/**
-	 * Columns a read returns.
+	 * Columns a v1 read returns.
 	 */
 	private const READ_COLUMNS = 'email_id, created_gmt, recipients, subject, message, headers, attachments, embeds';
+
+	/**
+	 * Columns a v2 list row returns: everything but the body.
+	 */
+	private const SUMMARY_COLUMNS = 'email_id, created_gmt, origin, legacy_id, recipients, subject, headers, attachments, embeds, source_type, source_slug, source_confidence, context, request_id, call_no';
+
+	/**
+	 * Largest request IDs or call numbers looked up in one statement.
+	 */
+	private const LOOKUP_LIMIT = 200;
 
 	/**
 	 * One email by ID, or null when there is none at or below the bound.
@@ -130,41 +141,173 @@ final class EmailRepository {
 	 * @return array{rows: list<array<string, mixed>>, total: string|null, row_count: int}
 	 */
 	public function page( LogQuery $query, int $max ): array {
-		list( $filter_sql, $filter_values ) = $this->filter_sql( $query );
-		$where                              = array(
-			$this->table(),
-			$max,
-			get_gmt_from_date( $query->start_date . ' 00:00:00' ),
-			get_gmt_from_date( $query->end_date . ' 23:59:59' ),
-		);
+		list( $where_sql, $where_values ) = $this->where( $query, array() );
+		$where                            = array_merge( array( $this->table(), $max ), $where_values );
 
 		$rows = $this->db->get_results(
 			$this->db->prepare(
-				'SELECT ' . self::READ_COLUMNS . " FROM %i WHERE email_id <= %d AND created_gmt >= %s AND created_gmt <= %s{$filter_sql} ORDER BY email_id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $filter_sql holds only allowlisted columns, operators and placeholders.
-				array_merge( $where, $filter_values, array( $query->page_size, $query->page_size * $query->page_index ) )
+				'SELECT ' . self::READ_COLUMNS . " FROM %i WHERE email_id <= %d{$where_sql} ORDER BY email_id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
+				array_merge( $where, array( $query->page_size, $query->page_size * $query->page_index ) )
 			),
 			ARRAY_A
 		);
 
 		$total = $this->db->get_var(
 			$this->db->prepare(
-				"SELECT COUNT(email_id) FROM %i WHERE email_id <= %d AND created_gmt >= %s AND created_gmt <= %s{$filter_sql}", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- See above.
-				array_merge( $where, $filter_values )
+				"SELECT COUNT(email_id) FROM %i WHERE email_id <= %d{$where_sql}", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- See above.
+				$where
 			)
 		);
 
-		$list = array();
-		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
-			if ( is_array( $row ) ) {
-				$list[] = self::columns( $row );
-			}
-		}
-
 		return array(
-			'rows'      => $list,
+			'rows'      => self::rows( $rows ),
 			'total'     => is_scalar( $total ) ? (string) $total : null,
 			'row_count' => (int) $this->db->num_rows,
 		);
+	}
+
+	/**
+	 * Matching emails without their body, newest first by `created_gmt DESC,
+	 * email_id DESC`, a total order (D35, round 5 F10).
+	 *
+	 * @param LogQuery $query    Validated query.
+	 * @param int      $offset   Rows to skip.
+	 * @param int      $limit    Rows to return.
+	 * @param string[] $requests Request IDs with a stored failure, used when the query asks for them.
+	 * @return list<array<string, mixed>>
+	 *
+	 * @phpstan-param list<string> $requests
+	 */
+	public function summaries( LogQuery $query, int $offset, int $limit, array $requests ): array {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests );
+
+		return self::rows(
+			self::quietly(
+				$this->db,
+				fn() => $this->db->get_results(
+					$this->db->prepare(
+						'SELECT ' . self::SUMMARY_COLUMNS . " FROM %i WHERE 1 = 1{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
+						array_merge( array( $this->table() ), $where_values, array( max( 0, $limit ), max( 0, $offset ) ) )
+					),
+					ARRAY_A
+				)
+			)
+		);
+	}
+
+	/**
+	 * Number of matching emails, or null on a database error.
+	 *
+	 * @param LogQuery $query    Validated query.
+	 * @param string[] $requests Request IDs with a stored failure.
+	 *
+	 * @phpstan-param list<string> $requests
+	 */
+	public function count( LogQuery $query, array $requests ): ?int {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests );
+		$total                            = self::quietly(
+			$this->db,
+			fn() => $this->db->get_var(
+				$this->db->prepare(
+					"SELECT COUNT(email_id) FROM %i WHERE 1 = 1{$where_sql}", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- See summaries().
+					array_merge( array( $this->table() ), $where_values )
+				)
+			)
+		);
+
+		return is_numeric( $total ) ? (int) $total : null;
+	}
+
+	/**
+	 * One email with every column, or null.
+	 *
+	 * @param int $email_id Email ID.
+	 * @return array<string, mixed>|null
+	 */
+	public function detail( int $email_id ): ?array {
+		if ( $email_id < 1 ) {
+			return null;
+		}
+		$row = self::quietly(
+			$this->db,
+			fn() => $this->db->get_row(
+				$this->db->prepare( 'SELECT ' . self::SUMMARY_COLUMNS . ', message FROM %i WHERE email_id = %d', $this->table(), $email_id ),
+				ARRAY_A
+			)
+		);
+
+		return is_array( $row ) ? self::columns( $row ) : null;
+	}
+
+	/**
+	 * How many emails each request still has (D38 markers).
+	 *
+	 * @param string[] $requests Request IDs; '' is ignored.
+	 * @return array<string, int> Request ID => emails, for requests with any.
+	 *
+	 * @phpstan-param list<string> $requests
+	 */
+	public function request_sizes( array $requests ): array {
+		$requests = self::request_ids( $requests );
+		if ( array() === $requests ) {
+			return array();
+		}
+		$placeholders = implode( ', ', array_fill( 0, count( $requests ), '%s' ) );
+		$rows         = self::quietly(
+			$this->db,
+			fn() => $this->db->get_results(
+				$this->db->prepare( "SELECT request_id, COUNT(email_id) AS emails FROM %i WHERE request_id IN ({$placeholders}) GROUP BY request_id", array_merge( array( $this->table() ), $requests ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s placeholders.
+				ARRAY_A
+			)
+		);
+		$out          = array();
+		foreach ( self::rows( $rows ) as $row ) {
+			$out[ Row::str( $row, 'request_id' ) ] = Row::int( $row, 'emails' );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The emails of the given requests with one of the given call numbers (D38 labels).
+	 *
+	 * @param string[] $requests Request IDs; '' is ignored.
+	 * @param int[]    $calls    Call numbers; 0 is ignored, because it never identifies a call.
+	 * @return array<string, array<int, int>> Request ID => call number => email ID.
+	 *
+	 * @phpstan-param list<string> $requests
+	 * @phpstan-param list<int> $calls
+	 */
+	public function calls( array $requests, array $calls ): array {
+		$requests = self::request_ids( $requests );
+		$calls    = array_slice( array_values( array_unique( array_filter( $calls, static fn( int $call ): bool => $call > 0 && $call <= 65535 ) ) ), 0, self::LOOKUP_LIMIT );
+		if ( array() === $requests || array() === $calls ) {
+			return array();
+		}
+		$request_marks = implode( ', ', array_fill( 0, count( $requests ), '%s' ) );
+		$call_marks    = implode( ', ', array_fill( 0, count( $calls ), '%d' ) );
+		$rows          = self::quietly(
+			$this->db,
+			fn() => $this->db->get_results(
+				$this->db->prepare( "SELECT request_id, call_no, email_id FROM %i WHERE request_id IN ({$request_marks}) AND call_no IN ({$call_marks})", array_merge( array( $this->table() ), $requests, $calls ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s and %d placeholders.
+				ARRAY_A
+			)
+		);
+		$out           = array();
+		foreach ( self::rows( $rows ) as $row ) {
+			$out[ Row::str( $row, 'request_id' ) ][ Row::int( $row, 'call_no' ) ] = Row::int( $row, 'email_id' );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Number of copied old rows (D35: part of the old-log total's fingerprint), or null on a database error.
+	 */
+	public function copied(): ?int {
+		$total = self::quietly( $this->db, fn() => $this->db->get_var( $this->db->prepare( 'SELECT COUNT(email_id) FROM %i WHERE legacy_id IS NOT NULL', $this->table() ) ) );
+
+		return is_numeric( $total ) ? (int) $total : null;
 	}
 
 	/**
@@ -184,6 +327,92 @@ final class EmailRepository {
 		$result = $this->db->query( $sql );
 
 		return false === $result ? null : (int) $result;
+	}
+
+	/**
+	 * Conditions after `WHERE …`, each starting with ` AND `.
+	 *
+	 * The date range is inclusive and in site time, as v1.1.6 compared its
+	 * local `sent_date`, converted to UTC bounds on `created_gmt`.
+	 *
+	 * @param LogQuery $query    Validated query.
+	 * @param string[] $requests Request IDs with a stored failure.
+	 * @return array{0: literal-string, 1: list<string>}
+	 *
+	 * @phpstan-param list<string> $requests
+	 */
+	private function where( LogQuery $query, array $requests ): array {
+		$sql    = '';
+		$values = array();
+		if ( null !== $query->start_date ) {
+			$sql     .= ' AND created_gmt >= %s';
+			$values[] = get_gmt_from_date( $query->start_date . ' 00:00:00' );
+		}
+		if ( null !== $query->end_date ) {
+			$sql     .= ' AND created_gmt <= %s';
+			$values[] = get_gmt_from_date( $query->end_date . ' 23:59:59' );
+		}
+		if ( null !== $query->request_id ) {
+			$sql     .= ' AND request_id = %s';
+			$values[] = $query->request_id;
+		}
+		if ( $query->with_failure ) {
+			$requests = self::request_ids( $requests );
+			if ( array() === $requests ) {
+				$sql .= ' AND 1 = 0';
+			} else {
+				$sql   .= ' AND request_id IN (' . implode( ', ', array_fill( 0, count( $requests ), '%s' ) ) . ')';
+				$values = array_merge( $values, $requests );
+			}
+		}
+		list( $filter_sql, $filter_values ) = $this->filter_sql( $query );
+
+		return array( $sql . $filter_sql, array_merge( $values, $filter_values ) );
+	}
+
+	/**
+	 * Runs a read with database errors suppressed, so a missing or damaged
+	 * table never prints an error; the caller sees null or an empty result.
+	 *
+	 * @param wpdb              $db   Connection.
+	 * @param callable(): mixed $read Read.
+	 */
+	private static function quietly( wpdb $db, callable $read ): mixed {
+		$suppress = $db->suppress_errors( true );
+		try {
+			return $read();
+		} finally {
+			$db->suppress_errors( $suppress );
+		}
+	}
+
+	/**
+	 * Distinct non-empty request IDs, at most LOOKUP_LIMIT.
+	 *
+	 * @param string[] $requests Request IDs.
+	 * @return list<string>
+	 *
+	 * @phpstan-param list<string> $requests
+	 */
+	private static function request_ids( array $requests ): array {
+		return array_slice( array_values( array_unique( array_filter( $requests, static fn( string $id ): bool => '' !== $id ) ) ), 0, self::LOOKUP_LIMIT );
+	}
+
+	/**
+	 * Rows keyed by column name, skipping anything that is not a row.
+	 *
+	 * @param mixed $rows Result of get_results( …, ARRAY_A ).
+	 * @return list<array<string, mixed>>
+	 */
+	private static function rows( mixed $rows ): array {
+		$list = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			if ( is_array( $row ) ) {
+				$list[] = self::columns( $row );
+			}
+		}
+
+		return $list;
 	}
 
 	/**

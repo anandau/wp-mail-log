@@ -1,0 +1,594 @@
+<?php
+/**
+ * The wml/v2 read routes for the new admin (checkpoint 1D).
+ *
+ * @package WPVibes\WPMailLog
+ */
+
+declare(strict_types=1);
+
+namespace WPVibes\WPMailLog\Rest\V2;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+use WPVibes\WPMailLog\Application\Capture\OmissionRecorder;
+use WPVibes\WPMailLog\Application\Logs\DeleteService;
+use WPVibes\WPMailLog\Application\Logs\LogList;
+use WPVibes\WPMailLog\Application\Logs\LogQuery;
+use WPVibes\WPMailLog\Application\Logs\StoredEmail;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
+
+/**
+ * Routes, all for `manage_options` users:
+ * - `GET  /logs`: one page of new emails, then old rows not copied (D35 B),
+ *   without bodies, with Failed labels and request markers (D38);
+ * - `GET  /logs/{id}` and `DELETE /logs/{id}`: one new email;
+ * - `GET  /old-log/{id}`: one old row not copied, read-only;
+ * - `GET  /failures`: the newest observed failures (D26, D32) and the counts
+ *   of emails that could not be logged (D31).
+ *
+ * Values are returned as stored, unescaped JSON strings; the admin escapes
+ * every value it shows and previews bodies only in a sandbox (1D-2). No
+ * absolute file path is returned: attachments outside the uploads folder are
+ * flagged instead.
+ */
+final class LogRoutes {
+
+	public const NAMESPACE = 'wml/v2';
+
+	/**
+	 * Creates the routes.
+	 *
+	 * @param LogList          $logs      The list.
+	 * @param DeleteService    $deleter   Shared delete path.
+	 * @param OmissionRecorder $omissions Counts of emails not logged.
+	 * @param SiteUploads      $uploads   Current site's uploads.
+	 */
+	public function __construct(
+		private readonly LogList $logs,
+		private readonly DeleteService $deleter,
+		private readonly OmissionRecorder $omissions,
+		private readonly SiteUploads $uploads,
+	) {}
+
+	/**
+	 * Registers the routes; call on rest_api_init.
+	 */
+	public function register(): void {
+		$permission = array( $this, 'can_manage' );
+		$id         = array(
+			'id' => array(
+				'type'     => 'integer',
+				'minimum'  => 1,
+				'required' => true,
+			),
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/logs',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'list_logs' ),
+					'permission_callback' => $permission,
+					'args'                => self::list_args(),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/logs/(?P<id>\d+)',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_log' ),
+					'permission_callback' => $permission,
+					'args'                => $id,
+				),
+				array(
+					'methods'             => WP_REST_Server::DELETABLE,
+					'callback'            => array( $this, 'delete_log' ),
+					'permission_callback' => $permission,
+					'args'                => $id,
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/old-log/(?P<id>\d+)',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_old_entry' ),
+					'permission_callback' => $permission,
+					'args'                => $id,
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/failures',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_failures' ),
+					'permission_callback' => $permission,
+				),
+			)
+		);
+	}
+
+	/**
+	 * Administrators only (manage_options).
+	 *
+	 * @return true|WP_Error
+	 */
+	public function can_manage(): bool|WP_Error {
+		if ( current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+
+		return new WP_Error( 'rest_forbidden', esc_html__( 'Sorry, you are not allowed to view email logs.', 'wpv-wml' ), array( 'status' => rest_authorization_required_code() ) );
+	}
+
+	/**
+	 * GET /logs.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function list_logs( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$query = LogQuery::from_v2( $request->get_params() );
+		$page  = $this->logs->page( $query );
+		if ( null === $page ) {
+			return self::read_failed();
+		}
+
+		$items = array();
+		foreach ( $page['emails'] as $row ) {
+			$email_id = is_numeric( $row['email_id'] ?? null ) ? (int) $row['email_id'] : 0;
+			$items[]  = $this->email_summary(
+				$row,
+				$page['marks'][ $email_id ] ?? array(
+					'failed'  => null,
+					'request' => null,
+				)
+			);
+		}
+		foreach ( $page['old'] as $row ) {
+			$items[] = self::old_summary( $row );
+		}
+
+		$total    = $page['total_new'] + $page['total_old'];
+		$response = new WP_REST_Response(
+			array(
+				'items'         => $items,
+				'total'         => $total,
+				'total_new'     => $page['total_new'],
+				'total_old'     => $page['total_old'],
+				'page'          => $query->page_index + 1,
+				'per_page'      => $query->page_size,
+				'new_available' => $page['new_available'],
+				'old_available' => $page['old_available'],
+			)
+		);
+		$response->header( 'X-WP-Total', (string) $total );
+		$response->header( 'X-WP-TotalPages', (string) (int) ceil( $total / $query->page_size ) );
+
+		return $response;
+	}
+
+	/**
+	 * GET /logs/{id}.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function get_log( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$found = $this->logs->email( self::id( $request ) );
+		if ( null === $found ) {
+			return self::not_found();
+		}
+		$row   = $found['email'];
+		$email = StoredEmail::from_row( $row );
+		$data  = $this->email_summary( $row, $found['marks'] );
+
+		$data['message']     = $email->message;
+		$data['headers']     = $email->headers;
+		$data['attachments'] = array_map( array( $this, 'attachment' ), $email->attachments );
+		$data['embeds']      = self::embeds( $row['embeds'] ?? null );
+
+		return new WP_REST_Response( $data );
+	}
+
+	/**
+	 * DELETE /logs/{id}.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function delete_log( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$id      = self::id( $request );
+		$deleted = $this->deleter->delete( array( $id ), PHP_INT_MAX );
+		if ( null === $deleted ) {
+			return self::read_failed();
+		}
+		if ( 0 === $deleted ) {
+			return self::not_found();
+		}
+
+		return new WP_REST_Response(
+			array(
+				'deleted' => true,
+				'id'      => $id,
+			)
+		);
+	}
+
+	/**
+	 * GET /old-log/{id}.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function get_old_entry( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$row = $this->logs->old_entry( self::id( $request ) );
+		if ( null === $row ) {
+			return self::not_found();
+		}
+		$data            = self::old_summary( $row );
+		$data['message'] = $row['message'] ?? '';
+		$data['headers'] = self::lines( $row['headers'] ?? '' );
+
+		$attachments = array();
+		foreach ( self::references( $row['attachments_file'] ?? null ) as $reference ) {
+			$attachments[] = $this->attachment(
+				array(
+					'path' => null,
+					'ref'  => $reference,
+					'name' => null,
+				)
+			);
+		}
+		$data['attachments'] = $attachments;
+		$data['embeds']      = array();
+
+		return new WP_REST_Response( $data );
+	}
+
+	/**
+	 * GET /failures.
+	 */
+	public function get_failures(): WP_REST_Response {
+		$failures = array();
+		foreach ( $this->logs->failures() as $failure ) {
+			$failures[] = array(
+				'id'            => $failure['failure_id'],
+				'code'          => $failure['failure_code'],
+				'date_gmt'      => $failure['failed_gmt'],
+				'date'          => get_date_from_gmt( $failure['failed_gmt'], 'Y-m-d H:i:s' ),
+				'request_id'    => $failure['request_id'],
+				'emails'        => $failure['emails'],
+				'labelled_id'   => $failure['labelled'],
+				'while_sending' => $failure['open_call'] > 0,
+			);
+		}
+
+		$omissions = array();
+		foreach ( $this->omissions->totals() as $reason => $total ) {
+			$omissions[ $reason ] = array(
+				'count'         => $total['count'],
+				'last_date_gmt' => 0 === $total['last_seen'] ? null : gmdate( 'Y-m-d H:i:s', $total['last_seen'] ),
+			);
+		}
+
+		return new WP_REST_Response(
+			array(
+				'failures'  => $failures,
+				'omissions' => (object) $omissions,
+			)
+		);
+	}
+
+	/**
+	 * List fields of a new email.
+	 *
+	 * @param array<string, mixed>                                                                                                             $row   Row.
+	 * @param array{failed: array{code: string, failed_gmt: string}|null, request: array{request_id: string, failures: int, emails: int}|null} $marks Failure marks.
+	 * @return array<string, mixed>
+	 */
+	private function email_summary( array $row, array $marks ): array {
+		$email     = StoredEmail::from_row( $row );
+		$legacy_id = $row['legacy_id'] ?? null;
+
+		return array(
+			'type'             => 'email',
+			'id'               => $email->email_id,
+			'date_gmt'         => $email->created_gmt,
+			'date'             => get_date_from_gmt( $email->created_gmt, 'Y-m-d H:i:s' ),
+			'origin'           => self::text( $row['origin'] ?? null ),
+			'legacy_id'        => is_numeric( $legacy_id ) ? (int) $legacy_id : null,
+			'recipients'       => $email->recipients,
+			'subject'          => $email->subject,
+			'attachment_count' => count( $email->attachments ),
+			'embed_count'      => $email->embeds,
+			'source'           => array(
+				'type'       => self::text( $row['source_type'] ?? null ),
+				'slug'       => self::text( $row['source_slug'] ?? null ),
+				'confidence' => self::text( $row['source_confidence'] ?? null ),
+			),
+			'context'          => self::text( $row['context'] ?? null ),
+			'request_id'       => self::text( $row['request_id'] ?? null ),
+			'intact'           => $email->intact,
+			'read_only'        => false,
+			'failed'           => null === $marks['failed'] ? null : array(
+				'code'     => $marks['failed']['code'],
+				'date_gmt' => $marks['failed']['failed_gmt'],
+			),
+			'request_failures' => null === $marks['request'] ? null : array(
+				'failures' => $marks['request']['failures'],
+				'emails'   => $marks['request']['emails'],
+			),
+		);
+	}
+
+	/**
+	 * List fields of an old row: no source, context or request (D35, D38).
+	 *
+	 * @param array<string, string|null> $row Old row.
+	 * @return array<string, mixed>
+	 */
+	private static function old_summary( array $row ): array {
+		$to   = $row['to_email'] ?? '';
+		$sent = $row['sent_date'] ?? '';
+
+		return array(
+			'type'             => 'old',
+			'id'               => (int) ( $row['id'] ?? 0 ),
+			'date_gmt'         => self::old_gmt( $row['captured_gmt'] ?? null, $sent ),
+			'date'             => $sent,
+			'origin'           => 'old_log',
+			'legacy_id'        => (int) ( $row['id'] ?? 0 ),
+			'recipients'       => '' === (string) $to ? array() : explode( ', ', (string) $to ),
+			'subject'          => (string) ( $row['subject'] ?? '' ),
+			'attachment_count' => count( self::references( $row['attachments_file'] ?? null ) ),
+			'embed_count'      => 0,
+			'source'           => null,
+			'context'          => null,
+			'request_id'       => null,
+			'intact'           => true,
+			'read_only'        => true,
+			'failed'           => null,
+			'request_failures' => null,
+		);
+	}
+
+	/**
+	 * An attachment without any file system path: the display name is reduced
+	 * to its last segment, and a stored reference is returned only when it is
+	 * a well-formed uploads reference. Stored bytes are not changed.
+	 *
+	 * @param array{path: string|null, ref: string|null, name: string|null} $attachment Attachment.
+	 * @return array{name: string, reference: string|null, exists: bool, outside_uploads: bool}
+	 */
+	private function attachment( array $attachment ): array {
+		if ( null === $attachment['path'] ) {
+			$stored    = (string) $attachment['ref'];
+			$reference = $this->uploads->well_formed( $stored ) ? $stored : null;
+		} else {
+			$reference = $this->uploads->reference_for( $attachment['path'] );
+		}
+
+		return array(
+			'name'            => self::display_name( $attachment['name'] ?? $attachment['path'] ?? $attachment['ref'] ?? '' ),
+			'reference'       => $reference,
+			'exists'          => null !== $reference && null !== $this->uploads->resolve( $reference ),
+			'outside_uploads' => null === $reference,
+		);
+	}
+
+	/**
+	 * The last segment of a file name or path, with `/` and `\\` both treated
+	 * as separators and control characters removed, so no directory is shown.
+	 *
+	 * @param string $name Stored name, path or reference.
+	 */
+	private static function display_name( string $name ): string {
+		$name = (string) preg_replace( '/[\x00-\x1F\x7F]/', '', $name );
+		$name = rtrim( str_replace( '\\', '/', $name ), '/' );
+		$last = strrpos( $name, '/' );
+
+		return false === $last ? $name : substr( $name, $last + 1 );
+	}
+
+	/**
+	 * Embed CIDs and file names; the files are never loaded (D34).
+	 *
+	 * @param mixed $json Stored embeds column.
+	 * @return list<array{cid: string, name: string}>
+	 */
+	private static function embeds( mixed $json ): array {
+		$items = is_string( $json ) ? json_decode( $json, true ) : null;
+		$out   = array();
+		foreach ( is_array( $items ) && array_is_list( $items ) ? $items : array() as $item ) {
+			if ( is_array( $item ) && is_scalar( $item['cid'] ?? null ) && is_string( $item['path'] ?? null ) ) {
+				$out[] = array(
+					'cid'  => (string) $item['cid'],
+					'name' => self::display_name( $item['path'] ),
+				);
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The UTC time of an old row: its `captured_gmt` when valid, otherwise its
+	 * site-local `sent_date` converted (as the D36 copy maps it), or null.
+	 *
+	 * @param string|null $captured Stored captured_gmt.
+	 * @param string|null $sent     Stored sent_date.
+	 */
+	private static function old_gmt( ?string $captured, ?string $sent ): ?string {
+		if ( self::is_datetime( $captured ) ) {
+			return $captured;
+		}
+
+		return self::is_datetime( $sent ) ? get_gmt_from_date( (string) $sent, 'Y-m-d H:i:s' ) : null;
+	}
+
+	/**
+	 * Whether a value is exactly a valid `Y-m-d H:i:s`.
+	 *
+	 * @param string|null $value Value.
+	 */
+	private static function is_datetime( ?string $value ): bool {
+		if ( null === $value ) {
+			return false;
+		}
+		$parsed = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $value, new DateTimeZone( 'UTC' ) );
+
+		return false !== $parsed && $parsed->format( 'Y-m-d H:i:s' ) === $value;
+	}
+
+	/**
+	 * The v1.1.6 attachment references of an old row (comma-separated).
+	 *
+	 * @param string|null $files Stored attachments_file.
+	 * @return list<string>
+	 */
+	private static function references( ?string $files ): array {
+		return array_values( array_filter( explode( ',', (string) $files ), static fn( string $reference ): bool => '' !== $reference ) );
+	}
+
+	/**
+	 * Header lines of a stored header string, split as core splits it.
+	 *
+	 * @param string|null $headers Stored headers.
+	 * @return list<string>
+	 */
+	private static function lines( ?string $headers ): array {
+		$headers = (string) $headers;
+
+		return '' === $headers ? array() : explode( "\n", str_replace( "\r\n", "\n", $headers ) );
+	}
+
+	/**
+	 * Arguments of GET /logs.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function list_args(): array {
+		$date = array(
+			'type'              => 'string',
+			'validate_callback' => array( self::class, 'valid_date' ),
+		);
+
+		return array(
+			'page'         => array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'default' => 1,
+			),
+			'per_page'     => array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'maximum' => LogQuery::MAX_PAGE_SIZE,
+				'default' => 20,
+			),
+			'start_date'   => $date,
+			'end_date'     => $date,
+			'filter'       => array(
+				'type'     => 'array',
+				'maxItems' => 20,
+				'items'    => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'key'      => array(
+							'type'     => 'string',
+							'enum'     => LogQuery::KEYS,
+							'required' => true,
+						),
+						'operator' => array(
+							'type'     => 'string',
+							'enum'     => LogQuery::OPERATORS,
+							'required' => true,
+						),
+						'value'    => array(
+							'type'     => 'string',
+							'required' => true,
+						),
+					),
+					'additionalProperties' => false,
+				),
+			),
+			'relation'     => array(
+				'type'    => 'string',
+				'enum'    => array( 'AND', 'OR' ),
+				'default' => 'AND',
+			),
+			'request'      => array(
+				'type'    => 'string',
+				'pattern' => '^[0-9a-f]{32}$',
+			),
+			'with_failure' => array(
+				'type'    => 'boolean',
+				'default' => false,
+			),
+		);
+	}
+
+	/**
+	 * Validates a `Y-m-d` date parameter.
+	 *
+	 * @param mixed $value Value.
+	 * @return true|WP_Error
+	 */
+	public static function valid_date( mixed $value ): bool|WP_Error {
+		if ( is_string( $value ) && 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $parts ) && checkdate( (int) $parts[2], (int) $parts[3], (int) $parts[1] ) ) {
+			return true;
+		}
+
+		return new WP_Error( 'rest_invalid_param', __( 'Dates must be valid and in the form YYYY-MM-DD.', 'wpv-wml' ), array( 'status' => 400 ) );
+	}
+
+	/**
+	 * The route's validated ID.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	private static function id( WP_REST_Request $request ): int {
+		$id = $request->get_param( 'id' );
+
+		return is_numeric( $id ) ? (int) $id : 0;
+	}
+
+	/**
+	 * String form of a column.
+	 *
+	 * @param mixed $value Value.
+	 */
+	private static function text( mixed $value ): string {
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * 404 for an ID that names nothing.
+	 */
+	private static function not_found(): WP_Error {
+		return new WP_Error( 'wml_not_found', __( 'Log entry not found.', 'wpv-wml' ), array( 'status' => 404 ) );
+	}
+
+	/**
+	 * 500 when the email table cannot be read or written.
+	 */
+	private static function read_failed(): WP_Error {
+		return new WP_Error( 'wml_database_error', __( 'The email log could not be read.', 'wpv-wml' ), array( 'status' => 500 ) );
+	}
+}

@@ -11,9 +11,13 @@ namespace WPVibes\WPMailLog\Bootstrap;
 
 use wpdb;
 use WPVibes\WPMailLog\Application\Capture\OmissionRecorder;
+use WPVibes\WPMailLog\Application\Logs\DeleteService;
+use WPVibes\WPMailLog\Application\Logs\LogList;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
+use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 use WPVibes\WPMailLog\Rest\V1\LegacyRoutes;
+use WPVibes\WPMailLog\Rest\V2\LogRoutes;
 
 /**
  * Wires services with constructor injection and registers their hooks.
@@ -39,6 +43,13 @@ final class Plugin {
 	private SiteUploads $uploads;
 
 	/**
+	 * Old table, read-only (D35).
+	 *
+	 * @var LegacyEntryRepository
+	 */
+	private LegacyEntryRepository $legacy;
+
+	/**
 	 * Creates the runtime.
 	 *
 	 * @param wpdb                                  $db           Database connection; its prefix follows switch_to_blog().
@@ -58,6 +69,7 @@ final class Plugin {
 	) {
 		$this->uploads = $uploads ?? new SiteUploads();
 		$this->store   = new StoreRuntime( $db, $plugin_dir, null, $omissions );
+		$this->legacy  = new LegacyEntryRepository( $db );
 	}
 
 	/**
@@ -68,11 +80,13 @@ final class Plugin {
 	}
 
 	/**
-	 * Registers the wml/v1 routes; call on rest_api_init.
+	 * Registers the wml/v1 and wml/v2 routes; call on rest_api_init.
 	 */
 	public function register_rest_routes(): void {
-		$mover = is_callable( $this->upload_mover ) ? $this->upload_mover : null;
-		( new LegacyRoutes( $this->store->emails, new ReplayService( $this->uploads, $mover ), $this->uploads, $this->int_size ) )->register();
+		$mover   = is_callable( $this->upload_mover ) ? $this->upload_mover : null;
+		$deleter = new DeleteService( $this->store->emails );
+		( new LegacyRoutes( $this->store->emails, $deleter, new ReplayService( $this->uploads, $mover ), $this->uploads, $this->int_size ) )->register();
+		( new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads ) )->register();
 	}
 
 	/**
@@ -87,6 +101,7 @@ final class Plugin {
 	 * Plugin activation: provision the store (D33).
 	 */
 	public function activate(): void {
+		delete_transient( LogList::OLD_TOTAL_CACHE ); // A re-upgrade recounts the old log (D35).
 		$this->store->maintenance->activate();
 	}
 
