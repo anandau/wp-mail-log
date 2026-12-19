@@ -73,7 +73,12 @@ final class LogList {
 		$totals    = $this->new_totals( false );
 		$cached    = ! $query->narrowed() && null !== $totals;
 		$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests );
-		$emails    = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests ) : array();
+		$emails    = array();
+		if ( null !== $total_new && ( $offset < $total_new || $cached ) ) {
+			// A cached total never hides emails: past its end the new part is still
+			// read (index-only, 1D-2), and any row found there triggers a recount.
+			$emails = $this->emails->summaries( $query, $offset, $query->page_size, $requests );
+		}
 		if ( $cached && count( $emails ) !== min( $query->page_size, max( 0, (int) $total_new - $offset ) ) ) {
 			$totals    = $this->new_totals( true ); // The page disagrees with the cache: recount now.
 			$total_new = null === $totals ? $this->emails->count( $query, $requests ) : $totals['total'];
@@ -256,9 +261,13 @@ final class LogList {
 	 * primary-key range, so an email whose ID was allocated before the count
 	 * but committed after it (a slow transaction) is still counted, as is any
 	 * change inside the window. The one delete path (DeleteService) and
-	 * activation clear the cache; page() recounts when a page shows fewer
-	 * emails than the cached total promises; and the cache is recounted
-	 * after an hour, which bounds any other change (direct SQL).
+	 * activation clear the cache, and it is recounted after an hour.
+	 *
+	 * The cache never decides which emails a page shows: page() reads the new
+	 * part even past the cached total and recounts when a page shows more or
+	 * fewer emails than the cached total promises. So a late commit further
+	 * below the cached highest ID than the window, or a removal outside the
+	 * plugin, can make the reported total briefly wrong but never hides one.
 	 *
 	 * @param bool $fresh Whether to ignore the cached value.
 	 * @return array{total: int, copied: int}|null Null on a database error.

@@ -92,6 +92,79 @@ final class D35V2TotalsCacheTest extends V2TestCase {
 	}
 
 	/**
+	 * A late commit further below the cached highest ID than the recount
+	 * window (round 0 F1) is listed at the new/old boundary, with and without
+	 * old rows, before the cache expires; the boundary page is read first.
+	 *
+	 * @dataProvider old_rows_provider
+	 *
+	 * @param bool $with_old Whether old rows follow the new emails.
+	 */
+	public function test_late_commit_outside_the_window_is_never_hidden( bool $with_old ): void {
+		global $wpdb;
+		$late  = $this->insert_email( array( 'created_gmt' => '2026-12-19 11:00:00' ) );
+		$newer = 1100;
+		$this->insert_emails( $newer, '2026-12-19 12:00:00' );
+		$old = $with_old ? $this->insert_legacy() : null;
+		$wpdb->delete( $wpdb->prefix . 'wml_emails', array( 'email_id' => $late ) );
+		$this->assertSame( $newer, $this->data( '/wml/v2/logs', array( 'per_page' => 1 ) )['total_new'] );
+		$this->assertGreaterThan( $late + 1000, $this->cached()['max'], 'The late ID is outside the recount window.' );
+
+		$this->insert_email(
+			array(
+				'email_id'    => $late,
+				'created_gmt' => '2026-12-19 11:00:00',
+			)
+		);
+		$boundary = $this->data(
+			'/wml/v2/logs',
+			array(
+				'page'     => $newer + 1,
+				'per_page' => 1,
+			)
+		);
+		$this->assertSame( array( "email:{$late}" ), array_map( static fn( array $item ): string => $item['type'] . ':' . $item['id'], $boundary['items'] ), 'The boundary page shows the late email, not an old row or nothing.' );
+		$this->assertSame( $newer + 1, $boundary['total_new'] );
+		$this->assertSame( $newer + 1, $this->cached()['total'], 'Recounted.' );
+
+		$after = $this->data(
+			'/wml/v2/logs',
+			array(
+				'page'     => $newer + 2,
+				'per_page' => 1,
+			)
+		);
+		$this->assertSame( null === $old ? array() : array( "old:{$old}" ), array_map( static fn( array $item ): string => $item['type'] . ':' . $item['id'], $after['items'] ) );
+	}
+
+	/**
+	 * With and without old rows.
+	 *
+	 * @return array<string, array{bool}>
+	 */
+	public static function old_rows_provider(): array {
+		return array(
+			'with old rows'    => array( true ),
+			'without old rows' => array( false ),
+		);
+	}
+
+	/**
+	 * Inserts emails in one statement, all at one time.
+	 *
+	 * @param int    $count   Number of emails.
+	 * @param string $created created_gmt.
+	 */
+	private function insert_emails( int $count, string $created ): void {
+		global $wpdb;
+		$rows = array();
+		for ( $i = 0; $i < $count; $i++ ) {
+			$rows[] = $wpdb->prepare( "(%s, 'captured', %s, '[\"to@example.test\"]', 'New subject', '<p>New body</p>', '[]', '[]', '[]', 'plugin', 'synthetic-plugin', 'medium', 'frontend', %s, 1)", wp_generate_uuid4(), $created, str_repeat( 'a', 32 ) );
+		}
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (attempt_uuid, origin, created_gmt, recipients, subject, message, headers, attachments, embeds, source_type, source_slug, source_confidence, context, request_id, call_no) VALUES ', $wpdb->prefix . 'wml_emails' ) . implode( ',', $rows ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Each row is prepared above.
+	}
+
+	/**
 	 * A cached total that is too high outside the recount window is
 	 * recounted as soon as a page shows fewer emails than it promises.
 	 */

@@ -33,17 +33,19 @@ Median of five runs, in milliseconds. "100k" means N = 100,000 (150,000 new emai
 
 | Operation | 100k | 1M |
 |---|---:|---:|
-| **Page 1, unfiltered** | 1.5 | 1.6 |
-| Page at the middle of the new emails (offset 75k / 750k) | 43 | 1,067 |
-| Page spanning the last new emails and the first old rows | 130 | 4,244 |
-| Page in the middle of the old rows | 117 | 2,082 |
-| Page 1, subject contains text | 292 | 5,026 |
-| Page 1, one-month date range | 100 | 2,251 |
-| Page 1, "with failure" | 4.0 | 4.6 |
-| Email detail | 0.4 | 0.3 |
-| Failure panel | 2.9 | 3.7 |
-| Recount of the cached email totals (at most hourly, or after a delete) | 138 | 4,780 |
-| Recount of the cached old-row total (when its fingerprint changes) | 226 | 3,277 |
+| **Page 1, unfiltered** | 1.1 | 1.5 |
+| Page at the middle of the new emails (offset 75k / 750k) | 50 | 1,225 |
+| Page spanning the last new emails and the first old rows | 91 | 4,584 |
+| Page in the middle of the old rows | 265 | 5,938 |
+| Page 1, subject contains text | 482 | 4,066 |
+| Page 1, one-month date range | 123 | 2,165 |
+| Page 1, "with failure" | 3.7 | 4.3 |
+| Email detail | 0.4 | 0.6 |
+| Failure panel | 3.2 | 3.8 |
+| Recount of the cached email totals (at most hourly, or after a delete) | 221 | 4,809 |
+| Recount of the cached old-row total (when its fingerprint changes) | 288 | 3,359 |
+
+A page in the old part also reads the new part past its cached end (4.1). That is an index-only scan of every new email, about 4 s of the 5.9 s at 1M. Before review round 0 F1 that read was skipped and the same page took 2.1 s, but a late commit could then be hidden.
 
 Plans at 1M (abridged):
 
@@ -70,7 +72,8 @@ The test asserts the plan properties of each fix:
   - an email whose ID was allocated before the count but committed after it, as with a slow transaction, is still counted;
   - so is any other change inside the window.
 - The cache is cleared by the one delete path (`DeleteService`) and by activation.
-- A page that shows fewer emails than the cached total promises triggers an immediate recount.
+- **The cache never decides which emails a page shows** (review round 0, F1). `page()` reads the new part even past the cached total, using the covering index alone. A page that shows more or fewer emails than the cached total promises triggers an immediate recount.
+  - A late commit further below the cached highest ID than the window can therefore leave the reported total briefly one short, but the email is still listed at its place.
 - Every cache is recounted after an hour, which bounds any other change (direct SQL outside the window).
 - Filtered totals are always counted exactly. The cache serves only the unfiltered list and the copied count.
 
@@ -93,7 +96,7 @@ The test asserts the plan properties of each fix:
 
 ## 5. Remaining costs (input for 1E and 1G)
 
-- **Deep pages grow with the offset.** Skipping offset rows costs about 1 s per 750,000 emails at 1M, and about 2 s for a page in the middle of 500,000 old rows not copied.
+- **Deep pages grow with the offset.** Skipping offset rows costs about 1 s per 750,000 emails at 1M. A page in the old part also scans every new email's index entry, about 4 s at 1.5 million emails (4.1), which is about 6 s for a page in the middle of 500,000 old rows not copied.
   - Page-by-page navigation from the start is unaffected.
   - Jumping to the last page of a million emails is not.
   - 1E can avoid deep offsets with "older/newer" (keyset) navigation instead of numbered pages; that is a UI choice for 1E.
