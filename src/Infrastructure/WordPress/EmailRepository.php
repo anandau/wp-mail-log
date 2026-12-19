@@ -25,12 +25,18 @@ final class EmailRepository {
 	/**
 	 * SQL for the stored recipient list as v1 shows it (D40).
 	 *
-	 * The compact JSON list has a space after an opening quote or before a
-	 * closing quote only at the edge of a recipient, so three rounds of
-	 * removing one such space each trim up to three spaces per side. The outer
-	 * `["` and `"]` are cut and each `","` becomes ", ". `[]` gives ''.
+	 * Escaped content is masked first, left to right as JSON reads it: each
+	 * `\\` becomes CHAR(2), then each `\"` becomes CHAR(1). Compact JSON
+	 * never holds those raw control characters, so after masking every `"` is
+	 * structural: a space after an opening quote or before a closing quote is
+	 * at the edge of a recipient. Three rounds of removing one such space each
+	 * trim up to three spaces per side; text inside a recipient, including
+	 * spaces next to escaped quotes, is kept. The outer `["` and `"]` are cut,
+	 * each `","` becomes ", ", and the masks are restored. `[]` gives ''.
+	 * Backslashes come from CHAR(92), so the SQL does not depend on the
+	 * NO_BACKSLASH_ESCAPES mode.
 	 */
-	private const RECIPIENTS_AS_SHOWN = "REPLACE( SUBSTRING( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( recipients, '\" ', '\"' ), ' \"', '\"' ), '\" ', '\"' ), ' \"', '\"' ), '\" ', '\"' ), ' \"', '\"' ), 3, CHAR_LENGTH( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( recipients, '\" ', '\"' ), ' \"', '\"' ), '\" ', '\"' ), ' \"', '\"' ), '\" ', '\"' ), ' \"', '\"' ) ) - 4 ), '\",\"', ', ' )";
+	private const RECIPIENTS_AS_SHOWN = 'REPLACE( REPLACE( REPLACE( SUBSTRING( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( recipients, CONCAT( CHAR(92 USING utf8mb4), CHAR(92 USING utf8mb4) ), CHAR(2 USING utf8mb4) ), CONCAT( CHAR(92 USING utf8mb4), \'"\' ), CHAR(1 USING utf8mb4) ), \'" \', \'"\' ), \' "\', \'"\' ), \'" \', \'"\' ), \' "\', \'"\' ), \'" \', \'"\' ), \' "\', \'"\' ), 3, CHAR_LENGTH( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( recipients, CONCAT( CHAR(92 USING utf8mb4), CHAR(92 USING utf8mb4) ), CHAR(2 USING utf8mb4) ), CONCAT( CHAR(92 USING utf8mb4), \'"\' ), CHAR(1 USING utf8mb4) ), \'" \', \'"\' ), \' "\', \'"\' ), \'" \', \'"\' ), \' "\', \'"\' ), \'" \', \'"\' ), \' "\', \'"\' ) ) - 4 ), \'","\', \', \' ), CHAR(1 USING utf8mb4), CONCAT( CHAR(92 USING utf8mb4), \'"\' ) ), CHAR(2 USING utf8mb4), CONCAT( CHAR(92 USING utf8mb4), CHAR(92 USING utf8mb4) ) )';
 
 	/**
 	 * Creates the repository.

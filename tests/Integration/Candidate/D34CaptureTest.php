@@ -212,6 +212,58 @@ final class D34CaptureTest extends CandidateTestCase {
 	}
 
 	/**
+	 * Round-1 F1: spaces inside a recipient, including next to escaped quotes
+	 * in display names, are kept; only the edges of each recipient are
+	 * trimmed. Negated operators are the exact complement, and totals follow.
+	 */
+	public function test_quoted_recipients_follow_d40(): void {
+		wp_mail( array( '"Alice Example" <alice@example.test>', ' "Bob  B" <bob@example.test>  ' ), 'Quoted', 'M' );
+		wp_mail( 'odd\\ " name <odd@example.test>', 'Odd', 'M' );
+		wp_mail( 'plain@example.test', 'Plain', 'M' );
+
+		$listed = function ( string $operator, string $value ): array {
+			$data = $this->post_json(
+				'/wml/v1/wml_logs',
+				array(
+					'pageIndex' => 0,
+					'pageSize'  => 100,
+					'filter'    => array(
+						array(
+							'key'      => 'to_email',
+							'operator' => $operator,
+							'value'    => $value,
+						),
+					),
+				)
+			)->get_data();
+			$this->assertSame( count( $data['data'] ), (int) $data['totalRows'], 'The total follows the filter.' );
+
+			return array_column( $data['data'], 'subject' );
+		};
+		$all = array( 'Plain', 'Odd', 'Quoted' );
+		$this->assertSame( '"Alice Example" <alice@example.test>, "Bob  B" <bob@example.test>', $this->listed()[2]['to_email'] );
+
+		$cases = array(
+			array( '=', '"Alice Example" <alice@example.test>, "Bob  B" <bob@example.test>', array( 'Quoted' ) ),
+			array( 'LIKE', 'Example" <alice', array( 'Quoted' ) ),
+			array( 'LIKE', '"Bob  B" <bob', array( 'Quoted' ) ),
+			array( 'LIKE', 'example.test>, "Bob', array( 'Quoted' ) ),
+			array( 'LIKE', 'Example"<alice', array() ),
+			array( '=', 'odd\\ " name <odd@example.test>', array( 'Odd' ) ),
+			array( 'LIKE', '\\ " name', array( 'Odd' ) ),
+			array( 'LIKE', '\\" name', array() ),
+			array( 'LIKE', '%', array() ),
+			array( 'LIKE', '_lain', array() ),
+		);
+		foreach ( $cases as $case ) {
+			list( $operator, $value, $expected ) = $case;
+			$this->assertSame( $expected, $listed( $operator, $value ), "$operator $value" );
+			$negated = '=' === $operator ? '!=' : 'NOT LIKE';
+			$this->assertSame( array_values( array_diff( $all, $expected ) ), $listed( $negated, $value ), "$negated $value" );
+		}
+	}
+
+	/**
 	 * Capture time is stored in UTC; v1 shows it, and filters the date range,
 	 * in the site's time zone as v1.1.6 did with its local sent_date.
 	 */
