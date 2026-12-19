@@ -14,7 +14,7 @@ Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log
   - any change to legacy rows, schema, settings or sending.
 - **Unchanged rules.** No real email, credentials or customer data in tests. Fake transports and disposable WordPress only. Legacy `{prefix}wml_entries` rows, `wml_db_version` and `wpv_wml_settings` are never altered by upgrade, downgrade or uninstall.
 
-## Storage change (decided 2026-12-19: D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A)
+## Storage change (decided 2026-12-19: D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B)
 Anand decided on 2026-12-19:
 - every email is logged in full in a new table, `wml_emails`;
 - the old table becomes read-only, and its rows that were not copied appear read-only in the main list after the new emails;
@@ -122,6 +122,8 @@ Preview runs in a sandboxed iframe with a restrictive CSP and blocks remote reso
 - source and context columns ("Not tracked" for legacy rows);
 - counts of emails that could not be logged (D31) and the D26 failure panel;
 - old rows shown read-only in the main list (D35 B).
+- failure markers and the "Failed" label for one-email requests, and the "Requests with a failure" filter (D38 B);
+- a short explanation on the screen and in the readme that "logged" means WordPress handed the email on, not that it was delivered.
 
 No placeholders. Accessibility and i18n are checked, and Playwright covers behavior.
 

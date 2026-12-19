@@ -1,6 +1,6 @@
 # Phase 1C: production storage proposal (decision request, D20)
 
-Status: **decided.** Anand decided D34 A, D35 B, D36 B and D37 A, then D31 B, D32 A and D33 A, on 2026-12-19 ([PR #19](https://github.com/anandau/wp-mail-log/pull/19#issuecomment-7860446387)). The round-4 corrections below (identity framing, v1 ID range) refine D34 and D37 within the corrections Codex required. The corrections still need a fresh Codex review before 1C is implemented. The decisions are requested on [PR #19](https://github.com/anandau/wp-mail-log/pull/19). Until cutover (1F), no production code path loads any of this, so no live site is provisioned or migrated before then.
+Status: **decided.** Anand decided D34 A, D35 B, D36 B and D37 A, then D31 B, D32 A, D33 A and D38 B, on 2026-12-19 ([PR #19](https://github.com/anandau/wp-mail-log/pull/19#issuecomment-7860446387)). The round-4 corrections below (identity framing, v1 ID range) refine D34 and D37 within the corrections Codex required. The corrections still need a fresh Codex review before 1C is implemented. The decisions are requested on [PR #19](https://github.com/anandau/wp-mail-log/pull/19). Until cutover (1F), no production code path loads any of this, so no live site is provisioned or migrated before then.
 
 **Revision 2 (2026-12-19).** Anand directed a new storage model in conversation on 2026-12-19:
 - every new email is logged in full in a new table;
@@ -11,7 +11,7 @@ Status: **decided.** Anand decided D34 A, D35 B, D36 B and D37 A, then D31 B, D3
 This revision turns that direction into exact proposals:
 - **D30**, the companion details table of revision 1, is **withdrawn**. The new table holds everything a details row held.
 - **D31–D33** are revised.
-- **D34–D37** are new.
+- **D34–D37** are new; **D38** (failure markers, decided B) was added after them.
 - **Round-4 corrections (Codex F4, F6):** the identity key uses the proven NULL-aware framing and is never NULL on a copied row; v1 IDs have an exact, lossless range and fail closed outside it, and v1 needs 64-bit PHP.
 - **D35 B (owner):** old rows that were not copied appear in the main list, read-only, after the new emails (see D35).
 - **Round-3 corrections (Codex F4–F8):** migration identity uses a content key (F4); embeds are stored (F5); v1 IDs of new records cannot collide with legacy IDs (F6); the capture-order claim is narrowed (F7); migration selection and completion are exact (F8).
@@ -61,10 +61,12 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_emails` (
 	source_slug VARCHAR(100) NOT NULL,
 	source_confidence VARCHAR(10) NOT NULL,
 	context VARCHAR(10) NOT NULL,
+	request_id CHAR(32) NOT NULL,
 	PRIMARY KEY  (email_id),
 	UNIQUE KEY attempt_uuid (attempt_uuid),
 	UNIQUE KEY legacy_source (legacy_id, legacy_key),
-	KEY created_gmt (created_gmt)
+	KEY created_gmt (created_gmt),
+	KEY request_id (request_id)
 ) ENGINE=InnoDB {charset_collate} AUTO_INCREMENT={start}
 ```
 
@@ -84,6 +86,7 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_emails` (
 | `embeds` | JSON array of `{"cid": key, "path": path}` from the WordPress 6.9 `embeds` argument, after core's normalization (a string is split on line breaks; the CID is the array key as a string, as core uses it) | `[]` (v1.1.6 did not record embeds) |
 | `source_type`, `source_slug`, `source_confidence` | from the proven `SourceResolver`: type `plugin`, `mu-plugin`, `theme`, `core` or `unknown`; sanitized slug (`''` when unknown; a slug over 100 characters is stored as `''` with type `unknown`); confidence `medium` or `low` | `unknown`, `''`, `low` ("not recorded" in the admin) |
 | `context` | `cli`, `cron`, `rest`, `ajax`, `admin` or `frontend` | `unknown` |
+| `request_id` | the PHP request's random ID (D38) | `''` |
 
 Capture rules:
 - **Point of capture.** The `wp_mail` filter, registered at priority `PHP_INT_MAX`. The record shows the arguments as they are at that callback: after every callback at a lower priority and every callback registered earlier at the same priority. A callback that another plugin registers later at `PHP_INT_MAX` runs after it and can still change the mail; that is a documented limit, tested with a later equal-priority mutator. Later per-file changes through `wp_mail_embed_args` or `phpmailer_init` are not recorded. The filter returns its input unchanged. This changes the v1.1.6 priority (10); because the filter changes nothing, other callbacks see the same values.
@@ -265,7 +268,10 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_mail_failures` (
 	failure_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 	failure_code VARCHAR(40) NOT NULL,
 	failed_gmt DATETIME NOT NULL,
-	PRIMARY KEY  (failure_id)
+	request_id CHAR(32) NOT NULL,
+	mail_calls SMALLINT UNSIGNED NOT NULL,
+	PRIMARY KEY  (failure_id),
+	KEY request_id (request_id)
 ) ENGINE=InnoDB {charset_collate}
 ```
 
@@ -336,6 +342,57 @@ Never: provisioning or migration on the `wp_mail` path.
 
 Decided: **A** (Anand, 2026-12-19). Claude Code's reasoning: revision 1's ban on provisioning from front-end requests made sense when old storage still worked without the new tables. It does not hold when the new table is the only store.
 
+## D38: showing failures on emails (decided: B)
+
+Anand chose **B** on 2026-12-19 ("go with our way"). D21 (c) still holds: no general per-email outcome is inferred from hook sequences. Instead, failures are linked to emails by a fact that is always true: they happened in the same PHP request.
+
+**Why not the usual approach.** WP Mail Logging 1.17.1, checked on 2026-12-19 (`src/WPML_Plugin.php` lines 494–500 and 565), keeps the ID of the last email logged in a global variable. It writes any `wp_mail_failed` error onto that row. That row is wrong when:
+- a later email in the same request was not logged;
+- another plugin sends an email in the middle of a send;
+- the ID is left over from an earlier, successful email.
+
+It also stores the raw error text. We do none of this.
+
+**Request ID.**
+- Each PHP request (page load, cron run, REST call, CLI command) gets one random ID: 32 lowercase hex characters from `random_bytes(16)`. It is created the first time it is needed and is the same for the rest of the request.
+- It identifies nothing about the user or site. It is stored on every email captured in the request (`wml_emails.request_id`; `''` on copied rows) and on every failure (`wml_mail_failures.request_id`).
+- The failure row also stores `mail_calls`: how many times our `wp_mail` callback ran in this request up to that failure (capped at 65,535). That count includes emails whose logging failed.
+
+**What the list shows.** For each failure among the newest 100 (D32), the list looks up the emails with the same `request_id` (indexed; one query per page, for the page's request IDs).
+
+| Situation | What is shown |
+|---|---|
+| The request logged exactly one email, `mail_calls` is 1, and the failure came after that email was captured | That email gets a **Failed** label with the code and time. Its tooltip says "A mail error was reported while this email was being sent" |
+| The request logged several emails, or `mail_calls` is more than 1 | Each email from that request gets a marker "1 failure among N emails in this request", linking to a filtered list of those emails |
+| The request logged no email (for example its logging failed) | The failure appears only in the panel |
+
+- **The panel** links each failure to "emails from this request".
+- **A list filter**, "Requests with a failure", finds every affected email at once.
+- **An email without a mark** is not shown as "sent". It is simply shown without a status, as in D21 (c).
+
+**Residual limit (documented in the tooltip and the readme).** One case can still put **Failed** on the wrong email: in a request that logged one email, code that bypasses the `wp_mail` filters but still fires `wp_mail_failed` for a different email. `mail_calls` cannot see such a send. That needs a plugin that replaces `wp_mail()` without running its filters, which is rare.
+
+**Not changed:**
+- v1 responses (D37);
+- what is stored about a failure (code and time only, D26);
+- no outbound header or argument is touched.
+
+**Retention.** Markers exist only while the failure is among the stored newest 100 rows (D32).
+
+**Tests (fake transport):**
+- one email that fails;
+- one email that succeeds followed by an unrelated failure fired directly (with `mail_calls` 1 and no capture after it, so no label is shown);
+- three emails with one failure;
+- a nested send from a failure handler;
+- a send whose logging failed;
+- copied rows (never marked);
+- a request with more than 100 failures.
+
+Alternatives that were offered:
+- **A.** Request markers only, never a **Failed** label.
+- **B.** A, plus the **Failed** label for one-email requests. **Chosen.**
+- **C.** The "last logged email" approach of other loggers.
+
 ## What 1C implements after approval
 Only what is approved, under `src/`, still not loaded by `wp-mail-log.php`:
 - **Schema and provisioning:** the schema definitions, provisioner, readiness check and trigger wiring (D33).
@@ -348,6 +405,7 @@ Only what is approved, under `src/`, still not loaded by `wp-mail-log.php`:
 - **Tests:**
   - ported from `tests/Integration/Proofs/` (provisioning: fresh, repeated, lookalike and mismatched tables, DML-only user, interrupted and concurrent, backoff, multisite isolation);
   - capture fidelity: long, array and odd values stored exactly; string, array and keyed embeds with CIDs; invalid UTF-8 counted; a later-registered equal-priority mutator (documented limit); mail arguments unchanged;
+  - D38: request IDs stored on emails and failures, `mail_calls` counting;
   - v1: ID offset, stale legacy IDs refused for delete, resend and forward, replay of records with embeds refused;
   - legacy table, rows, DDL and options byte-identical throughout;
   - per-mail cost against v1.1.6, including a 10 MB body.
