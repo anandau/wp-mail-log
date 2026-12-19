@@ -360,7 +360,8 @@ It also stores the raw error text. We do none of this.
 **Request ID.**
 - Each PHP request (page load, cron run, REST call, CLI command) gets one random ID: 32 lowercase hex characters from `random_bytes(16)`. It is created the first time it is needed and is the same for the rest of the request.
 - It identifies nothing about the user or site. It is stored on every email captured in the request (`wml_emails.request_id`; `''` on copied rows) and on every failure (`wml_mail_failures.request_id`).
-- **Call number (round 6, F11).** Our `wp_mail` callback numbers its calls within the request (1, 2, …, capped at 65,535). The number counts every call, including one whose logging then fails. Each captured email stores its own number in `wml_emails.call_no`.
+- **Call number (round 6, F11).** Our `wp_mail` callback numbers its calls within the request (1, 2, …). The number counts every call, including one whose logging then fails. Each captured email stores its own number in `wml_emails.call_no`.
+  - **No reuse past the column's range (round 7, F12).** Calls 1 to 65,535 get unique numbers. Every later call in the same request (possible only in a very long CLI or cron run) gets no number: `call_no` 0, and while it is open `open_call` 0. The counter never wraps or repeats a number. Those calls are still logged, but their failures get the request marker, never a **Failed** label. Numbers 1 to 65,535 that were already given keep their meaning.
 - **Send order without timestamps (round 5, F9).** The failure row also stores `open_call`: the number (1, 2, …) of the `wp_mail` call that was still in progress when the failure arrived, or 0 if none was. It comes from request-local state, not from `created_gmt` or `failed_gmt`, which have one-second resolution and cannot order events within a second.
   - Our `wp_mail` callback sets the open call to its own call number.
   - The open call is cleared (set to 0) when:
@@ -402,6 +403,7 @@ It also stores the raw error text. We do none of this.
 - F11: A's insert fails, A genuinely fails, then B is logged and succeeds (B: no label, marker only);
 - F11: A and B are both logged, A fails, B succeeds, then A is deleted (B: no label);
 - both F11 cases with every event in the same second;
+- F12 boundaries: calls 65,534, 65,535, 65,536 and 65,537, where call 65,535 succeeds and 65,536 fails, with 65,536's capture logged, failed and deleted. Call 65,535 never gets a label; 65,536 gets a marker only.
 - a nested send: email B sent from inside A's send (B succeeds and clears the open call, so a later failure of A gets a marker, not a label) and from a failure handler;
 - a send whose logging failed;
 - copied rows (never marked);
