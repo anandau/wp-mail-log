@@ -135,6 +135,15 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Fresh script and style queues: WP_UnitTestCase does not reset them, so
+	 * an asset one test enqueues would otherwise stay enqueued in the next.
+	 */
+	protected static function reset_asset_queues(): void {
+		$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- wp_scripts() recreates it.
+		$GLOBALS['wp_styles']  = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- wp_styles() recreates it.
+	}
+
+	/**
 	 * Removes files and the REST server; WP_UnitTestCase rolls back rows and options.
 	 */
 	public function tear_down(): void {

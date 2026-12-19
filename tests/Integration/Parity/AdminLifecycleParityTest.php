@@ -32,6 +32,7 @@ class AdminLifecycleParityTest extends ParityTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		$this->ran_ddl = false;
+		self::reset_asset_queues();
 		$this->runtime->boot_admin();
 	}
 
@@ -39,6 +40,7 @@ class AdminLifecycleParityTest extends ParityTestCase {
 	 * After the rollback, restores the class-level table and version a DDL test changed.
 	 */
 	public function tear_down(): void {
+		self::reset_asset_queues();
 		parent::tear_down();
 		if ( $this->ran_ddl ) {
 			self::drop_legacy_table();

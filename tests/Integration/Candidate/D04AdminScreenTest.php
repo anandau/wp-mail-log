@@ -27,6 +27,7 @@ final class D04AdminScreenTest extends CandidateTestCase {
 	 */
 	public function set_up(): void {
 		parent::set_up();
+		self::reset_asset_queues();
 		$this->runtime->boot_admin();
 	}
 
@@ -35,6 +36,7 @@ final class D04AdminScreenTest extends CandidateTestCase {
 	 */
 	public function tear_down(): void {
 		set_current_screen( 'front' );
+		self::reset_asset_queues();
 		parent::tear_down();
 	}
 
