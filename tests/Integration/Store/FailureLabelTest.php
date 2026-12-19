@@ -97,14 +97,11 @@ final class FailureLabelTest extends StoreTestCase {
 	 */
 	public function test_f11_unlogged_failure_does_not_label_the_next_email(): void {
 		$this->provision();
-		$table  = self::table( StoreSchema::EMAILS );
-		$breaks = static fn( string $query ): string => str_contains( $query, "`{$table}`" ) && str_contains( $query, "'Unlogged A'" ) ? 'INSERT INTO wml_missing_table_for_test VALUES (1)' : $query;
-		add_filter( 'query', $breaks );
+		$this->break_insert_of( 'Unlogged A' );
 
 		$this->mailer()->script = array( false, true );
 		$this->assertFalse( wp_mail( 'a@example.test', 'Unlogged A', 'Body' ) );
 		$this->assertTrue( wp_mail( 'b@example.test', 'Logged B', 'Body' ) );
-		remove_filter( 'query', $breaks );
 
 		$this->assertSame( array( 'Logged B' ), array_column( self::rows( StoreSchema::EMAILS ), 'subject' ) );
 		$this->assertSame( '1', (string) self::rows( StoreSchema::FAILURES )[0]['open_call'] );
@@ -144,6 +141,51 @@ final class FailureLabelTest extends StoreTestCase {
 		$this->assertSame( array( array( 'Failed A' ) ), $this->labels() );
 		$wpdb->delete( self::table( StoreSchema::EMAILS ), array( 'subject' => 'Failed A' ) );
 		$this->assertSame( array( array() ), $this->labels() );
+	}
+
+	/**
+	 * F11 unlogged-A sequence with identical timestamps: B is still not labelled.
+	 */
+	public function test_f11_unlogged_a_with_identical_timestamps(): void {
+		global $wpdb;
+		$this->provision();
+		$this->break_insert_of( 'Unlogged A' );
+
+		$this->mailer()->script = array( false, true );
+		$this->assertFalse( wp_mail( 'a@example.test', 'Unlogged A', 'Body' ) );
+		$this->assertTrue( wp_mail( 'b@example.test', 'Logged B', 'Body' ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET created_gmt = '2026-12-19 10:00:00'", self::table( StoreSchema::EMAILS ) ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET failed_gmt = '2026-12-19 10:00:00'", self::table( StoreSchema::FAILURES ) ) );
+
+		$this->assertSame( array( 'Logged B' ), array_column( self::rows( StoreSchema::EMAILS ), 'subject' ) );
+		$this->assertSame( '1', (string) self::rows( StoreSchema::FAILURES )[0]['open_call'] );
+		$this->assertSame( array( array() ), $this->labels() );
+		$this->assertSame( 1, $this->markers_for( 'Logged B' ) );
+	}
+
+	/**
+	 * F12 with call 65,536's capture failing: nothing is labelled and its failure is panel-only.
+	 */
+	public function test_f12_boundary_with_failed_capture(): void {
+		$this->provision();
+		for ( $i = 1; $i <= 65533; $i++ ) {
+			$this->store->request->begin_call();
+		}
+		$this->store->request->close();
+		$this->break_insert_of( 'Call 65536' );
+
+		$this->mailer()->script = array( true, true, false, true );
+		$this->assertTrue( wp_mail( 'a@example.test', 'Call 65534', 'Body' ) );
+		$this->assertTrue( wp_mail( 'a@example.test', 'Call 65535', 'Body' ) );
+		$this->assertFalse( wp_mail( 'a@example.test', 'Call 65536', 'Body' ) );
+		$this->assertTrue( wp_mail( 'a@example.test', 'Call 65537', 'Body' ) );
+
+		$rows = self::rows( StoreSchema::EMAILS );
+		$this->assertSame( array( 'Call 65534', 'Call 65535', 'Call 65537' ), array_column( $rows, 'subject' ) );
+		$this->assertSame( array( '65534', '65535', '0' ), array_map( 'strval', array_column( $rows, 'call_no' ) ) );
+		$this->assertSame( '0', (string) self::rows( StoreSchema::FAILURES )[0]['open_call'] );
+		$this->assertSame( array( array() ), $this->labels() );
+		$this->assertSame( 1, $this->store->omissions->totals()['insert_failed']['count'] ?? 0 );
 	}
 
 	/**
@@ -234,6 +276,19 @@ final class FailureLabelTest extends StoreTestCase {
 
 		$this->assertSame( 100, $this->count_failures() );
 		$this->assertCount( 100, $this->store->failures->newest() );
+	}
+
+	/**
+	 * Makes the email INSERT for one subject fail (the database refuses it).
+	 *
+	 * @param string $subject Subject whose capture fails.
+	 */
+	private function break_insert_of( string $subject ): void {
+		$table = self::table( StoreSchema::EMAILS );
+		add_filter(
+			'query',
+			static fn( string $query ): string => str_starts_with( $query, "INSERT INTO `{$table}`" ) && str_contains( $query, "'{$subject}'" ) ? 'INSERT INTO wml_missing_table_for_test VALUES (1)' : $query
+		);
 	}
 
 	/**

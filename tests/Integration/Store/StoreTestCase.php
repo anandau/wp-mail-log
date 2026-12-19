@@ -236,13 +236,15 @@ abstract class StoreTestCase extends WP_UnitTestCase {
 	/**
 	 * Inserts synthetic failure rows directly.
 	 *
-	 * @param int $count Rows.
+	 * @param int        $count Rows.
+	 * @param \wpdb|null $db    Connection (defaults to the test connection).
 	 */
-	protected function seed_failures( int $count ): void {
+	protected function seed_failures( int $count, ?\wpdb $db = null ): void {
 		global $wpdb;
+		$db   ??= $wpdb;
 		$values = implode( ',', array_fill( 0, $count, "('other', '2026-12-19 00:00:00', '" . str_repeat( 'a', 32 ) . "', 0)" ) );
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Constant synthetic values.
-		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (failure_code, failed_gmt, request_id, open_call) VALUES ', self::table( StoreSchema::FAILURES ) ) . $values );
+		$db->query( $db->prepare( 'INSERT INTO %i (failure_code, failed_gmt, request_id, open_call) VALUES ', self::table( StoreSchema::FAILURES ) ) . $values );
 	}
 
 	/**

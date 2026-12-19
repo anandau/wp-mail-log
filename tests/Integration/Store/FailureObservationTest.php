@@ -199,23 +199,156 @@ final class FailureObservationTest extends StoreTestCase {
 	}
 
 	/**
-	 * Two connections writing alternately (as concurrent requests would) keep
-	 * every newest row and converge on 100. Both are autocommit connections:
-	 * the test suite's main connection holds an open transaction.
+	 * Controlled interleaving inside record(): another connection's complete
+	 * insert and prune run between this connection's INSERT and its prune.
+	 * The newest rows are always kept and the table converges on 100.
 	 */
-	public function test_two_connections_interleaved(): void {
+	public function test_writer_interleaved_inside_record(): void {
 		$this->provision();
 		$first  = self::second_connection();
 		$second = self::second_connection();
-		$stores = array( new FailureStore( $first ), new FailureStore( $second ) );
-		for ( $i = 0; $i < 150; $i++ ) {
-			$this->assertTrue( $stores[ $i % 2 ]->record( 'other', gmdate( 'Y-m-d H:i:s' ), sprintf( '%032x', $i ), 0 ) );
+		$a      = new FailureStore( $first );
+		$b      = new FailureStore( $second );
+		$table  = self::table( StoreSchema::FAILURES );
+		$state  = (object) array(
+			'armed' => false,
+			'n'     => 0,
+		);
+		add_filter(
+			'query',
+			static function ( string $query ) use ( $b, $table, $state ): string {
+				if ( $state->armed && str_starts_with( $query, "DELETE FROM `{$table}`" ) ) {
+					$state->armed = false; // B's own prune passes through.
+					$b->record( 'other', gmdate( 'Y-m-d H:i:s' ), sprintf( 'b%031x', $state->n ), 0 );
+				}
+
+				return $query;
+			}
+		);
+
+		for ( $state->n = 0; $state->n < 75; $state->n++ ) {
+			$state->armed = true;
+			$this->assertTrue( $a->record( 'other', gmdate( 'Y-m-d H:i:s' ), sprintf( 'a%031x', $state->n ), 0 ) );
+			$this->assertFalse( $state->armed, 'B ran inside A\'s record().' );
 		}
 
-		$newest = $stores[1]->newest();
-		$this->assertSame( '100', (string) $first->get_var( $first->prepare( 'SELECT COUNT(*) FROM %i', self::table( StoreSchema::FAILURES ) ) ) );
-		$this->assertSame( sprintf( '%032x', 149 ), $newest[0]['request_id'] );
-		$this->assertSame( sprintf( '%032x', 50 ), $newest[99]['request_id'] );
+		$ids    = array_map( 'intval', (array) $first->get_col( $first->prepare( 'SELECT failure_id FROM %i ORDER BY failure_id DESC', $table ) ) );
+		$newest = $b->newest();
+		$this->assertCount( 100, $ids );
+		$this->assertSame( $ids, array_column( $newest, 'failure_id' ) );
+		$this->assertSame( sprintf( 'b%031x', 74 ), $newest[0]['request_id'] );
+		$this->assertSame( sprintf( 'a%031x', 74 ), $newest[1]['request_id'] );
+		$this->assertSame( sprintf( 'a%031x', 25 ), $newest[99]['request_id'] );
+	}
+
+	/**
+	 * Overlapping statements, made deterministic. A third connection holds the
+	 * oldest row, so a maintenance prune sent asynchronously on connection A is
+	 * provably still running (process list) when connection B sends its
+	 * failure INSERT, also asynchronously. The approved prune's subquery is a
+	 * locking read under REPEATABLE READ, so B's INSERT waits for the prune
+	 * instead of being lost; once the lock is released both complete, the new
+	 * row is the newest, and bounded runs recover to 100.
+	 */
+	public function test_overlapping_prune_and_insert(): void {
+		$this->provision();
+		$table  = self::table( StoreSchema::FAILURES );
+		$first  = self::second_connection();
+		$second = self::second_connection();
+		$holder = self::second_connection();
+		$this->seed_failures( 10000, $first );
+		$this->seed_failures( 10000, $first );
+		$b      = new FailureStore( $second );
+		$prune  = $this->statement_of( new FailureStore( $first ), 'DELETE', static fn( FailureStore $store ) => $store->prune( FailureStore::PRUNE_ON_MAINTENANCE ) );
+		$insert = $this->statement_of( $b, 'INSERT', static fn( FailureStore $store ) => $store->record( 'other', '2026-12-19 12:00:00', str_repeat( 'c', 32 ), 0 ) );
+		$a_dbh  = $first->dbh;
+		$b_dbh  = $second->dbh;
+		$this->assertInstanceOf( \mysqli::class, $a_dbh ); // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__mysqli -- Asynchronous query on a test connection's own handle.
+		$this->assertInstanceOf( \mysqli::class, $b_dbh ); // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__mysqli -- As above.
+
+		$holder->query( 'START TRANSACTION' );
+		$holder->get_var( $holder->prepare( 'SELECT failure_id FROM %i ORDER BY failure_id LIMIT 1 FOR UPDATE', $table ) );
+		try {
+			$this->assertTrue( $a_dbh->query( $prune, MYSQLI_ASYNC ) );
+			$prune_running = $this->wait_until_running( $holder, (int) $a_dbh->thread_id, 'DELETE FROM' );
+			$this->assertTrue( $b_dbh->query( $insert, MYSQLI_ASYNC ) );
+			$insert_waiting = $this->wait_until_running( $holder, (int) $b_dbh->thread_id, 'INSERT INTO' );
+			$prune_still    = $this->wait_until_running( $holder, (int) $a_dbh->thread_id, 'DELETE FROM' );
+		} finally {
+			$holder->query( 'COMMIT' ); // Always release, or the table could not be dropped afterwards.
+			$pruned   = $a_dbh->reap_async_query();
+			$inserted = $b_dbh->reap_async_query();
+		}
+
+		$this->assertTrue( $prune_running, 'The prune is in progress.' );
+		$this->assertTrue( $insert_waiting, 'The INSERT overlaps the prune.' );
+		$this->assertTrue( $prune_still, 'The prune was still running while the INSERT was sent.' );
+		$this->assertTrue( (bool) $pruned );
+		$this->assertTrue( (bool) $inserted, 'The INSERT waits and completes; the row is not lost.' );
+		$this->assertSame( str_repeat( 'c', 32 ), $b->newest()[0]['request_id'] );
+
+		$runs = 0;
+		while ( $runs < 21 && 100 < $this->count_on( $first ) ) {
+			$b->prune( FailureStore::PRUNE_ON_MAINTENANCE );
+			++$runs;
+		}
+		$this->assertSame( 100, $this->count_on( $first ) );
+		$this->assertSame( str_repeat( 'c', 32 ), $b->newest()[0]['request_id'] );
+	}
+
+	/**
+	 * Whether a connection is executing a statement (polls up to 2 seconds).
+	 *
+	 * @param \wpdb  $observer  Connection used to look.
+	 * @param int    $thread_id MySQL thread of the connection.
+	 * @param string $prefix    Statement prefix.
+	 */
+	private function wait_until_running( \wpdb $observer, int $thread_id, string $prefix ): bool {
+		for ( $i = 0; $i < 40; $i++ ) {
+			$found = $observer->get_var( $observer->prepare( 'SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE ID = %d AND INFO LIKE %s', $thread_id, $prefix . '%' ) );
+			if ( '1' === (string) $found ) {
+				return true;
+			}
+			usleep( 50000 );
+		}
+
+		return false;
+	}
+
+	/**
+	 * The exact statement FailureStore sends for an operation, captured
+	 * without running it.
+	 *
+	 * @param FailureStore                  $store  Store.
+	 * @param string                        $verb   DELETE or INSERT.
+	 * @param callable(FailureStore): mixed $action Operation.
+	 */
+	private function statement_of( FailureStore $store, string $verb, callable $action ): string {
+		$captured = '';
+		$table    = self::table( StoreSchema::FAILURES );
+		$prefix   = 'DELETE' === $verb ? "DELETE FROM `{$table}`" : "INSERT INTO `{$table}`";
+		$capture  = static function ( string $query ) use ( &$captured, $prefix ): string {
+			if ( '' === $captured && str_starts_with( $query, $prefix ) ) {
+				$captured = $query;
+				return 'SELECT 1';
+			}
+			return $query;
+		};
+		add_filter( 'query', $capture );
+		$action( $store );
+		remove_filter( 'query', $capture );
+		$this->assertStringStartsWith( $prefix, $captured );
+
+		return $captured;
+	}
+
+	/**
+	 * Rows in the failure table, read on a given connection.
+	 *
+	 * @param \wpdb $db Connection.
+	 */
+	private function count_on( \wpdb $db ): int {
+		return (int) $db->get_var( $db->prepare( 'SELECT COUNT(*) FROM %i', self::table( StoreSchema::FAILURES ) ) );
 	}
 
 	/**
