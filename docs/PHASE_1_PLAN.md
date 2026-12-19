@@ -14,7 +14,7 @@ Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log
   - any change to legacy rows, schema, settings or sending.
 - **Unchanged rules.** No real email, credentials or customer data in tests. Fake transports and disposable WordPress only. Legacy `{prefix}wml_entries` rows, `wml_db_version` and `wpv_wml_settings` are never altered by upgrade, downgrade or uninstall.
 
-## Storage change (decided 2026-12-19: D34 A, D35 B, D36 B, D37 A; D31–D33 pending)
+## Storage change (decided 2026-12-19: D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A)
 Anand decided on 2026-12-19:
 - every email is logged in full in a new table, `wml_emails`;
 - the old table becomes read-only, and its rows that were not copied appear read-only in the main list after the new emails;

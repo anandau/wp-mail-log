@@ -1,6 +1,6 @@
 # Phase 1C: production storage proposal (decision request, D20)
 
-Status: **partly decided.** Anand decided D34 A, D35 B, D36 B and D37 A on 2026-12-19 ([PR #19](https://github.com/anandau/wp-mail-log/pull/19#issuecomment-7860446387)); D31–D33 are open. The round-4 corrections below (identity framing, v1 ID range) refine D34 and D37 within the corrections Codex required. Under D20, nothing in this document is implemented until D31–D33 are also decided. The decisions are requested on [PR #19](https://github.com/anandau/wp-mail-log/pull/19). Until cutover (1F), no production code path loads any of this, so no live site is provisioned or migrated before then.
+Status: **decided.** Anand decided D34 A, D35 B, D36 B and D37 A, then D31 B, D32 A and D33 A, on 2026-12-19 ([PR #19](https://github.com/anandau/wp-mail-log/pull/19#issuecomment-7860446387)). The round-4 corrections below (identity framing, v1 ID range) refine D34 and D37 within the corrections Codex required. The corrections still need a fresh Codex review before 1C is implemented. The decisions are requested on [PR #19](https://github.com/anandau/wp-mail-log/pull/19). Until cutover (1F), no production code path loads any of this, so no live site is provisioned or migrated before then.
 
 **Revision 2 (2026-12-19).** Anand directed a new storage model in conversation on 2026-12-19:
 - every new email is logged in full in a new table;
@@ -30,7 +30,7 @@ Basis:
 |---|---|---|
 | `{prefix}wml_emails` (new) | Every email from now on, stored in full; old emails the admin chooses to copy | D34 |
 | `{prefix}wml_entries` (existing) | Read-only old log until the admin migrates or deletes it | D35, D36 |
-| `{prefix}wml_capture_omissions` (new) | Count of emails that could not be logged, by reason (database failures only) | D31 |
+| Option `wml_capture_omissions` (new, not autoloaded) | Count of emails that could not be logged, by reason | D31 B |
 | `{prefix}wml_mail_failures` (new) | Observed `wp_mail_failed` events: code and time only | D32 |
 | Options `wml_store_db_version`, `wml_store_provision_retry`, `wml_migration_state` | Provisioning state and migration progress | D33, D36 |
 
@@ -241,28 +241,24 @@ Alternatives:
 
 Decided: **A** (Anand, 2026-12-19), with the round-4 range and platform rules above.
 
-## D31: emails that could not be logged
+## D31: emails that could not be logged (decided: B)
 
-```sql
-CREATE TABLE IF NOT EXISTS `{prefix}wml_capture_omissions` (
-	reason VARCHAR(40) NOT NULL,
-	omitted_count BIGINT UNSIGNED NOT NULL,
-	last_seen_gmt DATETIME NOT NULL,
-	PRIMARY KEY  (reason)
-) ENGINE=InnoDB {charset_collate}
-```
+Anand chose **B** on 2026-12-19: these cases are rare enough that they do not need a table.
 
-- The DDL is unchanged from revision 1. The reasons are now only the four listed in D34 (`storage_not_ready`, `encoding_unsupported`, `insert_failed`, `capture_error`); anything else is recorded as `capture_error`. Size-based reasons are gone.
-- One atomic statement per event: `INSERT … VALUES (%s, 1, %s) ON DUPLICATE KEY UPDATE omitted_count = omitted_count + 1, last_seen_gmt = GREATEST(last_seen_gmt, VALUES(last_seen_gmt))`.
-- If this table is itself unavailable (for example during the outage that caused `insert_failed`), the write is ignored and mail is unaffected. Counts are therefore a lower bound, and the admin text says so. Counts are never reset automatically.
+- **Storage.** A non-autoloaded option `wml_capture_omissions` holds an array of up to four entries, one per reason: `storage_not_ready`, `encoding_unsupported`, `insert_failed` or `capture_error` (anything else is recorded as `capture_error`). Each entry holds a count and the last time in UTC (`[reason => ['count' => int, 'last_gmt' => 'Y-m-d H:i:s']]`). The option never holds a recipient, subject or body.
+- **Writing.** On each event: read the option, increase the count, update the time, and save with `update_option( …, false )`. A failing write is ignored; mail is unaffected.
+- **Accepted limits:**
+  - two events in the same moment can overwrite each other, so one count is lost;
+  - during a database outage (the usual cause of `insert_failed`), the option cannot be written either.
 
-Alternatives:
-- **A.** The table above.
-- **B.** A non-autoloaded option holding the counts. Concurrent events can lose counts.
+  The admin text therefore says "at least N". Counts are never reset automatically.
+- **No table.** Revision 1's `wml_capture_omissions` table is not created.
 
-Recommendation (Claude Code): **A**.
+Alternatives that were offered:
+- **A.** A table with one atomic statement per event.
+- **B.** A non-autoloaded option. **Chosen.**
 
-## D32: observed mail failures (unchanged from revision 1)
+## D32: observed mail failures (decided: A)
 
 ```sql
 CREATE TABLE IF NOT EXISTS `{prefix}wml_mail_failures` (
@@ -308,11 +304,11 @@ Alternatives:
 - **B.** A non-autoloaded option with the newest 100 entries. Concurrent failures can overwrite each other.
 - **C.** As A with a different cap.
 
-Recommendation (Claude Code): **A**.
+Decided: **A** (Anand, 2026-12-19).
 
-## D33: provisioning and its trigger (revised)
+## D33: provisioning and its trigger (decided: A)
 
-Because `wml_emails` is now the only place new email is stored, it must exist before the first email after an update. Provisioning follows the proven `Provisioner` (report §2), extended to the approved set (`wml_emails`, `wml_capture_omissions`, `wml_mail_failures`):
+Because `wml_emails` is now the only place new email is stored, it must exist before the first email after an update. Provisioning follows the proven `Provisioner` (report §2), extended to the approved set (`wml_emails`, `wml_mail_failures`):
 - one advisory lock per database and site prefix (`GET_LOCK`);
 - `CREATE TABLE IF NOT EXISTS` for each table, never `dbDelta`, never `ALTER`;
 - engine, columns (type, nullability, `EXTRA`) and indexes (uniqueness, column order, full length) verified through `information_schema`;
@@ -338,12 +334,12 @@ Under A, mail sent before `init` in the first request after an update (for examp
 
 Never: provisioning or migration on the `wp_mail` path.
 
-Recommendation (Claude Code): **A**. Revision 1's ban on provisioning from front-end requests made sense when old storage still worked without the new tables. It does not hold when the new table is the only store.
+Decided: **A** (Anand, 2026-12-19). Claude Code's reasoning: revision 1's ban on provisioning from front-end requests made sense when old storage still worked without the new tables. It does not hold when the new table is the only store.
 
 ## What 1C implements after approval
 Only what is approved, under `src/`, still not loaded by `wp-mail-log.php`:
 - **Schema and provisioning:** the schema definitions, provisioner, readiness check and trigger wiring (D33).
-- **Capture:** the email writer and capture point (D34), the omission recorder (D31) and the failure store (D32; its listener is wired in 1D).
+- **Capture:** the email writer and capture point (D34), the omission recorder on its option (D31 B) and the failure store (D32; its listener is wired in 1D).
 - **1B rework (D35, D37):**
   - capture writes `wml_emails` instead of legacy rows;
   - the legacy repository becomes read-only and no longer creates a missing table;
