@@ -298,9 +298,45 @@ test.describe( 'without manage_options', () => {
 		await page.goto( SCREEN );
 		await expect( page.locator( '#wml-admin-root' ) ).toHaveCount( 0 );
 
+		// Without a REST nonce WordPress treats cookie requests as anonymous,
+		// so the editor's own nonce is needed to test the editor.
+		const nonceResponse = await page.request.get(
+			'/wp-admin/admin-ajax.php?action=rest-nonce'
+		);
+		expect( nonceResponse.status() ).toBe( 200 );
+		const nonce = ( await nonceResponse.text() ).trim();
+		expect( nonce ).toMatch( /^[0-9a-f]{10}$/ );
+		const headers = { 'X-WP-Nonce': nonce };
+
+		// Control: the request is authenticated as the editor.
+		const me = await page.request.get(
+			'/index.php?rest_route=/wp/v2/users/me&context=edit',
+			{ headers }
+		);
+		expect( me.status() ).toBe( 200 );
+		expect( ( await me.json() ).roles ).toEqual( [ 'editor' ] );
+
+		for ( const route of [ '/wml/v2/logs', '/wml/v2/failures' ] ) {
+			const response = await page.request.get(
+				`/index.php?rest_route=${ route }`,
+				{ headers }
+			);
+			expect( response.status(), route ).toBe( 403 );
+			expect( ( await response.json() ).code, route ).toBe(
+				'rest_forbidden'
+			);
+		}
+	} );
+
+	test( 'an anonymous visitor gets 401 from the API', async ( {
+		page,
+		context,
+	} ) => {
+		await context.clearCookies();
 		const response = await page.request.get(
 			'/index.php?rest_route=/wml/v2/logs'
 		);
-		expect( [ 401, 403 ] ).toContain( response.status() );
+		expect( response.status() ).toBe( 401 );
+		expect( ( await response.json() ).code ).toBe( 'rest_forbidden' );
 	} );
 } );
