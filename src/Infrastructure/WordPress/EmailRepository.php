@@ -46,28 +46,31 @@ final class EmailRepository {
 	 */
 	public function insert_captured( array $content, array $source, string $context, string $request, int $call, string $gmt ): ?int {
 		$suppress = $this->db->suppress_errors( true );
-		$inserted = $this->db->insert(
-			$this->table(),
-			array(
-				'attempt_uuid'      => wp_generate_uuid4(),
-				'origin'            => 'captured',
-				'created_gmt'       => $gmt,
-				'recipients'        => $content['recipients'],
-				'subject'           => $content['subject'],
-				'message'           => $content['message'],
-				'headers'           => $content['headers'],
-				'attachments'       => $content['attachments'],
-				'embeds'            => $content['embeds'],
-				'source_type'       => $source['type'],
-				'source_slug'       => $source['slug'],
-				'source_confidence' => $source['confidence'],
-				'context'           => $context,
-				'request_id'        => $request,
-				'call_no'           => $call,
-			),
-			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d' )
-		);
-		$this->db->suppress_errors( $suppress );
+		try {
+			$inserted = $this->db->insert(
+				$this->table(),
+				array(
+					'attempt_uuid'      => wp_generate_uuid4(),
+					'origin'            => 'captured',
+					'created_gmt'       => $gmt,
+					'recipients'        => $content['recipients'],
+					'subject'           => $content['subject'],
+					'message'           => $content['message'],
+					'headers'           => $content['headers'],
+					'attachments'       => $content['attachments'],
+					'embeds'            => $content['embeds'],
+					'source_type'       => $source['type'],
+					'source_slug'       => $source['slug'],
+					'source_confidence' => $source['confidence'],
+					'context'           => $context,
+					'request_id'        => $request,
+					'call_no'           => $call,
+				),
+				array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d' )
+			);
+		} finally {
+			$this->db->suppress_errors( $suppress ); // Restored on every exit, including a throwing query filter.
+		}
 
 		return 1 === $inserted && $this->db->insert_id > 0 ? (int) $this->db->insert_id : null;
 	}

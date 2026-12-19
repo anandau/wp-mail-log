@@ -187,6 +187,81 @@ final class EmailCaptureTest extends StoreTestCase {
 	}
 
 	/**
+	 * Documented limit (D34): a callback registered later at PHP_INT_MAX runs
+	 * after capture, so its change is sent but not recorded.
+	 */
+	public function test_later_equal_priority_mutator_is_not_recorded(): void {
+		$this->provision();
+		$mutator = static function ( array $atts ): array {
+			$atts['subject'] = 'Changed after capture';
+			return $atts;
+		};
+		add_filter( 'wp_mail', $mutator, PHP_INT_MAX );
+
+		wp_mail( 'a@example.test', 'Original', 'Body' );
+		remove_filter( 'wp_mail', $mutator, PHP_INT_MAX );
+
+		$this->assertSame( 'Original', self::rows( StoreSchema::EMAILS )[0]['subject'] );
+		$sent = $this->mailer()->get_sent();
+		$this->assertNotFalse( $sent );
+		$this->assertSame( 'Changed after capture', $sent->subject );
+	}
+
+	/**
+	 * A 10 MB body is stored byte for byte.
+	 */
+	public function test_10_mb_body_is_stored_exactly(): void {
+		$this->provision();
+		$body = str_repeat( "Ünïcödé line ✓ 0123456789\n", (int) ceil( 10 * 1024 * 1024 / 30 ) );
+
+		$this->assertTrue( wp_mail( 'a@example.test', 'Large', $body ) );
+
+		$stored = self::rows( StoreSchema::EMAILS )[0]['message'];
+		$this->assertSame( strlen( $body ), strlen( (string) $stored ) );
+		$this->assertSame( hash( 'sha256', $body ), hash( 'sha256', (string) $stored ) );
+	}
+
+	/**
+	 * First request after an update: mail before init is counted, mail after
+	 * the init trigger is logged; nothing is created on the mail path.
+	 */
+	public function test_mail_before_init_in_the_first_request_after_an_update(): void {
+		$this->assertFalse( $this->store->provisioner->is_recorded() );
+
+		wp_mail( 'a@example.test', 'During plugins_loaded', 'Body' );
+		$this->assertFalse( self::exists( self::table( StoreSchema::EMAILS ) ) );
+
+		$this->store->provisioner->forget();
+		$this->store->maintenance->provision_if_needed();
+		wp_mail( 'a@example.test', 'After init', 'Body' );
+
+		$this->assertSame( 1, $this->omission_count( Omission::STORAGE_NOT_READY ) );
+		$this->assertSame( array( 'After init' ), array_column( self::rows( StoreSchema::EMAILS ), 'subject' ) );
+	}
+
+	/**
+	 * A restored database without the tables but with the version option: mail
+	 * is counted until the hourly run recreates the tables.
+	 */
+	public function test_restored_database_without_tables(): void {
+		global $wpdb;
+		$this->provision();
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', self::table( StoreSchema::EMAILS ) ) );
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', self::table( StoreSchema::FAILURES ) ) );
+		$this->store->provisioner->forget();
+
+		$this->store->maintenance->provision_if_needed();
+		$this->assertTrue( wp_mail( 'a@example.test', 'Before hourly run', 'Body' ) );
+		$this->assertSame( 1, $this->omission_count( Omission::STORAGE_NOT_READY ) );
+
+		$this->store->maintenance->run();
+		$this->store->provisioner->forget();
+		wp_mail( 'a@example.test', 'After hourly run', 'Body' );
+
+		$this->assertSame( array( 'After hourly run' ), array_column( self::rows( StoreSchema::EMAILS ), 'subject' ) );
+	}
+
+	/**
 	 * Count recorded for a reason.
 	 *
 	 * @param string $reason Omission reason.

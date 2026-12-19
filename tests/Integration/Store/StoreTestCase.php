@@ -216,6 +216,45 @@ abstract class StoreTestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Subjects of the emails the "Failed" label rule selects for a failure.
+	 *
+	 * @param array<string, mixed> $failure Failure row.
+	 * @return list<string>
+	 */
+	protected function labelled_failed( array $failure ): array {
+		$open = (int) $failure['open_call'];
+		$out  = array();
+		foreach ( self::rows( StoreSchema::EMAILS ) as $email ) {
+			if ( $open > 0 && $email['request_id'] === $failure['request_id'] && (int) $email['call_no'] === $open ) {
+				$out[] = (string) $email['subject'];
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Inserts synthetic failure rows directly.
+	 *
+	 * @param int $count Rows.
+	 */
+	protected function seed_failures( int $count ): void {
+		global $wpdb;
+		$values = implode( ',', array_fill( 0, $count, "('other', '2026-12-19 00:00:00', '" . str_repeat( 'a', 32 ) . "', 0)" ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Constant synthetic values.
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (failure_code, failed_gmt, request_id, open_call) VALUES ', self::table( StoreSchema::FAILURES ) ) . $values );
+	}
+
+	/**
+	 * Rows in the failure table.
+	 */
+	protected function count_failures(): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::table( StoreSchema::FAILURES ) ) );
+	}
+
+	/**
 	 * Drops the store and legacy tables for the current site.
 	 */
 	protected function drop_tables(): void {

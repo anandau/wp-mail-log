@@ -237,8 +237,11 @@ final class StoreProvisioner {
 
 			$start    = StoreSchema::EMAILS === $definition->suffix ? $this->email_id_start() : 1;
 			$suppress = $this->db->suppress_errors( true );
-			$created  = $this->db->query( $definition->create_sql( $this->table( $definition ), $this->db->get_charset_collate(), $start ) );
-			$this->db->suppress_errors( $suppress );
+			try {
+				$created = $this->db->query( $definition->create_sql( $this->table( $definition ), $this->db->get_charset_collate(), $start ) );
+			} finally {
+				$this->db->suppress_errors( $suppress ); // Restored on every exit, including a throwing query filter.
+			}
 
 			if ( false === $created ) {
 				return new ProvisionResult( ProvisionResult::FAILED, $this->classify_error() );

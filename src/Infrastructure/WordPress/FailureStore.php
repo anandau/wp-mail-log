@@ -66,20 +66,23 @@ final class FailureStore {
 	 */
 	public function record( string $code, string $gmt, string $request, int $open_call ): bool {
 		$suppress = $this->db->suppress_errors( true );
-		$stored   = 1 === $this->db->insert(
-			$this->table(),
-			array(
-				'failure_code' => in_array( $code, self::CODES, true ) ? $code : 'other',
-				'failed_gmt'   => $gmt,
-				'request_id'   => $request,
-				'open_call'    => max( 0, min( 65535, $open_call ) ),
-			),
-			array( '%s', '%s', '%s', '%d' )
-		);
-		if ( $stored ) {
-			$this->prune( self::PRUNE_ON_INSERT );
+		try {
+			$stored = 1 === $this->db->insert(
+				$this->table(),
+				array(
+					'failure_code' => in_array( $code, self::CODES, true ) ? $code : 'other',
+					'failed_gmt'   => $gmt,
+					'request_id'   => $request,
+					'open_call'    => max( 0, min( 65535, $open_call ) ),
+				),
+				array( '%s', '%s', '%s', '%d' )
+			);
+			if ( $stored ) {
+				$this->prune( self::PRUNE_ON_INSERT );
+			}
+		} finally {
+			$this->db->suppress_errors( $suppress ); // Restored on every exit, including a throwing insert or prune.
 		}
-		$this->db->suppress_errors( $suppress );
 
 		return $stored;
 	}

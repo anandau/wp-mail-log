@@ -139,41 +139,120 @@ final class FailureObservationTest extends StoreTestCase {
 	}
 
 	/**
-	 * Subjects of the emails the "Failed" label rule selects for a failure.
-	 *
-	 * @param array<string, mixed> $failure Failure row.
-	 * @return list<string>
+	 * Each code is stored; translated and custom message text never is.
 	 */
-	private function labelled_failed( array $failure ): array {
-		$open = (int) $failure['open_call'];
-		$out  = array();
-		foreach ( self::rows( StoreSchema::EMAILS ) as $email ) {
-			if ( $open > 0 && $email['request_id'] === $failure['request_id'] && (int) $email['call_no'] === $open ) {
-				$out[] = (string) $email['subject'];
-			}
+	public function test_each_code_is_stored_without_message_text(): void {
+		$this->provision();
+		$errors = array(
+			new WP_Error( 'wp_mail_failed', 'Message non envoyé à secret@example.test', array( 'phpmailer_exception_code' => 0 ) ),
+			new WP_Error( 'wp_mail_failed', 'SMTP connect() failed /etc/secret', array( 'phpmailer_exception_code' => 1 ) ),
+			new WP_Error( 'wp_mail_failed', 'Critical', array( 'phpmailer_exception_code' => 2 ) ),
+			new WP_Error( 'wp_mail_failed', 'Custom message from a filter' ),
+			new WP_Error( 'smtp_plugin_error', 'API key sk-secret rejected' ),
+		);
+		foreach ( $errors as $error ) {
+			do_action( 'wp_mail_failed', $error ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
 		}
 
-		return $out;
+		$rows = self::rows( StoreSchema::FAILURES );
+		$this->assertSame( array( 'phpmailer_0', 'phpmailer_1', 'phpmailer_2', 'wp_mail_failed', 'other' ), array_column( $rows, 'failure_code' ) );
+		$this->assertSame( array( 'failure_id', 'failure_code', 'failed_gmt', 'request_id', 'open_call' ), array_keys( $rows[0] ) );
+		$stored = (string) wp_json_encode( $rows );
+		foreach ( array( 'secret', 'envoy', 'SMTP', 'Custom', 'Critical', 'sk-' ) as $text ) {
+			$this->assertStringNotContainsString( $text, $stored );
+		}
 	}
 
 	/**
-	 * Inserts synthetic failure rows directly.
-	 *
-	 * @param int $count Rows.
+	 * The 101st insert removes exactly the oldest row.
 	 */
-	private function seed_failures( int $count ): void {
+	public function test_the_101st_insert(): void {
 		global $wpdb;
-		$values = implode( ',', array_fill( 0, $count, "('other', '2026-12-19 00:00:00', '" . str_repeat( 'a', 32 ) . "', 0)" ) );
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Constant synthetic values.
-		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (failure_code, failed_gmt, request_id, open_call) VALUES ', self::table( StoreSchema::FAILURES ) ) . $values );
+		$this->provision();
+		$this->seed_failures( 100 );
+		$oldest = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(failure_id) FROM %i', self::table( StoreSchema::FAILURES ) ) );
+
+		$this->assertTrue( $this->store->failures->record( 'other', gmdate( 'Y-m-d H:i:s' ), str_repeat( 'c', 32 ), 0 ) );
+
+		$this->assertSame( 100, $this->count_failures() );
+		$this->assertSame( $oldest + 1, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(failure_id) FROM %i', self::table( StoreSchema::FAILURES ) ) ) );
 	}
 
 	/**
-	 * Rows in the failure table.
+	 * ID gaps: the cutoff comes from actual rows, never from id arithmetic.
 	 */
-	private function count_failures(): int {
+	public function test_id_gaps_keep_the_newest_100_rows(): void {
 		global $wpdb;
+		$this->provision();
+		$this->seed_failures( 300 );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE MOD(failure_id, 3) = 0', self::table( StoreSchema::FAILURES ) ) );
+		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i AUTO_INCREMENT = 100000', self::table( StoreSchema::FAILURES ) ) );
+		$expected = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT failure_id FROM %i ORDER BY failure_id DESC LIMIT 99', self::table( StoreSchema::FAILURES ) ) ) );
 
-		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::table( StoreSchema::FAILURES ) ) );
+		$this->assertTrue( $this->store->failures->record( 'other', gmdate( 'Y-m-d H:i:s' ), str_repeat( 'c', 32 ), 0 ) );
+		$this->store->maintenance->run();
+
+		$kept = array_column( $this->store->failures->newest(), 'failure_id' );
+		$this->assertSame( 100, $this->count_failures() );
+		$this->assertSame( 100000, $kept[0] );
+		$this->assertSame( $expected, array_slice( $kept, 1 ) );
+	}
+
+	/**
+	 * Two connections writing alternately (as concurrent requests would) keep
+	 * every newest row and converge on 100. Both are autocommit connections:
+	 * the test suite's main connection holds an open transaction.
+	 */
+	public function test_two_connections_interleaved(): void {
+		$this->provision();
+		$first  = self::second_connection();
+		$second = self::second_connection();
+		$stores = array( new FailureStore( $first ), new FailureStore( $second ) );
+		for ( $i = 0; $i < 150; $i++ ) {
+			$this->assertTrue( $stores[ $i % 2 ]->record( 'other', gmdate( 'Y-m-d H:i:s' ), sprintf( '%032x', $i ), 0 ) );
+		}
+
+		$newest = $stores[1]->newest();
+		$this->assertSame( '100', (string) $first->get_var( $first->prepare( 'SELECT COUNT(*) FROM %i', self::table( StoreSchema::FAILURES ) ) ) );
+		$this->assertSame( sprintf( '%032x', 149 ), $newest[0]['request_id'] );
+		$this->assertSame( sprintf( '%032x', 50 ), $newest[99]['request_id'] );
+	}
+
+	/**
+	 * A failed prune keeps the insert, leaves extra rows (soft cap), still shows
+	 * only 100, and later prunes catch up.
+	 */
+	public function test_failed_prune_is_caught_up_later(): void {
+		$this->provision();
+		$this->seed_failures( 150 );
+		$table  = self::table( StoreSchema::FAILURES );
+		$breaks = static fn( string $query ): string => str_starts_with( $query, "DELETE FROM `{$table}`" ) ? 'DELETE FROM wml_missing_table_for_test' : $query;
+		add_filter( 'query', $breaks );
+
+		$this->assertTrue( $this->store->failures->record( 'other', gmdate( 'Y-m-d H:i:s' ), str_repeat( 'd', 32 ), 0 ) );
+		remove_filter( 'query', $breaks );
+
+		$this->assertSame( 151, $this->count_failures() );
+		$this->assertCount( 100, $this->store->failures->newest() );
+		$this->assertSame( str_repeat( 'd', 32 ), $this->store->failures->newest()[0]['request_id'] );
+
+		$this->store->maintenance->run();
+		$this->assertSame( 100, $this->count_failures() );
+	}
+
+	/**
+	 * A 10,000-row backlog is worked off in bounded runs of 1,000.
+	 */
+	public function test_recovery_from_a_10000_row_backlog(): void {
+		$this->provision();
+		$this->seed_failures( 10000 );
+
+		$counts = array();
+		for ( $run = 0; $run < 11; $run++ ) {
+			$this->store->maintenance->run();
+			$counts[] = $this->count_failures();
+		}
+
+		$this->assertSame( array( 9000, 8000, 7000, 6000, 5000, 4000, 3000, 2000, 1000, 100, 100 ), $counts );
 	}
 }
