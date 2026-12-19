@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_emails` (
 	source_confidence VARCHAR(10) NOT NULL,
 	context VARCHAR(10) NOT NULL,
 	request_id CHAR(32) NOT NULL,
+	call_no SMALLINT UNSIGNED NOT NULL,
 	PRIMARY KEY  (email_id),
 	UNIQUE KEY attempt_uuid (attempt_uuid),
 	UNIQUE KEY legacy_source (legacy_id, legacy_key),
@@ -87,6 +88,7 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_emails` (
 | `source_type`, `source_slug`, `source_confidence` | from the proven `SourceResolver`: type `plugin`, `mu-plugin`, `theme`, `core` or `unknown`; sanitized slug (`''` when unknown; a slug over 100 characters is stored as `''` with type `unknown`); confidence `medium` or `low` | `unknown`, `''`, `low` ("not recorded" in the admin) |
 | `context` | `cli`, `cron`, `rest`, `ajax`, `admin` or `frontend` | `unknown` |
 | `request_id` | the PHP request's random ID (D38) | `''` |
+| `call_no` | which `wp_mail` call of the request this was: 1, 2, … (D38) | `0` |
 
 Capture rules:
 - **Point of capture.** The `wp_mail` filter, registered at priority `PHP_INT_MAX`. The record shows the arguments as they are at that callback: after every callback at a lower priority and every callback registered earlier at the same priority. A callback that another plugin registers later at `PHP_INT_MAX` runs after it and can still change the mail; that is a documented limit, tested with a later equal-priority mutator. Later per-file changes through `wp_mail_embed_args` or `phpmailer_init` are not recorded. The filter returns its input unchanged. This changes the v1.1.6 priority (10); because the filter changes nothing, other callbacks see the same values.
@@ -271,7 +273,6 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_mail_failures` (
 	failure_code VARCHAR(40) NOT NULL,
 	failed_gmt DATETIME NOT NULL,
 	request_id CHAR(32) NOT NULL,
-	mail_calls SMALLINT UNSIGNED NOT NULL,
 	open_call SMALLINT UNSIGNED NOT NULL,
 	PRIMARY KEY  (failure_id),
 	KEY request_id (request_id)
@@ -359,29 +360,29 @@ It also stores the raw error text. We do none of this.
 **Request ID.**
 - Each PHP request (page load, cron run, REST call, CLI command) gets one random ID: 32 lowercase hex characters from `random_bytes(16)`. It is created the first time it is needed and is the same for the rest of the request.
 - It identifies nothing about the user or site. It is stored on every email captured in the request (`wml_emails.request_id`; `''` on copied rows) and on every failure (`wml_mail_failures.request_id`).
-- The failure row also stores `mail_calls`: how many times our `wp_mail` callback ran in this request up to that failure (capped at 65,535). That count includes emails whose logging failed.
+- **Call number (round 6, F11).** Our `wp_mail` callback numbers its calls within the request (1, 2, …, capped at 65,535). The number counts every call, including one whose logging then fails. Each captured email stores its own number in `wml_emails.call_no`.
 - **Send order without timestamps (round 5, F9).** The failure row also stores `open_call`: the number (1, 2, …) of the `wp_mail` call that was still in progress when the failure arrived, or 0 if none was. It comes from request-local state, not from `created_gmt` or `failed_gmt`, which have one-second resolution and cannot order events within a second.
   - Our `wp_mail` callback sets the open call to its own call number.
   - The open call is cleared (set to 0) when:
     - `wp_mail_succeeded` fires;
     - `wp_mail_failed` fires, after the failure row is written;
     - `pre_wp_mail` (observed at `PHP_INT_MAX`) returns a non-`null` value, because another plugin then sent the mail and core fires neither action.
-  - So a failure fired by other code after the email already finished or was handed off is stored with `open_call` = 0. A failure fired before any capture is stored with `mail_calls` = 0.
-  - **Schema change:** `open_call` was added on top of the D38 DDL; Anand approved it on 2026-12-19 (D20).
+  - So a failure fired by other code after the email already finished or was handed off, or before any capture, is stored with `open_call` = 0.
+  - **Schema changes:** Anand approved `open_call` on 2026-12-19 (D20). Round 6 (F11) proposes adding `wml_emails.call_no` and dropping `wml_mail_failures.mail_calls`; both need Anand's approval.
 
 **What the list shows.** For each failure among the newest 100 (D32), the list looks up the emails with the same `request_id` (indexed; one query per page, for the page's request IDs).
 
 | Situation | What is shown |
 |---|---|
-| The request logged exactly one email, `mail_calls` is 1 **and** `open_call` is 1 (the failure arrived while that one call was still open) | That email gets a **Failed** label with the code and time. Its tooltip says "A mail error was reported while this email was being sent" |
-| Any other failure in a request that logged emails (several emails, `mail_calls` above 1, or `open_call` 0 because the error came after the send finished or before any capture) | Each email from that request gets a marker "1 failure among N emails in this request", linking to a filtered list of those emails |
+| `open_call` > 0, and an email of that request has `call_no` = `open_call` | **That email** gets a **Failed** label with the code and time. Its tooltip says "A mail error was reported while this email was being sent". This is a stored link between the failure and the exact call that was open, so it never depends on how many rows the request still has |
+| Any other failure in a request that logged emails: `open_call` 0, or the open call's email was not logged (its insert failed) or has been deleted | Each email from that request gets a marker "1 failure among N emails in this request", linking to a filtered list of those emails |
 | The request logged no email (for example its logging failed) | The failure appears only in the panel |
 
 - **The panel** links each failure to "emails from this request".
 - **A list filter**, "Requests with a failure", finds every affected email at once.
 - **An email without a mark** is not shown as "sent". It is simply shown without a status, as in D21 (c).
 
-**Residual limit (documented in the tooltip and the readme).** **Failed** can still be wrong if, while our one call is open, other code fires `wp_mail_failed` for a different reason. For example, a `phpmailer_init` callback fires it by hand for an unrelated problem, or the send is aborted by an uncaught exception in another plugin's filter and caught higher up, leaving the call open. Core itself fires `wp_mail_failed` while a call is open only for that call's own failure.
+**Residual limit (documented in the tooltip and the readme).** **Failed** can still be wrong if, while a call is open, other code fires `wp_mail_failed` for a different reason. For example, a `phpmailer_init` callback fires it by hand for an unrelated problem, or the send is aborted by an uncaught exception in another plugin's filter and caught higher up, leaving the call open. Core itself fires `wp_mail_failed` while a call is open only for that call's own failure.
 
 **Not changed:**
 - v1 responses (D37);
@@ -394,18 +395,21 @@ It also stores the raw error text. We do none of this.
 - one email that fails;
 - a genuine failure of one email (label shown);
 - one email that succeeds, then an unrelated `wp_mail_failed` fired directly in the same request and second (`open_call` 0, so no label, only the request marker);
-- a failure fired before any capture (`mail_calls` 0: panel only);
+- a failure fired before any capture (`open_call` 0: panel only);
 - a short-circuit by `pre_wp_mail`, then a direct failure (no label);
 - an exception that aborts a send, then a direct failure (the documented residual case, pinned by a test);
-- three emails with one failure;
-- a nested send from a failure handler;
+- three emails with one failure: only the email whose call was open is labelled;
+- F11: A's insert fails, A genuinely fails, then B is logged and succeeds (B: no label, marker only);
+- F11: A and B are both logged, A fails, B succeeds, then A is deleted (B: no label);
+- both F11 cases with every event in the same second;
+- a nested send: email B sent from inside A's send (B succeeds and clears the open call, so a later failure of A gets a marker, not a label) and from a failure handler;
 - a send whose logging failed;
 - copied rows (never marked);
 - a request with more than 100 failures.
 
 Alternatives that were offered:
 - **A.** Request markers only, never a **Failed** label.
-- **B.** A, plus the **Failed** label for one-email requests. **Chosen.**
+- **B.** A, plus the **Failed** label. **Chosen.** As decided, the label was limited to requests with one logged email. Round 6 (F11) proposes linking it by call number instead (pending Anand's approval); that also labels the right email in requests that sent several.
 - **C.** The "last logged email" approach of other loggers.
 
 ## What 1C implements after approval
@@ -420,7 +424,7 @@ Only what is approved, under `src/`, still not loaded by `wp-mail-log.php`:
 - **Tests:**
   - ported from `tests/Integration/Proofs/` (provisioning: fresh, repeated, lookalike and mismatched tables, DML-only user, interrupted and concurrent, backoff, multisite isolation);
   - capture fidelity: long, array and odd values stored exactly; string, array and keyed embeds with CIDs; invalid UTF-8 counted; a later-registered equal-priority mutator (documented limit); mail arguments unchanged;
-  - D38: request IDs stored on emails and failures, `mail_calls` counting, `open_call` tracking through `wp_mail_succeeded`, `wp_mail_failed` and `pre_wp_mail`;
+  - D38: request IDs and call numbers stored on emails, request IDs on failures, `open_call` tracking through `wp_mail_succeeded`, `wp_mail_failed` and `pre_wp_mail`;
   - v1: ID offset, stale legacy IDs refused for delete, resend and forward, replay of records with embeds refused;
   - legacy table, rows, DDL and options byte-identical throughout;
   - per-mail cost against v1.1.6, including a 10 MB body.
