@@ -368,7 +368,7 @@ It also stores the raw error text. We do none of this.
     - `wp_mail_failed` fires, after the failure row is written;
     - `pre_wp_mail` (observed at `PHP_INT_MAX`) returns a non-`null` value, because another plugin then sent the mail and core fires neither action.
   - So a failure fired by other code after the email already finished or was handed off, or before any capture, is stored with `open_call` = 0.
-  - **Schema changes:** Anand approved `open_call` on 2026-12-19 (D20). Round 6 (F11) proposes adding `wml_emails.call_no` and dropping `wml_mail_failures.mail_calls`; both need Anand's approval.
+  - **Schema changes:** Anand approved `open_call` on 2026-12-19 (D20). On the same day, Anand also approved adding `wml_emails.call_no` and dropping `wml_mail_failures.mail_calls` (round 6, F11).
 
 **What the list shows.** For each failure among the newest 100 (D32), the list looks up the emails with the same `request_id` (indexed; one query per page, for the page's request IDs).
 
@@ -409,7 +409,7 @@ It also stores the raw error text. We do none of this.
 
 Alternatives that were offered:
 - **A.** Request markers only, never a **Failed** label.
-- **B.** A, plus the **Failed** label. **Chosen.** As decided, the label was limited to requests with one logged email. Round 6 (F11) proposes linking it by call number instead (pending Anand's approval); that also labels the right email in requests that sent several.
+- **B.** A, plus the **Failed** label. **Chosen.** As decided, the label was limited to requests with one logged email. After round 6 (F11), Anand approved linking it by call number instead; that also labels the right email in requests that sent several.
 - **C.** The "last logged email" approach of other loggers.
 
 ## What 1C implements after approval
