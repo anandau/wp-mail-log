@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Reads fixtures in the disposable database.
+
 namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
 
 use WPVibes\WPMailLog\Infrastructure\WordPress\OptionOmissionRecorder;
@@ -128,6 +130,74 @@ final class V2RoutesTest extends V2TestCase {
 		$this->assertStringNotContainsString( $root, $json );
 		$this->assertStringNotContainsString( '/etc/', $json );
 		$this->assertStringNotContainsString( '/srv/', $json );
+	}
+
+	/**
+	 * F3 (round 0): names, references and embeds never carry a directory,
+	 * whatever was stored; stored bytes are unchanged.
+	 */
+	public function test_no_path_in_attachment_metadata(): void {
+		global $wpdb;
+		$email  = $this->insert_email(
+			array(
+				'attachments' => array(
+					array(
+						'path' => '/srv/synthetic/a.pdf',
+						'name' => '/var/synthetic-secret/dir/override.pdf',
+					),
+					array(
+						'path' => 'C:\\Synthetic\\Users\\b.pdf',
+						'name' => 'D:\\Synthetic\\name.pdf',
+					),
+					array(
+						'path' => '/srv/synthetic/c.pdf',
+						'name' => "dir/ctl\x01name.pdf",
+					),
+				),
+				'embeds'      => array(
+					array(
+						'cid'  => 'x',
+						'path' => 'C:\\Synthetic\\logo.png',
+					),
+				),
+			)
+		);
+		$copy   = $this->insert_email(
+			array(
+				'origin'      => 'migrated',
+				'legacy_id'   => 999999,
+				'legacy_key'  => str_repeat( '0', 64 ),
+				'request_id'  => '',
+				'call_no'     => 0,
+				'attachments' => array(
+					array( 'ref' => '/../../synthetic/escape.pdf' ),
+					array( 'ref' => 'C:\\Synthetic\\win.pdf' ),
+					array( 'ref' => '/2026/12/fine.pdf' ),
+				),
+			)
+		);
+		$old    = $this->insert_legacy( array( 'attachments_file' => '/var/synthetic-secret/x.pdf/../y.pdf,relative/z.pdf,/2025/01/ok.pdf' ) );
+		$before = $wpdb->get_var( $wpdb->prepare( 'SELECT attachments FROM %i WHERE email_id = %d', $wpdb->prefix . 'wml_emails', $email ) );
+
+		$detail = $this->data( "/wml/v2/logs/{$email}" );
+		$this->assertSame( array( 'override.pdf', 'name.pdf', 'ctlname.pdf' ), array_column( $detail['attachments'], 'name' ) );
+		$this->assertSame( array( null, null, null ), array_column( $detail['attachments'], 'reference' ) );
+		$this->assertSame( array( true, true, true ), array_column( $detail['attachments'], 'outside_uploads' ) );
+		$this->assertSame( 'logo.png', $detail['embeds'][0]['name'] );
+
+		$copied = $this->data( "/wml/v2/logs/{$copy}" );
+		$this->assertSame( array( 'escape.pdf', 'win.pdf', 'fine.pdf' ), array_column( $copied['attachments'], 'name' ) );
+		$this->assertSame( array( null, null, '/2026/12/fine.pdf' ), array_column( $copied['attachments'], 'reference' ) );
+
+		$legacy = $this->data( "/wml/v2/old-log/{$old}" );
+		$this->assertSame( array( 'y.pdf', 'z.pdf', 'ok.pdf' ), array_column( $legacy['attachments'], 'name' ) );
+		$this->assertSame( array( null, null, '/2025/01/ok.pdf' ), array_column( $legacy['attachments'], 'reference' ) );
+
+		$json = (string) wp_json_encode( array( $detail, $copied, $legacy ) );
+		foreach ( array( '/srv/', '/var/', 'synthetic-secret', 'Synthetic', 'C:', 'D:', '..', 'relative/' ) as $fragment ) {
+			$this->assertStringNotContainsString( $fragment, $json, $fragment );
+		}
+		$this->assertSame( $before, $wpdb->get_var( $wpdb->prepare( 'SELECT attachments FROM %i WHERE email_id = %d', $wpdb->prefix . 'wml_emails', $email ) ), 'Stored bytes are unchanged.' );
 	}
 
 	/**

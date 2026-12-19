@@ -116,11 +116,16 @@ final class FailureStore {
 	 * @return list<array{failure_id: int, failure_code: string, failed_gmt: string, request_id: string, open_call: int}>
 	 */
 	public function newest(): array {
-		$rows = $this->db->get_results(
-			$this->db->prepare( 'SELECT failure_id, failure_code, failed_gmt, request_id, open_call FROM %i ORDER BY failure_id DESC LIMIT %d', $this->table(), self::KEEP ),
-			ARRAY_A
-		);
-		$out  = array();
+		$suppress = $this->db->suppress_errors( true ); // A missing table reads as no failures, without printing an error.
+		try {
+			$rows = $this->db->get_results(
+				$this->db->prepare( 'SELECT failure_id, failure_code, failed_gmt, request_id, open_call FROM %i ORDER BY failure_id DESC LIMIT %d', $this->table(), self::KEEP ),
+				ARRAY_A
+			);
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+		$out = array();
 		foreach ( (array) $rows as $row ) {
 			if ( ! is_array( $row ) ) {
 				continue;

@@ -101,6 +101,7 @@ final class Plugin {
 	 * Plugin activation: provision the store (D33).
 	 */
 	public function activate(): void {
+		delete_transient( LogList::OLD_TOTAL_CACHE ); // A re-upgrade recounts the old log (D35).
 		$this->store->maintenance->activate();
 	}
 

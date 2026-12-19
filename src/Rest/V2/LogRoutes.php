@@ -167,12 +167,14 @@ final class LogRoutes {
 		$total    = $page['total_new'] + $page['total_old'];
 		$response = new WP_REST_Response(
 			array(
-				'items'     => $items,
-				'total'     => $total,
-				'total_new' => $page['total_new'],
-				'total_old' => $page['total_old'],
-				'page'      => $query->page_index + 1,
-				'per_page'  => $query->page_size,
+				'items'         => $items,
+				'total'         => $total,
+				'total_new'     => $page['total_new'],
+				'total_old'     => $page['total_old'],
+				'page'          => $query->page_index + 1,
+				'per_page'      => $query->page_size,
+				'new_available' => $page['new_available'],
+				'old_available' => $page['old_available'],
 			)
 		);
 		$response->header( 'X-WP-Total', (string) $total );
@@ -245,11 +247,12 @@ final class LogRoutes {
 
 		$attachments = array();
 		foreach ( self::references( $row['attachments_file'] ?? null ) as $reference ) {
-			$attachments[] = array(
-				'name'            => wp_basename( $reference ),
-				'reference'       => $reference,
-				'exists'          => null !== $this->uploads->resolve( $reference ),
-				'outside_uploads' => false,
+			$attachments[] = $this->attachment(
+				array(
+					'path' => null,
+					'ref'  => $reference,
+					'name' => null,
+				)
 			);
 		}
 		$data['attachments'] = $attachments;
@@ -366,21 +369,41 @@ final class LogRoutes {
 	}
 
 	/**
-	 * An attachment without its absolute path.
+	 * An attachment without any file system path: the display name is reduced
+	 * to its last segment, and a stored reference is returned only when it is
+	 * a well-formed uploads reference. Stored bytes are not changed.
 	 *
 	 * @param array{path: string|null, ref: string|null, name: string|null} $attachment Attachment.
 	 * @return array{name: string, reference: string|null, exists: bool, outside_uploads: bool}
 	 */
 	private function attachment( array $attachment ): array {
-		$reference = null === $attachment['path'] ? $attachment['ref'] : $this->uploads->reference_for( $attachment['path'] );
-		$file      = $attachment['path'] ?? $attachment['ref'] ?? '';
+		if ( null === $attachment['path'] ) {
+			$stored    = (string) $attachment['ref'];
+			$reference = $this->uploads->well_formed( $stored ) ? $stored : null;
+		} else {
+			$reference = $this->uploads->reference_for( $attachment['path'] );
+		}
 
 		return array(
-			'name'            => $attachment['name'] ?? wp_basename( $file ),
+			'name'            => self::display_name( $attachment['name'] ?? $attachment['path'] ?? $attachment['ref'] ?? '' ),
 			'reference'       => $reference,
 			'exists'          => null !== $reference && null !== $this->uploads->resolve( $reference ),
-			'outside_uploads' => null !== $attachment['path'] && null === $reference,
+			'outside_uploads' => null === $reference,
 		);
+	}
+
+	/**
+	 * The last segment of a file name or path, with `/` and `\\` both treated
+	 * as separators and control characters removed, so no directory is shown.
+	 *
+	 * @param string $name Stored name, path or reference.
+	 */
+	private static function display_name( string $name ): string {
+		$name = (string) preg_replace( '/[\x00-\x1F\x7F]/', '', $name );
+		$name = rtrim( str_replace( '\\', '/', $name ), '/' );
+		$last = strrpos( $name, '/' );
+
+		return false === $last ? $name : substr( $name, $last + 1 );
 	}
 
 	/**
@@ -396,7 +419,7 @@ final class LogRoutes {
 			if ( is_array( $item ) && is_scalar( $item['cid'] ?? null ) && is_string( $item['path'] ?? null ) ) {
 				$out[] = array(
 					'cid'  => (string) $item['cid'],
-					'name' => wp_basename( $item['path'] ),
+					'name' => self::display_name( $item['path'] ),
 				);
 			}
 		}

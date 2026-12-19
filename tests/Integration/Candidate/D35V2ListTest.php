@@ -33,7 +33,14 @@ final class D35V2ListTest extends V2TestCase {
 	private bool $ran_ddl = false;
 
 	/**
-	 * Restores the legacy table after a DDL test, outside the rolled-back transaction.
+	 * Whether the current test dropped the class-level email table.
+	 *
+	 * @var bool
+	 */
+	private bool $dropped_store = false;
+
+	/**
+	 * Restores dropped tables after a DDL test, outside the rolled-back transaction.
 	 */
 	public function tear_down(): void {
 		parent::tear_down();
@@ -43,6 +50,77 @@ final class D35V2ListTest extends V2TestCase {
 			\WML\Classes\DbTable::create_db_table();
 			$this->ran_ddl = false;
 		}
+		if ( $this->dropped_store ) {
+			$this->runtime->prepare_storage();
+			$this->dropped_store = false;
+		}
+	}
+
+	/**
+	 * F1 (round 0): without a readable email table, every old row is listed and
+	 * readable, with no database error printed and permissions unchanged.
+	 */
+	public function test_old_log_is_readable_without_the_email_table(): void {
+		global $wpdb;
+		$this->dropped_store = true;
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'wml_emails' ) ); // DDL first: its implicit commit must not keep any fixture.
+		$first  = $this->insert_legacy( array( 'subject' => 'Old one' ) );
+		$second = $this->insert_legacy( array( 'subject' => 'Old two' ) );
+
+		$wpdb->show_errors();
+		ob_start();
+		$this->assertSame( array( "old:{$second}", "old:{$first}" ), $this->listed() );
+		$data = $this->data( '/wml/v2/logs' );
+		$this->assertSame( array( 2, 0, 2, false, true ), array( $data['total'], $data['total_new'], $data['total_old'], $data['new_available'], $data['old_available'] ) );
+		$this->assertSame(
+			array( "old:{$first}" ),
+			$this->listed(
+				array(
+					'page'     => 2,
+					'per_page' => 1,
+				)
+			)
+		);
+		$this->assertSame( 'Old one', $this->data( "/wml/v2/old-log/{$first}" )['subject'] );
+		$this->assertSame( array(), $this->data( '/wml/v2/failures' )['failures'] );
+		$this->assertSame( 404, $this->get( '/wml/v2/logs/1' )->get_status() );
+		$this->assertSame( '', ob_get_clean(), 'No database error is printed.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assert_error( $this->get( '/wml/v2/logs' ), 'rest_forbidden', 403 );
+		$this->assert_error( $this->get( "/wml/v2/old-log/{$first}" ), 'rest_forbidden', 403 );
+	}
+
+	/**
+	 * F2 (round 0): a cached zero never hides an old row whose content changed
+	 * at the same ID while the highest ID and the copy count stay the same.
+	 */
+	public function test_cached_total_never_hides_a_restored_row(): void {
+		global $wpdb;
+		$id = $this->insert_legacy( array( 'subject' => 'Original' ) );
+		$this->copy_legacy( $id );
+		$this->assertSame( 0, $this->data( '/wml/v2/logs' )['total_old'] );
+		$this->assertSame( 0, get_transient( 'wml_old_log_total' )['total'] ?? null, 'The zero is cached.' );
+
+		$wpdb->update( self::table(), array( 'subject' => 'Restored, different content' ), array( 'id' => $id ) );
+
+		$data = $this->data( '/wml/v2/logs' );
+		$this->assertSame( array( 'email', 'old' ), array_column( $data['items'], 'type' ) );
+		$this->assertSame( 'Restored, different content', $data['items'][1]['subject'] );
+		$this->assertSame( array( 1, 2 ), array( $data['total_old'], $data['total'] ) );
+		$this->assertSame( 1, get_transient( 'wml_old_log_total' )['total'] ?? null, 'The disagreeing page recounted the cache.' );
+	}
+
+	/**
+	 * Activation clears the cached total, so a re-upgrade recounts (D35).
+	 */
+	public function test_activation_clears_the_cached_total(): void {
+		$this->insert_legacy();
+		$this->data( '/wml/v2/logs' );
+		$this->assertIsArray( get_transient( 'wml_old_log_total' ) );
+		$this->candidate()->plugin->activate();
+		$this->assertFalse( get_transient( 'wml_old_log_total' ) );
 	}
 
 	/**

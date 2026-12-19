@@ -49,37 +49,50 @@ final class LogList {
 	 * One page of the list.
 	 *
 	 * @param LogQuery $query Validated v2 query.
-	 * @return array{emails: list<array<string, mixed>>, marks: array<int, array{failed: array{code: string, failed_gmt: string}|null, request: array{request_id: string, failures: int, emails: int}|null}>, old: list<array<string, string|null>>, total_new: int, total_old: int}|null
-	 *         Null when the email table cannot be read.
+	 * When the email table cannot be read (for example its provisioning has
+	 * not succeeded yet), the new part is empty and the old part is listed in
+	 * full: no row can have been copied into a table that cannot be read.
+	 *
+	 * @return array{emails: list<array<string, mixed>>, marks: array<int, array{failed: array{code: string, failed_gmt: string}|null, request: array{request_id: string, failures: int, emails: int}|null}>, old: list<array<string, string|null>>, total_new: int, total_old: int, new_available: bool, old_available: bool}|null
+	 *         Null when neither table can be read.
 	 */
 	public function page( LogQuery $query ): ?array {
 		$failures  = $this->failures->newest();
 		$requests  = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
 		$offset    = $query->page_size * $query->page_index;
 		$total_new = $this->emails->count( $query, $requests );
-		if ( null === $total_new ) {
-			return null;
-		}
-		$emails = $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests ) : array();
+		$emails    = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests ) : array();
 
-		$old       = array();
-		$total_old = 0;
-		if ( $query->includes_old_log() && $this->legacy->exists() ) {
-			$copied    = $this->emails->copied();
-			$copies    = 0 !== $copied; // Unknown counts as possibly copied.
-			$total_old = ( $query->narrowed() ? $this->legacy->count_uncopied( $query, $copies ) : $this->old_total( $copied ) ) ?? 0;
-			$room      = $query->page_size - count( $emails );
-			if ( $room > 0 && $total_old > 0 ) {
-				$old = $this->legacy->uncopied( $query, max( 0, $offset - $total_new ), $room, $copies ) ?? array();
+		$old           = array();
+		$total_old     = 0;
+		$old_available = $this->legacy->exists();
+		if ( $old_available && $query->includes_old_log() ) {
+			$copied     = null === $total_new ? 0 : $this->emails->copied();
+			$copies     = null !== $copied && $copied > 0;
+			$old_offset = max( 0, $offset - (int) $total_new );
+			$room       = $query->page_size - count( $emails );
+			$total_old  = $query->narrowed() ? $this->legacy->count_uncopied( $query, $copies ) : $this->old_total( $copied, false );
+			if ( $room > 0 ) {
+				// Always read the page: a cached total never decides which rows are shown.
+				$old = $this->legacy->uncopied( $query, $old_offset, $room, $copies ) ?? array();
+				if ( ! $query->narrowed() && null !== $total_old && count( $old ) !== min( $room, max( 0, $total_old - $old_offset ) ) ) {
+					$total_old = $this->old_total( $copied, true ); // The page disagrees with the cache: recount now.
+				}
 			}
+			$total_old = max( $total_old ?? 0, $old_offset + count( $old ) );
+		}
+		if ( null === $total_new && ! $old_available ) {
+			return null;
 		}
 
 		return array(
-			'emails'    => $emails,
-			'marks'     => $this->marks( $emails, $failures ),
-			'old'       => $old,
-			'total_new' => $total_new,
-			'total_old' => $total_old,
+			'emails'        => $emails,
+			'marks'         => $this->marks( $emails, $failures ),
+			'old'           => $old,
+			'total_new'     => (int) $total_new,
+			'total_old'     => $total_old,
+			'new_available' => null !== $total_new,
+			'old_available' => $old_available,
 		);
 	}
 
@@ -115,8 +128,9 @@ final class LogList {
 		if ( ! $this->legacy->exists() ) {
 			return null;
 		}
+		$copied = $this->emails->copied(); // Null when the email table cannot be read: nothing can count as copied.
 
-		return $this->legacy->find_uncopied( $id, 0 !== $this->emails->copied() );
+		return $this->legacy->find_uncopied( $id, null !== $copied && $copied > 0 );
 	}
 
 	/**
@@ -213,21 +227,27 @@ final class LogList {
 	/**
 	 * The unfiltered number of old rows not copied, counted once and cached (D35).
 	 *
-	 * The cache is keyed by the old table's highest ID and the number of copied
-	 * rows, so a copy, a delete of a copied record, or old rows written during
-	 * a downgrade recount it. It also expires after an hour, which covers old
-	 * rows deleted during a downgrade.
+	 * The cache only sets the total; it never decides which rows a page shows.
+	 * It is keyed by the old table's highest ID and the number of copied rows,
+	 * so a copy, a delete of a copied record, or old rows written during a
+	 * downgrade recount it. It is also recounted as soon as a page of the old
+	 * part disagrees with it (for example a restored row with a reused ID and
+	 * different content), cleared on activation, and expires after an hour.
 	 *
 	 * @param int|null $copied Number of copied rows, or null when unknown.
+	 * @param bool     $fresh  Whether to ignore the cached value.
 	 */
-	private function old_total( ?int $copied ): ?int {
+	private function old_total( ?int $copied, bool $fresh ): ?int {
 		$max = $this->legacy->max_id();
-		if ( null === $max || null === $copied ) {
-			return null === $max ? null : $this->legacy->count_uncopied( LogQuery::from_v2( array() ), true );
+		if ( null === $max ) {
+			return null;
+		}
+		if ( null === $copied ) {
+			return $this->legacy->count_uncopied( LogQuery::from_v2( array() ), false ); // As page(): nothing counts as copied.
 		}
 		$fingerprint = $max . ':' . $copied;
 		$cached      = get_transient( self::OLD_TOTAL_CACHE );
-		if ( is_array( $cached ) && ( $cached['fingerprint'] ?? null ) === $fingerprint && is_int( $cached['total'] ?? null ) ) {
+		if ( ! $fresh && is_array( $cached ) && ( $cached['fingerprint'] ?? null ) === $fingerprint && is_int( $cached['total'] ?? null ) ) {
 			return $cached['total'];
 		}
 		$total = $this->legacy->count_uncopied( LogQuery::from_v2( array() ), $copied > 0 );

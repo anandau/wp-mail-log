@@ -182,12 +182,15 @@ final class EmailRepository {
 		list( $where_sql, $where_values ) = $this->where( $query, $requests );
 
 		return self::rows(
-			$this->db->get_results(
-				$this->db->prepare(
-					'SELECT ' . self::SUMMARY_COLUMNS . " FROM %i WHERE 1 = 1{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
-					array_merge( array( $this->table() ), $where_values, array( max( 0, $limit ), max( 0, $offset ) ) )
-				),
-				ARRAY_A
+			self::quietly(
+				$this->db,
+				fn() => $this->db->get_results(
+					$this->db->prepare(
+						'SELECT ' . self::SUMMARY_COLUMNS . " FROM %i WHERE 1 = 1{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
+						array_merge( array( $this->table() ), $where_values, array( max( 0, $limit ), max( 0, $offset ) ) )
+					),
+					ARRAY_A
+				)
 			)
 		);
 	}
@@ -202,10 +205,13 @@ final class EmailRepository {
 	 */
 	public function count( LogQuery $query, array $requests ): ?int {
 		list( $where_sql, $where_values ) = $this->where( $query, $requests );
-		$total                            = $this->db->get_var(
-			$this->db->prepare(
-				"SELECT COUNT(email_id) FROM %i WHERE 1 = 1{$where_sql}", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- See summaries().
-				array_merge( array( $this->table() ), $where_values )
+		$total                            = self::quietly(
+			$this->db,
+			fn() => $this->db->get_var(
+				$this->db->prepare(
+					"SELECT COUNT(email_id) FROM %i WHERE 1 = 1{$where_sql}", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- See summaries().
+					array_merge( array( $this->table() ), $where_values )
+				)
 			)
 		);
 
@@ -222,9 +228,12 @@ final class EmailRepository {
 		if ( $email_id < 1 ) {
 			return null;
 		}
-		$row = $this->db->get_row(
-			$this->db->prepare( 'SELECT ' . self::SUMMARY_COLUMNS . ', message FROM %i WHERE email_id = %d', $this->table(), $email_id ),
-			ARRAY_A
+		$row = self::quietly(
+			$this->db,
+			fn() => $this->db->get_row(
+				$this->db->prepare( 'SELECT ' . self::SUMMARY_COLUMNS . ', message FROM %i WHERE email_id = %d', $this->table(), $email_id ),
+				ARRAY_A
+			)
 		);
 
 		return is_array( $row ) ? self::columns( $row ) : null;
@@ -244,9 +253,12 @@ final class EmailRepository {
 			return array();
 		}
 		$placeholders = implode( ', ', array_fill( 0, count( $requests ), '%s' ) );
-		$rows         = $this->db->get_results(
-			$this->db->prepare( "SELECT request_id, COUNT(email_id) AS emails FROM %i WHERE request_id IN ({$placeholders}) GROUP BY request_id", array_merge( array( $this->table() ), $requests ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s placeholders.
-			ARRAY_A
+		$rows         = self::quietly(
+			$this->db,
+			fn() => $this->db->get_results(
+				$this->db->prepare( "SELECT request_id, COUNT(email_id) AS emails FROM %i WHERE request_id IN ({$placeholders}) GROUP BY request_id", array_merge( array( $this->table() ), $requests ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s placeholders.
+				ARRAY_A
+			)
 		);
 		$out          = array();
 		foreach ( self::rows( $rows ) as $row ) {
@@ -274,9 +286,12 @@ final class EmailRepository {
 		}
 		$request_marks = implode( ', ', array_fill( 0, count( $requests ), '%s' ) );
 		$call_marks    = implode( ', ', array_fill( 0, count( $calls ), '%d' ) );
-		$rows          = $this->db->get_results(
-			$this->db->prepare( "SELECT request_id, call_no, email_id FROM %i WHERE request_id IN ({$request_marks}) AND call_no IN ({$call_marks})", array_merge( array( $this->table() ), $requests, $calls ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s and %d placeholders.
-			ARRAY_A
+		$rows          = self::quietly(
+			$this->db,
+			fn() => $this->db->get_results(
+				$this->db->prepare( "SELECT request_id, call_no, email_id FROM %i WHERE request_id IN ({$request_marks}) AND call_no IN ({$call_marks})", array_merge( array( $this->table() ), $requests, $calls ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s and %d placeholders.
+				ARRAY_A
+			)
 		);
 		$out           = array();
 		foreach ( self::rows( $rows ) as $row ) {
@@ -290,7 +305,7 @@ final class EmailRepository {
 	 * Number of copied old rows (D35: part of the old-log total's fingerprint), or null on a database error.
 	 */
 	public function copied(): ?int {
-		$total = $this->db->get_var( $this->db->prepare( 'SELECT COUNT(email_id) FROM %i WHERE legacy_id IS NOT NULL', $this->table() ) );
+		$total = self::quietly( $this->db, fn() => $this->db->get_var( $this->db->prepare( 'SELECT COUNT(email_id) FROM %i WHERE legacy_id IS NOT NULL', $this->table() ) ) );
 
 		return is_numeric( $total ) ? (int) $total : null;
 	}
@@ -353,6 +368,22 @@ final class EmailRepository {
 		list( $filter_sql, $filter_values ) = $this->filter_sql( $query );
 
 		return array( $sql . $filter_sql, array_merge( $values, $filter_values ) );
+	}
+
+	/**
+	 * Runs a read with database errors suppressed, so a missing or damaged
+	 * table never prints an error; the caller sees null or an empty result.
+	 *
+	 * @param wpdb              $db   Connection.
+	 * @param callable(): mixed $read Read.
+	 */
+	private static function quietly( wpdb $db, callable $read ): mixed {
+		$suppress = $db->suppress_errors( true );
+		try {
+			return $read();
+		} finally {
+			$db->suppress_errors( $suppress );
+		}
 	}
 
 	/**
