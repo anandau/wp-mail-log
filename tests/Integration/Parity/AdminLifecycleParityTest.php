@@ -117,6 +117,7 @@ class AdminLifecycleParityTest extends ParityTestCase {
 	 * The plugin bootstrap registers capture on wp_mail at priority 10.
 	 *
 	 * @group parity-1b
+	 * @group parity-change-d34
 	 */
 	public function test_bootstrap_registers_capture_at_priority_10(): void {
 		$counts = array();
@@ -168,6 +169,7 @@ class AdminLifecycleParityTest extends ParityTestCase {
 	 * The plugins_loaded hook creates the table when wml_db_version differs from 1.1.
 	 *
 	 * @group parity-1b
+	 * @group parity-change-d35
 	 */
 	public function test_table_created_on_version_mismatch(): void {
 		global $wpdb;

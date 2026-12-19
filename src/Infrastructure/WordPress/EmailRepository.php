@@ -1,6 +1,6 @@
 <?php
 /**
- * Writes to `{prefix}wml_emails` (D34).
+ * Reads and writes `{prefix}wml_emails` (D34, D37).
  *
  * @package WPVibes\WPMailLog
  */
@@ -12,10 +12,13 @@ declare(strict_types=1);
 namespace WPVibes\WPMailLog\Infrastructure\WordPress;
 
 use wpdb;
+use WPVibes\WPMailLog\Application\Logs\LogQuery;
 use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
 
 /**
- * One prepared INSERT per captured email; reads and the v1 adapter follow in 1C-2.
+ * One prepared INSERT per captured email, and the reads and deletes the v1
+ * routes need (D37). Every read and delete takes an upper email ID bound, so
+ * an email without a v1 ID is never listed, found or deleted through v1.
  */
 final class EmailRepository {
 
@@ -73,5 +76,188 @@ final class EmailRepository {
 		}
 
 		return 1 === $inserted && $this->db->insert_id > 0 ? (int) $this->db->insert_id : null;
+	}
+
+	/**
+	 * Columns a read returns.
+	 */
+	private const READ_COLUMNS = 'email_id, created_gmt, recipients, subject, message, headers, attachments, embeds';
+
+	/**
+	 * One email by ID, or null when there is none at or below the bound.
+	 *
+	 * @param int $email_id Email ID.
+	 * @param int $max      Largest email ID that may be returned.
+	 * @return array<string, mixed>|null
+	 */
+	public function find( int $email_id, int $max ): ?array {
+		if ( $email_id < 1 || $email_id > $max ) {
+			return null;
+		}
+		$row = $this->db->get_row(
+			$this->db->prepare( 'SELECT ' . self::READ_COLUMNS . ' FROM %i WHERE email_id = %d', $this->table(), $email_id ),
+			ARRAY_A
+		);
+
+		return is_array( $row ) ? self::columns( $row ) : null;
+	}
+
+	/**
+	 * A page of emails, newest first, plus the v1 totals.
+	 *
+	 * The date range is inclusive and in site time, as v1.1.6 compared its
+	 * local `sent_date`: from the start date's first second to the end date's
+	 * last, converted to UTC bounds on `created_gmt`.
+	 *
+	 * @param LogQuery $query Validated query.
+	 * @param int      $max   Largest email ID that may be listed.
+	 * @return array{rows: list<array<string, mixed>>, total: string|null, row_count: int}
+	 */
+	public function page( LogQuery $query, int $max ): array {
+		list( $filter_sql, $filter_values ) = $this->filter_sql( $query );
+		$where                              = array(
+			$this->table(),
+			$max,
+			get_gmt_from_date( $query->start_date . ' 00:00:00' ),
+			get_gmt_from_date( $query->end_date . ' 23:59:59' ),
+		);
+
+		$rows = $this->db->get_results(
+			$this->db->prepare(
+				'SELECT ' . self::READ_COLUMNS . " FROM %i WHERE email_id <= %d AND created_gmt >= %s AND created_gmt <= %s{$filter_sql} ORDER BY email_id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $filter_sql holds only allowlisted columns, operators and placeholders.
+				array_merge( $where, $filter_values, array( $query->page_size, $query->page_size * $query->page_index ) )
+			),
+			ARRAY_A
+		);
+
+		$total = $this->db->get_var(
+			$this->db->prepare(
+				"SELECT COUNT(email_id) FROM %i WHERE email_id <= %d AND created_gmt >= %s AND created_gmt <= %s{$filter_sql}", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- See above.
+				array_merge( $where, $filter_values )
+			)
+		);
+
+		$list = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			if ( is_array( $row ) ) {
+				$list[] = self::columns( $row );
+			}
+		}
+
+		return array(
+			'rows'      => $list,
+			'total'     => is_scalar( $total ) ? (string) $total : null,
+			'row_count' => (int) $this->db->num_rows,
+		);
+	}
+
+	/**
+	 * Deletes emails by ID; the number deleted, or null on a database error.
+	 *
+	 * @param int[] $ids Email IDs, each 1 to $max.
+	 * @param int   $max Largest email ID that may be deleted.
+	 *
+	 * @phpstan-param list<int> $ids
+	 */
+	public function delete( array $ids, int $max ): ?int {
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$sql          = $this->db->prepare( "DELETE FROM %i WHERE email_id <= %d AND email_id IN ({$placeholders})", array_merge( array( $this->table(), $max ), $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
+		if ( null === $sql ) {
+			return null;
+		}
+		$result = $this->db->query( $sql );
+
+		return false === $result ? null : (int) $result;
+	}
+
+	/**
+	 * Filter clauses grouped in one parenthesized expression (D27), on the
+	 * fields v1 shows (D37).
+	 *
+	 * `subject` and `message` compare the stored text. `to_email` compares the
+	 * recipients: LIKE and NOT LIKE search the stored JSON for the value as
+	 * JSON text, so a value within one recipient matches; = and != compare the
+	 * whole list with the value split on commas, either as typed (the string
+	 * form core splits) or with each part trimmed (the list form). A list
+	 * whose elements carry other surrounding whitespace matches LIKE but not =.
+	 *
+	 * @param LogQuery $query Validated query.
+	 * @return array{0: literal-string, 1: list<string>}
+	 */
+	private function filter_sql( LogQuery $query ): array {
+		$clauses = array();
+		$values  = array();
+		foreach ( $query->filters as $filter ) {
+			$operator = match ( $filter['operator'] ) {
+				'LIKE'     => 'LIKE',
+				'NOT LIKE' => 'NOT LIKE',
+				'!='       => '!=',
+				default    => '=',
+			};
+			$like    = str_contains( $operator, 'LIKE' );
+			$negated = str_starts_with( $operator, 'NOT' ) || '!=' === $operator;
+			if ( 'to_email' !== $filter['key'] ) {
+				$column    = 'subject' === $filter['key'] ? 'subject' : 'message';
+				$clauses[] = '( ' . $column . ' ' . $operator . ' %s )';
+				$values[]  = $like ? '%' . $this->db->esc_like( $filter['value'] ) . '%' : $filter['value'];
+				continue;
+			}
+
+			if ( $like ) {
+				$encoded = self::json( $filter['value'] );
+				if ( null === $encoded ) {
+					$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
+					continue;
+				}
+				$clauses[] = '( recipients ' . $operator . ' %s )';
+				$values[]  = '%' . $this->db->esc_like( substr( $encoded, 1, -1 ) ) . '%';
+				continue;
+			}
+
+			$parts   = explode( ',', $filter['value'] );
+			$as_list = self::json( $parts );
+			$trimmed = self::json( array_map( 'trim', $parts ) );
+			if ( null === $as_list || null === $trimmed ) {
+				$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
+				continue;
+			}
+			$clauses[] = '( recipients ' . ( $negated ? 'NOT IN' : 'IN' ) . ' ( %s, %s ) )';
+			$values[]  = $as_list;
+			$values[]  = $trimmed;
+		}
+		if ( array() === $clauses ) {
+			return array( '', array() );
+		}
+		$relation = 'OR' === $query->relation ? ' OR ' : ' AND ';
+
+		return array( ' AND ( ' . implode( $relation, $clauses ) . ' )', $values );
+	}
+
+	/**
+	 * A row keyed by column name.
+	 *
+	 * @param array<mixed> $row Row as wpdb returns it (ARRAY_A).
+	 * @return array<string, mixed>
+	 */
+	private static function columns( array $row ): array {
+		$out = array();
+		foreach ( $row as $column => $value ) {
+			$out[ (string) $column ] = $value;
+		}
+
+		return $out;
+	}
+
+	/**
+	 * JSON text in the form capture stores (D34), or null when the value is not valid UTF-8.
+	 *
+	 * @param string|list<string> $value Value.
+	 */
+	private static function json( string|array $value ): ?string {
+		try {
+			return json_encode( $value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Must match capture's encoding exactly; wp_json_encode() re-encodes invalid UTF-8.
+		} catch ( \JsonException ) {
+			return null;
+		}
 	}
 }

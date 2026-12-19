@@ -30,6 +30,8 @@ class CaptureParityTest extends ParityTestCase {
 
 	/**
 	 * Stored columns for a typical HTML email.
+	 *
+	 * @group parity-change-d34
 	 */
 	public function test_stored_row_format(): void {
 		wp_mail(
@@ -55,6 +57,8 @@ class CaptureParityTest extends ParityTestCase {
 	/**
 	 * Recipients: arrays are joined, each address goes through sanitize_email,
 	 * which mangles display names.
+	 *
+	 * @group parity-change-d34
 	 */
 	public function test_recipient_normalization(): void {
 		wp_mail( array( 'a@example.test', ' b@example.test ' ), 'S', 'M' );
@@ -67,6 +71,8 @@ class CaptureParityTest extends ParityTestCase {
 
 	/**
 	 * Timestamps: sent_date is site-local time, captured_gmt is UTC.
+	 *
+	 * @group parity-change-d34
 	 */
 	public function test_local_and_utc_timestamps(): void {
 		$original = get_option( 'timezone_string' );
@@ -96,7 +102,7 @@ class CaptureParityTest extends ParityTestCase {
 	/**
 	 * Lossy: attachment paths outside uploads are mangled.
 	 *
-	 * @group parity-change-d25
+	 * @group parity-change-d34
 	 */
 	public function test_attachment_outside_uploads_is_mangled(): void {
 		wp_mail( 'one@example.test', 'S', 'M', '', array( '/tmp/generated/invoice.pdf' ) );
@@ -109,7 +115,7 @@ class CaptureParityTest extends ParityTestCase {
 	/**
 	 * Lossy: array headers are stored as an empty string.
 	 *
-	 * @group parity-change-d25
+	 * @group parity-change-d34
 	 */
 	public function test_array_headers_are_lost(): void {
 		$this->setExpectedIncorrectUsage( 'wpdb::prepare' );
@@ -124,7 +130,7 @@ class CaptureParityTest extends ParityTestCase {
 	/**
 	 * Lossy: a subject over 250 characters is dropped without a report; mail still goes out.
 	 *
-	 * @group parity-change-d25
+	 * @group parity-change-d34
 	 */
 	public function test_overlong_subject_is_dropped(): void {
 		global $wpdb;
@@ -139,7 +145,7 @@ class CaptureParityTest extends ParityTestCase {
 	/**
 	 * Lossy: recipients over 100 characters are dropped without a report.
 	 *
-	 * @group parity-change-d25
+	 * @group parity-change-d34
 	 */
 	public function test_overlong_recipients_are_dropped(): void {
 		global $wpdb;
@@ -161,6 +167,8 @@ class CaptureParityTest extends ParityTestCase {
 	 * increment per stored row and none when the insert fails.
 	 *
 	 * Both cases live in one test because a class cannot be unloaded.
+	 *
+	 * @group parity-change-d34
 	 */
 	public function test_review_reminder_counter_is_conditional(): void {
 		global $wpdb;

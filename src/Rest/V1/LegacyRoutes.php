@@ -1,6 +1,6 @@
 <?php
 /**
- * The wml/v1 REST routes on the rebuilt services.
+ * The wml/v1 REST routes over the primary email table (D37).
  *
  * @package WPVibes\WPMailLog
  */
@@ -14,13 +14,21 @@ use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 use WPVibes\WPMailLog\Application\Logs\LogQuery;
+use WPVibes\WPMailLog\Application\Logs\StoredEmail;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
-use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\MessageFilter;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 
 /**
- * Same routes, methods, parameters and response fields as v1.1.6 (D07, D27).
+ * Same routes, methods, parameters and response fields as v1.1.6 (D07, D27),
+ * serving `wml_emails` with v1 IDs above the legacy range (D37 A):
+ * - list, delete and replay see only emails with a v1 ID ({@see V1Id});
+ * - a delete list with any ID that names no email (malformed, out of range,
+ *   or a stale legacy ID) deletes nothing and gets v1.1.6's response for IDs
+ *   it cannot find; a send_mail request with such an ID gets `not_found`;
+ * - the old table is never read or written here (D35);
+ * - on 32-bit PHP every route returns `wml_v1_unsupported_platform` (501).
  */
 final class LegacyRoutes {
 
@@ -34,14 +42,16 @@ final class LegacyRoutes {
 	/**
 	 * Creates the routes.
 	 *
-	 * @param LegacyEntryRepository $repository Legacy table.
-	 * @param ReplayService         $replay     Resend and forward.
-	 * @param SiteUploads           $uploads    Current site's uploads, resolved per call.
+	 * @param EmailRepository $emails   Email table.
+	 * @param ReplayService   $replay   Resend and forward.
+	 * @param SiteUploads     $uploads  Current site's uploads, resolved per call.
+	 * @param int             $int_size PHP_INT_SIZE, injectable for tests.
 	 */
 	public function __construct(
-		private readonly LegacyEntryRepository $repository,
+		private readonly EmailRepository $emails,
 		private readonly ReplayService $replay,
 		private readonly SiteUploads $uploads,
+		private readonly int $int_size = PHP_INT_SIZE,
 	) {}
 
 	/**
@@ -88,25 +98,28 @@ final class LegacyRoutes {
 	 * @param WP_REST_Request $request Request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
-	public function list_logs( WP_REST_Request $request ): WP_REST_Response {
+	public function list_logs( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		if ( ! V1Id::supported( $this->int_size ) ) {
+			return self::unsupported();
+		}
 		$params = $request->get_json_params();
-		$page   = $this->repository->page( LogQuery::from_v1( is_array( $params ) ? $params : array(), time() ) );
+		$page   = $this->emails->page( LogQuery::from_v1( is_array( $params ) ? $params : array(), time() ), V1Id::MAX_EMAIL_ID );
 
 		$data = array();
 		foreach ( $page['rows'] as $row ) {
-			$item  = array(
-				'id'          => $row['id'] ?? null,
-				'to_email'    => $row['to_email'] ?? null,
-				'subject'     => sanitize_text_field( (string) ( $row['subject'] ?? '' ) ),
-				'message'     => MessageFilter::kses( (string) ( $row['message'] ?? '' ) ),
-				'headers'     => $row['headers'] ?? null,
-				'attachments' => $row['attachments'] ?? null,
-				'sent_date'   => $row['sent_date'] ?? null,
-				'files'       => $row['files'] ?? null,
+			$email      = StoredEmail::from_row( $row );
+			$item       = array(
+				'id'          => V1Id::of( $email->email_id ),
+				'to_email'    => $email->to_email(),
+				'subject'     => sanitize_text_field( $email->subject ),
+				'message'     => MessageFilter::kses( $email->message ),
+				'headers'     => $email->header_text(),
+				'attachments' => array() === $email->attachments ? 'false' : 'true',
+				'sent_date'   => get_date_from_gmt( $email->created_gmt, 'Y/m/d H:i:s' ),
+				'files'       => '',
 			);
-			$files = $row['files'] ?? null;
-			if ( null !== $files && '' !== $files ) {
-				$references       = explode( ',', $files );
+			$references = $this->references( $email );
+			if ( array() !== $references ) {
 				$item['files']    = implode( ' ', $references );
 				$item['dataFile'] = array_map( array( $this, 'file_metadata' ), $references );
 			}
@@ -130,16 +143,27 @@ final class LegacyRoutes {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function delete_logs( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		if ( ! V1Id::supported( $this->int_size ) ) {
+			return self::unsupported();
+		}
 		$ids = $request->get_json_params();
 		if ( ! is_array( $ids ) || array() === $ids ) {
 			return new WP_Error( 'invalid_ids', __( 'No IDs provided.', 'wpv-wml' ), array( 'status' => 400 ) );
 		}
-		$ids = array_values( array_filter( array_map( static fn( mixed $id ): int => absint( is_scalar( $id ) ? $id : 0 ), $ids ) ) );
-		if ( array() === $ids ) {
+		if ( array() === array_filter( array_map( static fn( mixed $id ): int => absint( is_scalar( $id ) ? $id : 0 ), $ids ) ) ) {
 			return new WP_Error( 'invalid_ids', __( 'Invalid IDs.', 'wpv-wml' ), array( 'status' => 400 ) );
 		}
 
-		$deleted = $this->repository->delete( $ids );
+		$email_ids = array();
+		foreach ( $ids as $id ) {
+			$email_id = V1Id::email_id( $id );
+			if ( null === $email_id ) {
+				return self::deleted( 0 );
+			}
+			$email_ids[] = $email_id;
+		}
+
+		$deleted = $this->emails->delete( $email_ids, V1Id::MAX_EMAIL_ID );
 		if ( null === $deleted ) {
 			return new WP_REST_Response(
 				array(
@@ -149,6 +173,15 @@ final class LegacyRoutes {
 			);
 		}
 
+		return self::deleted( $deleted );
+	}
+
+	/**
+	 * The v1 delete success envelope.
+	 *
+	 * @param int $deleted Number of entries deleted.
+	 */
+	private static function deleted( int $deleted ): WP_REST_Response {
 		return new WP_REST_Response(
 			array(
 				'status'  => 'passed',
@@ -165,6 +198,9 @@ final class LegacyRoutes {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function save_settings( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		if ( ! V1Id::supported( $this->int_size ) ) {
+			return self::unsupported();
+		}
 		$params = $request->get_json_params();
 		$params = is_array( $params ) ? $params : array();
 		if ( 'wml_save_config' !== ( $params['callback'] ?? '' ) ) {
@@ -196,9 +232,49 @@ final class LegacyRoutes {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function send_mail( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$result = $this->replay->send( $request->get_body_params(), $request->get_file_params() );
+		if ( ! V1Id::supported( $this->int_size ) ) {
+			return self::unsupported();
+		}
+		$params = $request->get_body_params();
+		$id     = $params['id'] ?? 0;
+		if ( 0 === absint( is_scalar( $id ) ? $id : 0 ) ) {
+			return new WP_REST_Response( 'Invalid ID' );
+		}
+		$email_id = V1Id::email_id( $id );
+		$row      = null === $email_id ? null : $this->emails->find( $email_id, V1Id::MAX_EMAIL_ID );
+		if ( null === $row ) {
+			return new WP_Error( 'not_found', __( 'Log entry not found.', 'wpv-wml' ), array( 'status' => 404 ) );
+		}
+
+		$result = $this->replay->send( StoredEmail::from_row( $row ), $params, $request->get_file_params() );
 
 		return $result instanceof WP_Error ? $result : new WP_REST_Response( $result );
+	}
+
+	/**
+	 * The v1.1.6 references of an email's attachments that are in the current
+	 * site's uploads, in order; others cannot be named in v1 and are left out.
+	 *
+	 * @param StoredEmail $email Email.
+	 * @return list<string>
+	 */
+	private function references( StoredEmail $email ): array {
+		$out = array();
+		foreach ( $email->attachments as $attachment ) {
+			$reference = null === $attachment['path'] ? $attachment['ref'] : $this->uploads->reference_for( $attachment['path'] );
+			if ( null !== $reference ) {
+				$out[] = $reference;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The 32-bit refusal (D37): v1 IDs do not fit in a PHP integer there.
+	 */
+	private static function unsupported(): WP_Error {
+		return new WP_Error( 'wml_v1_unsupported_platform', __( 'The wml/v1 API needs 64-bit PHP. Use the email log screen instead.', 'wpv-wml' ), array( 'status' => 501 ) );
 	}
 
 	/**
