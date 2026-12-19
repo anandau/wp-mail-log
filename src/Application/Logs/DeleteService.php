@@ -40,6 +40,9 @@ final class DeleteService {
 			return 0;
 		}
 
-		return $this->emails->delete( $ids, $max );
+		$deleted = $this->emails->delete( $ids, $max );
+		delete_transient( LogList::NEW_TOTAL_CACHE ); // Recount: the cached totals only grow by new IDs.
+
+		return $deleted;
 	}
 }

@@ -134,6 +134,13 @@ Delivered in two parts, both inactive:
   - Failed labels and request markers (D38) on list and detail items, and `GET wml/v2/failures`: the newest 100 failures with their request's email count and labelled email (D26, D32), plus the D31 counts.
   - No absolute file path is returned; attachments outside uploads are flagged.
 - **1D-2**: the isolated preview, and the `EXPLAIN` plans of the list queries at 100,000 and 1,000,000 rows (D35).
+  - `GET wml/v2/logs/{id}/preview` and `GET wml/v2/old-log/{id}/preview` (`manage_options`) return the body as a standalone `text/html` document, not JSON. Headers: a bare CSP `sandbox` with `default-src 'none'`, images, fonts and media from `data:` only, inline styles, `base-uri`/`form-action 'none'` and `frame-ancestors 'self'`; `nosniff`, `no-referrer`, `no-store`.
+  - Isolation rests on the headers and the sandboxed iframe (1E), not on sanitizing HTML. Only markup that acts outside the CSP is made inert in the served copy (`meta http-equiv`, `base`, `link href`, `ping`); the stored body is unchanged. Plain-text bodies are escaped.
+  - The measurements changed three queries:
+    - pages of new emails use a deferred join on the covering `created_gmt` index;
+    - the unfiltered email total and the copied count are cached and kept current from the newest IDs, recounting the last 1,000 IDs on every read;
+    - the copied-row check is one `legacy_source` lookup per old row (`NO_SEMIJOIN`).
+  - Page 1 at 1.5 million emails went from 6.8 s to under 2 ms. Results and remaining costs: [`docs/proofs/PHASE_1D_LIST_MEASUREMENTS.md`](proofs/PHASE_1D_LIST_MEASUREMENTS.md).
 
 **1E — React admin parity.** Under `admin/src` with `@wordpress/components` (evaluate DataViews on 6.9):
 - list, date and conditional filters;

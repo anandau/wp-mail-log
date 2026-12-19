@@ -102,6 +102,7 @@ final class Plugin {
 	 */
 	public function activate(): void {
 		delete_transient( LogList::OLD_TOTAL_CACHE ); // A re-upgrade recounts the old log (D35).
+		delete_transient( LogList::NEW_TOTAL_CACHE );
 		$this->store->maintenance->activate();
 	}
 

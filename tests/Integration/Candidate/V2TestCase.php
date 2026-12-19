@@ -23,11 +23,12 @@ use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
 abstract class V2TestCase extends CandidateTestCase {
 
 	/**
-	 * Boots the routes and clears the old-log total cache.
+	 * Boots the routes and clears the cached totals.
 	 */
 	public function set_up(): void {
 		parent::set_up();
 		delete_transient( 'wml_old_log_total' );
+		delete_transient( 'wml_email_totals' );
 		$this->boot_rest();
 	}
 
