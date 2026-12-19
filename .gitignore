@@ -23,3 +23,6 @@ tests/e2e/.env
 /legacy/test-results/
 /legacy/tests/e2e/.auth/
 /legacy/tests/e2e/.env
+
+# Disposable end-to-end WordPress site (tests/e2e)
+/.e2e/
