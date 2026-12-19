@@ -125,6 +125,16 @@ The parity suite runs the same v1 requests against both runtimes, seeding and re
 
 Preview runs in a sandboxed iframe with a restrictive CSP and blocks remote resources.
 
+Delivered in two parts, both inactive:
+- **1D-1**: the `wml/v2` read routes.
+  - `GET wml/v2/logs`: new emails newest first (`created_gmt DESC, email_id DESC`), then old rows that were not copied, newest first by `id`, read-only (D35 B). Paging fills a short page from the old part at offset `max(0, o − N)`. Date and text filters apply to both parts (D40 semantics for the new part). The `request` and `with_failure` filters (D38) list new emails only. The list carries no body.
+  - Copied rows are hidden by `legacy_id` plus the identity key recomputed from the old row (`LegacyIdentity`, equal to the 0B-2 proof). The check is skipped while nothing has been copied.
+  - The unfiltered old-row total is cached in a transient keyed by the old table's highest ID and the number of copied rows, expiring after an hour. Filtered totals are counted per request.
+  - `GET wml/v2/logs/{id}`, `DELETE wml/v2/logs/{id}` (through the delete service v1 also uses), and `GET wml/v2/old-log/{id}` (read-only; no delete route).
+  - Failed labels and request markers (D38) on list and detail items, and `GET wml/v2/failures`: the newest 100 failures with their request's email count and labelled email (D26, D32), plus the D31 counts.
+  - No absolute file path is returned; attachments outside uploads are flagged.
+- **1D-2**: the isolated preview, and the `EXPLAIN` plans of the list queries at 100,000 and 1,000,000 rows (D35).
+
 **1E — React admin parity.** Under `admin/src` with `@wordpress/components` (evaluate DataViews on 6.9):
 - list, date and conditional filters;
 - full view, isolated preview, headers and attachment references;
