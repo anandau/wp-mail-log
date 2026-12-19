@@ -14,6 +14,23 @@ Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log
   - any change to legacy rows, schema, settings or sending.
 - **Unchanged rules.** No real email, credentials or customer data in tests. Fake transports and disposable WordPress only. Legacy `{prefix}wml_entries` rows, `wml_db_version` and `wpv_wml_settings` are never altered by upgrade, downgrade or uninstall.
 
+## Storage change (decided 2026-12-19: D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B)
+Anand decided on 2026-12-19:
+- every email is logged in full in a new table, `wml_emails`;
+- the old table becomes read-only, and its rows that were not copied appear read-only in the main list after the new emails;
+- an upgrade screen offers to copy all, 30 or 7 days of the old log, a CSV download, or a confirmed delete with a downgrade warning;
+- `wml/v1` serves the new table, with offset IDs.
+
+Details: [Phase 1C storage](PHASE_1C_STORAGE.md) and [ADR-0005](adr/0005-primary-email-store.md).
+
+This supersedes:
+- D25 D below (nothing is omitted for size);
+- the companion details design (ADR-0002, D05);
+- the capture row of the parity matrix (capture writes `wml_emails`; the v1.1.6 row format applies only to the read-only old rows);
+- the "never altered" rule for the legacy table, which now allows only the admin-chosen copy and drop of D36 (AGENTS.md updated).
+
+The sections below keep their 2026-12-18 wording as history.
+
 ## Owner decisions applied (2026-12-18)
 - **D25 D: unrepresentable payloads.** The candidate does not write a row it cannot represent faithfully in the v1.1.6 schema. It counts the omission without storing any payload, and sending is unchanged. Extended storage is deferred to Phase 2. This replaces the v1.1.6 lossy behaviors, two of which still insert a row:
   - over-long subject (> 250) or recipients (> 100): `wpdb` rejects the insert before SQL, and the attempt is silently dropped;
@@ -55,7 +72,7 @@ Public names kept: slug, main file, `WML_*` constants, text domain `wpv-wml`, ro
 - A checkpoint's gate is: its own candidate tests pass, every earlier checkpoint's tests still pass, and the legacy baseline still passes. Behavior changes from a decision are separate tests, named for that decision, so they cannot hide inside the unchanged contract.
 - **Cutover (1F) requires the full candidate suite to pass**, plus the upgrade matrix.
 
-## Checkpoints (in order under D29; hard stops as noted)
+## Checkpoints (in order under D29; hard stops as noted; order 1A–1E, 1G, then 1F under D36)
 **1A — Legacy parity harness (test-only; delivered in `tests/Integration/Parity/`).** Build the runtime adapter, fixtures (synthetic `example.test`) and a fake transport. Add characterization tests for every matrix row against `Legacy`, including the mixed error responses, forward and resend differences, `exist: false` file metadata, the conditional counter and the lossy capture cases. The runtime is unchanged.
 
 **1B — Core services and v1 adapter (inactive; delivered).** Under `src/`:
@@ -81,18 +98,19 @@ Lifecycle: an existing table is never altered, and its version option is never f
 
 Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Candidate*` subclass against `src/`. The candidate run skips only the `parity-change-d25`/`parity-change-d27` tests, which `tests/Integration/Candidate/D25*`/`D27*` replace, and the `parity-1e` admin tests.
 
-**1C — Production storage (stops for D20 approval before implementation).** Submit the exact DDL and provisioning trigger as a decision request, covering:
-- the companion details table ported from `tests/Proofs/Storage` (attempt UUID, capture time UTC, source type, slug and confidence, execution context; no outcome columns);
-- D25 omission and insert-failure counters;
-- the D26 failure records.
+**1C — Production storage (stops for D20 approval before implementation).** The exact DDL, provisioning and migration behavior are submitted as decision requests. Proposal: [Phase 1C storage](PHASE_1C_STORAGE.md) revision 2, decisions D31–D37 (pending; D30 withdrawn). After approval, 1C implements:
+- the new email table (D34) with locked, verified provisioning and its trigger (D33);
+- the counters (D31) and failure store (D32);
+- the 1B rework: capture writes the new table, the legacy repository is read-only, and v1 serves the new table (D35, D37).
 
-Then implement locked, verified provisioning, legacy fallback and the bounded orphan sweep. No automatic provisioning on live sites before 1F.
+No automatic provisioning on live sites before 1F.
 
 **1D — v2 read API and isolated preview.** Add:
 - `GET wml/v2/logs` (summary only, bounded paging, no body);
 - `GET wml/v2/logs/{id}`;
 - `DELETE wml/v2/logs/{id}` through the shared delete service;
-- the D26 failure endpoint.
+- the D26 failure endpoint;
+- old rows that were not copied, read-only, after the new emails in the list (D35 B).
 
 Preview runs in a sandboxed iframe with a restrictive CSP and blocks remote resources.
 
@@ -102,9 +120,20 @@ Preview runs in a sandboxed iframe with a restrictive CSP and blocks remote reso
 - delete;
 - resend and forward with confirmation of every recipient and refusal of incomplete records;
 - source and context columns ("Not tracked" for legacy rows);
-- D25 omission counts and the D26 failure panel.
+- counts of emails that could not be logged (D31) and the D26 failure panel;
+- old rows shown read-only in the main list (D35 B).
+- failure markers and the "Failed" label for one-email requests, and the "Requests with a failure" filter (D38 B);
+- a short explanation on the screen and in the readme that "logged" means WordPress handed the email on, not that it was delivered.
 
 No placeholders. Accessibility and i18n are checked, and Playwright covers behavior.
+
+**1G — Upgrade screen, migration and old-log delete (D36 B; before 1F).** Adds:
+- the upgrade notice and screen with old-log numbers;
+- the resumable background copy (all, 30 or 7 days) with pause, resume and cancel;
+- the confirmed delete of the old table, which also removes `wml_db_version`;
+- the CSV download of the old log (D36 B).
+
+Gate: the D36 tests, including 100,000-row timing, downgrade after delete and multisite isolation.
 
 **1F — Cutover and upgrade gates.** `wp-mail-log.php` gets the platform guard and loads the new runtime. The legacy runtime is removed from the distributable build. Gate: the full candidate suite and the [upgrade plan](UPGRADE_TEST_PLAN.md) matrix:
 - upgrade, downgrade and re-upgrade with row hashes compared, including that v1.1.6 after downgrade cannot replay a candidate-omitted attempt;
