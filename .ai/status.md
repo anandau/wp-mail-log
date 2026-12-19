@@ -1,11 +1,11 @@
 # WP Mail Log status
 
 Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: Phase 1 checkpoint 1E-2 (issue #5), on `feature/phase-1e-replay`: v2 resend and forward routes and dialogs, the failure panel with D31 counts, the "Requests with a failure" filter, and the readme note. Inactive: not loaded by `wp-mail-log.php`.
+- Active task: Phase 1 checkpoint 1E-2 (issue #5), on `feature/phase-1e-replay` (PR #25): v2 resend and forward routes and dialogs, the failure panel with D31 counts, the "Requests with a failure" filter, and the readme note. Inactive: not loaded by `wp-mail-log.php`.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 admin dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: GitHub Actions refuses to start jobs (account billing). Under D39 a full local run of the CI matrix replaces it until Actions runs again; full GitHub CI on modernization is required before 1F.
-- Next: Claude Code opens the 1E-2 PR with a full local CI run under D39; Codex reviews round 0. Then 1E-3 (Playwright), 1G, 1F.
+- Next: Codex reviews round 0 of PR #25 (local CI under D39); Claude Code merges under D29 after approval. Then 1E-3 (Playwright), 1G, 1F.
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
