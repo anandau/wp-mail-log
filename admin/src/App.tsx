@@ -161,11 +161,11 @@ export function App() {
 				text:
 					mode === 'resend'
 						? __(
-								'Email resent. The new copy is in the log.',
+								'WordPress accepted the resent email for sending. This does not confirm delivery.',
 								'wpv-wml'
 						  )
 						: __(
-								'Email forwarded. The new copy is in the log.',
+								'WordPress accepted the forwarded email for sending. This does not confirm delivery.',
 								'wpv-wml'
 						  ),
 			} );
@@ -173,7 +173,7 @@ export function App() {
 			setMessage( {
 				status: 'error',
 				text: __(
-					'WordPress reported that the email could not be sent. The attempt is in the log.',
+					'WordPress reported that the email could not be sent.',
 					'wpv-wml'
 				),
 			} );

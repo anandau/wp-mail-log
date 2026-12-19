@@ -76,4 +76,17 @@ final class RequestContextTest extends TestCase {
 		$context->begin_call();
 		$this->assertSame( 0, $context->open_call(), 'An unnumbered call never leaves a number open.' );
 	}
+
+	/**
+	 * A nested call closing clears the open call while the outer call is still
+	 * running, so 0 means "no tracked call open", not "no email being sent"
+	 * (PR #25 round 0, F2).
+	 */
+	public function test_nested_close_leaves_no_open_call(): void {
+		$context = new RequestContext();
+		$this->assertSame( 1, $context->begin_call() );
+		$this->assertSame( 2, $context->begin_call() );
+		$context->close();
+		$this->assertSame( 0, $context->open_call(), 'Call 1 is still running but no call is marked open.' );
+	}
 }

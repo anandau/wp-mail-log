@@ -477,8 +477,9 @@ describe( 'App', () => {
 			data: { recipients: [ 'bob@example.test' ] },
 		} );
 		expect( container.textContent ).toContain(
-			'Email resent. The new copy is in the log.'
+			'WordPress accepted the resent email for sending. This does not confirm delivery.'
 		);
+		expect( container.textContent ).not.toContain( 'in the log' );
 		expect( document.querySelector( '.wml-detail' ) ).toBeNull();
 	} );
 
@@ -545,6 +546,7 @@ describe( 'App', () => {
 		expect( container.textContent ).toContain(
 			'WordPress reported that the email could not be sent.'
 		);
+		expect( container.textContent ).not.toContain( 'in the log' );
 	} );
 
 	it( 'shows a refused replay and keeps the dialog open', async () => {
@@ -599,6 +601,16 @@ describe( 'App', () => {
 					labelled_id: null,
 					while_sending: true,
 				},
+				{
+					id: 3,
+					code: 'other',
+					date_gmt: '2026-12-19 08:00:00',
+					date: '2026-12-19 08:00:00',
+					request_id: 'c'.repeat( 32 ),
+					emails: 0,
+					labelled_id: null,
+					while_sending: false,
+				},
 			],
 			omissions: {
 				insert_failed: {
@@ -614,12 +626,19 @@ describe( 'App', () => {
 			'At least 3 emails could not be logged because the database refused the record. Last time: 2026-12-18 08:00:00 UTC.'
 		);
 		expect( container.textContent ).toContain(
-			'1 recent mail failure recorded.'
+			'2 recent mail failures recorded.'
 		);
 		await click( button( 'Show failures' ) );
 		expect( container.textContent ).toContain(
 			'Critical mail library error'
 		);
+		expect( container.textContent ).toContain(
+			'While an email was being sent'
+		);
+		expect( container.textContent ).toContain(
+			'No active send identified'
+		);
+		expect( container.textContent ).not.toContain( 'Outside' );
 		await click( button( 'Show 2 emails from this request' ) );
 
 		expect( lastPath() ).toBe(

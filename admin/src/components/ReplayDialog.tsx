@@ -196,12 +196,6 @@ export function ReplayDialog( { mode, email, onDone, onCancel }: Props ) {
 					</fieldset>
 				) }
 
-				<p className="description">
-					{ __(
-						'The sent copy is logged as a new email.',
-						'wpv-wml'
-					) }
-				</p>
 				<Flex justify="flex-end" gap={ 2 }>
 					<Button
 						__next40pxDefaultSize

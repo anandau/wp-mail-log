@@ -11,6 +11,7 @@ namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
 
 use WP_REST_Request;
 use WP_REST_Response;
+use WPVibes\WPMailLog\Domain\Capture\Omission;
 
 /**
  * Resend goes only to the email's own recipients that were confirmed; forward
@@ -232,6 +233,54 @@ final class V2ReplayTest extends V2TestCase {
 				'sent' => false,
 			),
 			$response->get_data()
+		);
+	}
+
+	/**
+	 * The response states only the wp_mail() result. Capture may fail without
+	 * stopping the mail, so a replay never promises a new log entry (PR #25
+	 * round 0, F1): here the copy is sent (or refused by the transport) while
+	 * its insert fails, and nothing new is stored.
+	 *
+	 * @dataProvider transport_results
+	 *
+	 * @param bool $result What the fake transport reports.
+	 */
+	public function test_replay_does_not_depend_on_its_copy_being_logged( bool $result ): void {
+		$id = $this->insert_email();
+		$this->runtime->boot_capture();
+		$this->transport_result = $result;
+		$table                  = $this->runtime->table();
+		$break                  = static fn( string $query ): string => str_starts_with( $query, 'INSERT INTO `' . $table . '`' ) ? 'INSERT INTO `wml_missing_table` VALUES (1)' : $query;
+		add_filter( 'query', $break );
+		try {
+			$response = $this->post( "/wml/v2/logs/{$id}/resend", array( 'recipients' => array( 'to@example.test' ) ) );
+		} finally {
+			remove_filter( 'query', $break );
+		}
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			array(
+				'type' => 'resend',
+				'sent' => $result,
+			),
+			$response->get_data()
+		);
+		$this->assertCount( 1, $this->sent, 'The copy reached the transport.' );
+		$this->assertCount( 1, $this->stored(), 'No new log entry.' );
+		$this->assertSame( array( Omission::INSERT_FAILED => 1 ), $this->omission_counts() );
+	}
+
+	/**
+	 * Both transport results.
+	 *
+	 * @return array<string, array{bool}>
+	 */
+	public static function transport_results(): array {
+		return array(
+			'sent'    => array( true ),
+			'refused' => array( false ),
 		);
 	}
 

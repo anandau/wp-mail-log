@@ -140,7 +140,10 @@ export function FailurePanel( { reload, onShowRequest }: Props ) {
 												'While an email was being sent',
 												'wpv-wml'
 										  )
-										: __( 'Outside any send', 'wpv-wml' ) }
+										: __(
+												'No active send identified',
+												'wpv-wml'
+										  ) }
 								</td>
 								<td>
 									{ failure.emails === 0 ? (

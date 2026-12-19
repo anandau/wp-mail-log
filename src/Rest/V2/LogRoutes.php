@@ -466,7 +466,10 @@ final class LogRoutes {
 	}
 
 	/**
-	 * GET /failures.
+	 * GET /failures. `while_sending` is true only when a numbered call was
+	 * open (`open_call` > 0). False is not proof that no email was being sent:
+	 * calls after the 65,535th are unnumbered, and a nested call closing
+	 * clears the marker while its outer call runs (D38).
 	 */
 	public function get_failures(): WP_REST_Response {
 		$failures = array();
