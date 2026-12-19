@@ -10,10 +10,10 @@ Status: **Proposed** (decision requests D34–D37 on [PR #19](https://github.com
   - admins choose to copy all, 30 days or 7 days of the old log, or to delete it, with a clear warning about downgrade.
 
 ## Decision (proposed)
-1. **New table.** Every email is stored in full in a new per-site table `{prefix}wml_emails` (D34). Values are captured raw, after all other `wp_mail` filters. One insert per email, and nothing is skipped for size.
+1. **New table.** Every email is stored in full in a new per-site table `{prefix}wml_emails` (D34), including WordPress 6.9 embeds. Values are captured raw at a `PHP_INT_MAX` `wp_mail` callback; a callback registered later at the same priority can still change the mail (documented limit). One insert per email, and nothing is skipped for size.
 2. **Old table read-only.** `{prefix}wml_entries` becomes read-only. It is shown in a separate Old log view until it is copied or deleted (D35).
-3. **Admin-chosen migration and delete.** An upgrade screen shows the old log's size and offers a resumable, background copy (all, 30 or 7 days) and an explicit, confirmed `DROP` of the old table. The drop removes `wml_db_version`, so that a later downgrade starts a fresh log instead of failing (D36). Neither ever happens automatically.
-4. **v1 routes.** The routes serve the new table with unchanged fields (D37).
+3. **Admin-chosen migration and delete.** Copied rows are identified by legacy `id` plus a length-framed content key, so reused or recreated IDs are never confused. An upgrade screen shows the old log's size and offers a resumable, background copy (all, 30 or 7 days) and an explicit, confirmed `DROP` of the old table. The drop removes `wml_db_version`, so that a later downgrade starts a fresh log instead of failing (D36). Neither ever happens automatically.
+4. **v1 routes.** The routes serve the new table with unchanged fields. v1 IDs of new records are offset beyond the legacy `INT` range, so a stale legacy ID can never act on a new email (D37).
 5. **Supporting tables.** Provisioning, counters and the failure table follow D31–D33.
 
 ## Alternatives considered
