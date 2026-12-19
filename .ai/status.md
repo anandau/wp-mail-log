@@ -4,11 +4,12 @@ Updated 2026-12-19. Integration branch modernization, baseline main 2605662 (v1.
 - Active task: Phase 1 checkpoint 1C, production storage ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)), on `feature/phase-1c-schema-decision`, [PR #19](https://github.com/anandau/wp-mail-log/pull/19): [proposal](../docs/PHASE_1C_STORAGE.md) revision 2 after Anand's 2026-12-19 storage direction (new primary table `wml_emails`, read-only old log, opt-in migration and delete), decision requests D31–D37 (D30 withdrawn), proposed ADR-0005. Hard stop under D20: nothing is implemented until Anand decides.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: 1C production schema (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D25 D (resolves D22), D26 B, D27 A, D28 A, D29 (supersedes D24 A).
-- Next: Codex round 7 at `ee18422`: changes_required, F12 (call-number saturation at 65,535). Corrected without a DDL change: calls past 65,535 get no number (0) and markers only. Anand to confirm and authorize round 8.
+- Next: Codex review round 8 (authorized by Anand 2026-12-19) of the F12 correction (D38 amendment 3); after approval and green CI, Claude Code implements 1C on PR #19.
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-19: round-7 F12 corrected; Anand approved D38 amendment 3.
 - 2026-12-19: round-6 F11 corrected; Anand approved D38 amendment 2 (`call_no`, `mail_calls` dropped).
 - 2026-12-19: round-5 F9/F10 corrected (open_call send-order tracking; created_gmt, email_id total order).
 - 2026-12-19: Anand decided D38 B (request-linked failure markers); round 5 authorized.
