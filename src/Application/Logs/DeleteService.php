@@ -1,0 +1,45 @@
+<?php
+/**
+ * Deletes emails from the primary table, for v1 and v2.
+ *
+ * @package WPVibes\WPMailLog
+ */
+
+declare(strict_types=1);
+
+namespace WPVibes\WPMailLog\Application\Logs;
+
+use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
+
+/**
+ * The one delete path of both APIs. Only `wml_emails` rows are deleted; the
+ * old table is never written (D35). Deleting a copied record makes its old
+ * row count as not copied again while the old table exists; the old-log
+ * total notices that through its fingerprint ({@see LogList}).
+ */
+final class DeleteService {
+
+	/**
+	 * Creates the service.
+	 *
+	 * @param EmailRepository $emails Email table.
+	 */
+	public function __construct( private readonly EmailRepository $emails ) {}
+
+	/**
+	 * Deletes the emails with these IDs, all at most $max.
+	 *
+	 * @param int[] $ids Email IDs.
+	 * @param int   $max Largest email ID that may be deleted.
+	 * @return int|null Number deleted, or null on a database error.
+	 *
+	 * @phpstan-param list<int> $ids
+	 */
+	public function delete( array $ids, int $max ): ?int {
+		if ( array() === $ids ) {
+			return 0;
+		}
+
+		return $this->emails->delete( $ids, $max );
+	}
+}

@@ -152,20 +152,17 @@ final class D35LegacyReadOnlyTest extends CandidateTestCase {
 
 		$id         = $this->insert_legacy( array( 'sent_date' => '2026-03-10 09:05:07' ) );
 		$repository = new LegacyEntryRepository( $wpdb );
-		$this->assertSame( 'Old subject', $repository->find( $id )['subject'] ?? null );
-		$this->assertSame( '2026/03/10 09:05:07', $repository->find( $id )['sent_date'] ?? null );
-		$page = $repository->page(
-			LogQuery::from_v1(
-				array(
-					'pageIndex' => 0,
-					'pageSize'  => 10,
-					'startDate' => '2026-03-01',
-					'endDate'   => '2026-03-31',
-				),
-				time()
+		$this->assertTrue( $repository->exists() );
+		$this->assertSame( 'Old subject', $repository->find_uncopied( $id, true )['subject'] ?? null );
+		$this->assertSame( '2026-03-10 09:05:07', $repository->find_uncopied( $id, false )['sent_date'] ?? null );
+		$query = LogQuery::from_v2(
+			array(
+				'start_date' => '2026-03-01',
+				'end_date'   => '2026-03-31',
 			)
 		);
-		$this->assertSame( array( (string) $id ), array_column( $page['rows'], 'id' ) );
-		$this->assertSame( '1', $page['total'] );
+		$this->assertSame( array( (string) $id ), array_column( (array) $repository->uncopied( $query, 0, 10, true ), 'id' ) );
+		$this->assertSame( 1, $repository->count_uncopied( $query, true ) );
+		$this->assertSame( $id, $repository->max_id() );
 	}
 }

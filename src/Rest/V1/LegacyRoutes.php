@@ -13,6 +13,7 @@ use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
+use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogQuery;
 use WPVibes\WPMailLog\Application\Logs\StoredEmail;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
@@ -43,12 +44,14 @@ final class LegacyRoutes {
 	 * Creates the routes.
 	 *
 	 * @param EmailRepository $emails   Email table.
+	 * @param DeleteService   $deleter  Shared delete path.
 	 * @param ReplayService   $replay   Resend and forward.
 	 * @param SiteUploads     $uploads  Current site's uploads, resolved per call.
 	 * @param int             $int_size PHP_INT_SIZE, injectable for tests.
 	 */
 	public function __construct(
 		private readonly EmailRepository $emails,
+		private readonly DeleteService $deleter,
 		private readonly ReplayService $replay,
 		private readonly SiteUploads $uploads,
 		private readonly int $int_size = PHP_INT_SIZE,
@@ -163,7 +166,7 @@ final class LegacyRoutes {
 			$email_ids[] = $email_id;
 		}
 
-		$deleted = $this->emails->delete( $email_ids, V1Id::MAX_EMAIL_ID );
+		$deleted = $this->deleter->delete( $email_ids, V1Id::MAX_EMAIL_ID );
 		if ( null === $deleted ) {
 			return new WP_REST_Response(
 				array(
