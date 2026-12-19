@@ -35,10 +35,11 @@ use WP_UnitTestCase;
  *
  * Group conventions (docs/PHASE_1_PLAN.md, "Test layout and gates"):
  * - `parity` on every test;
- * - `parity-1b` or `parity-1e`: the checkpoint that delivers the candidate replacement;
+ * - `parity-1b` or `parity-1e`: the checkpoint that delivered the candidate replacement;
  * - `parity-change-d<n>`: v1.1.6 behavior that a recorded decision changes
- *   (D27 replay safety; D34 capture into `wml_emails`; D35 the read-only old
- *   table; D37 v1 IDs). The candidate gets separate tests named for the decision.
+ *   (D04 the React admin; D27 replay safety; D34 capture into `wml_emails`;
+ *   D35 the read-only old table; D37 v1 IDs). The candidate gets separate
+ *   tests named for the decision.
  *
  * Rows go through the runtime: insert_row() and rows() use the legacy table
  * for v1.1.6 and `wml_emails` for the candidate (see CandidateRuntime), so the
@@ -124,9 +125,6 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 				if ( str_starts_with( $group, 'parity-change-' ) ) {
 					$this->markTestSkipped( 'Pins v1.1.6 behavior that ' . strtoupper( substr( $group, 14 ) ) . ' changes; the candidate is tested by tests/Integration/Candidate/' . strtoupper( substr( $group, 14 ) ) . '*Test.' );
 				}
-				if ( 'parity-1e' === $group ) {
-					$this->markTestSkipped( 'Admin interface parity is delivered in checkpoint 1E.' );
-				}
 			}
 		}
 		$this->sent             = array();
@@ -134,6 +132,15 @@ abstract class ParityTestCase extends WP_UnitTestCase {
 		add_filter( 'pre_wp_mail', array( $this, 'fake_transport' ), 10, 2 );
 
 		wp_set_current_user( self::$admin_id );
+	}
+
+	/**
+	 * Fresh script and style queues: WP_UnitTestCase does not reset them, so
+	 * an asset one test enqueues would otherwise stay enqueued in the next.
+	 */
+	protected static function reset_asset_queues(): void {
+		$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- wp_scripts() recreates it.
+		$GLOBALS['wp_styles']  = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- wp_styles() recreates it.
 	}
 
 	/**

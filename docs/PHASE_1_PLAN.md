@@ -96,7 +96,7 @@ Replay hardening from the 1B review:
 
 Lifecycle: an existing table is never altered, and its version option is never forced. The option is set to 1.1 only after a newly created table's columns are verified.
 
-Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Candidate*` subclass against `src/`. The candidate run skips only the `parity-change-d<n>` tests, which `tests/Integration/Candidate/D<n>*` replace, and the `parity-1e` admin tests. In 1C-2 the D25 group became `parity-change-d34`.
+Gate: every `parity` test runs twice, once against v1.1.6 and once through a `Candidate*` subclass against `src/`. The candidate run skips only the `parity-change-d<n>` tests, which `tests/Integration/Candidate/D<n>*` replace. Until 1E-1 it also skipped the `parity-1e` admin tests; they now run against both runtimes, and the v1.1.6 Vue app's handle and globals moved to `parity-change-d04`. In 1C-2 the D25 group became `parity-change-d34`.
 
 **1C — Production storage (stops for D20 approval before implementation).** The exact DDL, provisioning and migration behavior are submitted as decision requests. Proposal: [Phase 1C storage](PHASE_1C_STORAGE.md) revision 2, decisions D31–D37 (pending; D30 withdrawn). After approval, 1C implements:
 - the new email table (D34) with locked, verified provisioning and its trigger (D33);
@@ -154,6 +154,10 @@ Delivered in two parts, both inactive:
 - a short explanation on the screen and in the readme that "logged" means WordPress handed the email on, not that it was delivered.
 
 No placeholders. Accessibility and i18n are checked, and Playwright covers behavior.
+
+1E is delivered in two parts, both inactive until 1F:
+- **1E-1**: `src/Admin/AdminPage` keeps the v1.1.6 menu, screen ID, `wml/nav_links` top bar and shared stylesheet, and loads the React bundle on its own screen only (`manage_options`). The screen has the list (new emails, then old rows read-only), date and condition filters, "Newer"/"Older" paging (no jump to a page number, so no request goes deep into a large log), source and status columns, the full view with the sandboxed preview frame, headers and attachment references, delete with confirmation, and the on-screen "logged is not delivered" note. DataViews is not used: it is not a WordPress-provided script on 6.9, so it would be bundled, and the list needs only a table.
+- **1E-2**: resend and forward with every recipient confirmed (v2 routes over the D27 replay service), the failure panel with the D31 counts, the "Requests with a failure" filter, the readme note, and Playwright end-to-end tests with an accessibility check.
 
 **1G — Upgrade screen, migration and old-log delete (D36 B; before 1F).** Adds:
 - the upgrade notice and screen with old-log numbers;

@@ -39,8 +39,11 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [ ] 1C production storage: [proposal](PHASE_1C_STORAGE.md) merged (PR #19, `2b720d6`) after Codex approval at `3554dd5`; all decisions made (D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3; [ADR-0005](adr/0005-primary-email-store.md) accepted). 1C-1 (store tables, provisioning, raw capture, omission counts, failure observation; inactive) merged (PR #20, `f76e8e2`) after Codex approval (round 2). 1C-2 (v1 routes over `wml_emails` with offset IDs, legacy repository read-only, D25 size checks removed; inactive) merged (PR #21, `06704a6`) after Codex approval (round 2).
   - [ ] 1D v2 read API and isolated preview, in two parts (both inactive):
     - [x] 1D-1, the `wml/v2` read routes (list of new emails then old rows not copied, detail, delete, read-only old-row detail, D38 marks and filters, failure panel with D31 counts): merged (PR #22, `85d8c2a`) after Codex approval (round 2). GitHub Actions is blocked by account billing; checks ran locally under D39.
-    - [ ] 1D-2, the isolated preview (sandboxed `text/html` document with a strict CSP) and the `EXPLAIN` plans at 100,000 and 1,000,000 rows, with the list paged through a deferred join on `created_gmt` ([measurements](proofs/PHASE_1D_LIST_MEASUREMENTS.md)): in review.
-  - [ ] 1E, 1G (upgrade screen, migration, delete) and 1F: not started.
+    - [ ] 1D-2, the isolated preview (sandboxed `text/html` document with a strict CSP) and the `EXPLAIN` plans at 100,000 and 1,000,000 rows, with the list paged through a deferred join on `created_gmt` ([measurements](proofs/PHASE_1D_LIST_MEASUREMENTS.md)): merged (PR #23, `2a7a3b6`) after Codex approval (round 2), with a full local CI run under D39.
+  - [ ] 1E React admin, in two parts (both inactive):
+    - [ ] 1E-1, the admin page (v1.1.6 menu, top bar and stylesheet; the React bundle on its own screen) and the list, filters, "Newer"/"Older" paging, full view with the sandboxed preview, and delete: in review.
+    - [ ] 1E-2, resend and forward, the failure panel and D31 counts, the failure filter, the readme note and Playwright: not started.
+  - [ ] 1G (upgrade screen, migration, delete) and 1F: not started.
 - [ ] Approved private dependency (review-reminder) packaging.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
 - [ ] Phases 2–4: not begun ([#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).

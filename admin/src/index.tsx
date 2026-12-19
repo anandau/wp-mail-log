@@ -1,12 +1,13 @@
 /**
- * Admin entry point for the clean-slate WP Mail Log interface.
+ * Admin entry point for the WP Mail Log screen (checkpoint 1E).
  *
- * Not enqueued by the plugin runtime yet: the legacy Vue admin stays active
- * until the parity gates in docs/UPGRADE_TEST_PLAN.md pass.
+ * Enqueued by src/Admin/AdminPage, which wp-mail-log.php loads only from
+ * checkpoint 1F (cutover); until then the legacy Vue admin stays active.
  */
 import { createRoot } from '@wordpress/element';
 
 import { App } from './App';
+import './style.css';
 
 export const ROOT_ELEMENT_ID = 'wml-admin-root';
 

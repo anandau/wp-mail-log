@@ -1,0 +1,181 @@
+import { Button, Modal, Notice, Spinner } from '@wordpress/components';
+import { useEffect, useState } from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
+
+import {
+	errorMessage,
+	fetchDetail,
+	previewUrl,
+	type Attachment,
+	type Detail,
+	type Summary,
+} from '../api';
+import { rowContext, rowSource, rowStatus } from '../status';
+import { StatusBadge } from './StatusBadge';
+
+interface Props {
+	item: Summary;
+	onClose: () => void;
+	onDelete: ( item: Summary ) => void;
+}
+
+function attachmentNote( attachment: Attachment ): string {
+	if ( attachment.outside_uploads ) {
+		return __( 'outside the uploads folder', 'wpv-wml' );
+	}
+	return attachment.exists
+		? __( 'file present', 'wpv-wml' )
+		: __( 'file missing', 'wpv-wml' );
+}
+
+/*
+ * One email. The body is never put into this page: it is shown by the
+ * server's preview document in a sandboxed frame with no scripts, forms or
+ * remote loading (1D-2).
+ */
+export function EmailDetail( { item, onClose, onDelete }: Props ) {
+	const [ detail, setDetail ] = useState< Detail | null >( null );
+	const [ error, setError ] = useState< string | null >( null );
+
+	useEffect( () => {
+		let current = true;
+		setDetail( null );
+		setError( null );
+		fetchDetail( item ).then(
+			( loaded ) => current && setDetail( loaded ),
+			( failure: unknown ) =>
+				current &&
+				setError(
+					errorMessage(
+						failure,
+						__( 'The email could not be loaded.', 'wpv-wml' )
+					)
+				)
+		);
+		return () => {
+			current = false;
+		};
+	}, [ item ] );
+
+	const preview = previewUrl( item );
+	const title =
+		item.subject === '' ? __( '(no subject)', 'wpv-wml' ) : item.subject;
+
+	return (
+		<Modal
+			title={ title }
+			onRequestClose={ onClose }
+			size="large"
+			className="wml-detail"
+		>
+			{ error && (
+				<Notice status="error" isDismissible={ false }>
+					{ error }
+				</Notice>
+			) }
+			{ ! error && ! detail && <Spinner /> }
+			{ detail && (
+				<>
+					{ detail.read_only && (
+						<Notice status="info" isDismissible={ false }>
+							{ __(
+								'This email is in the old log, which is read-only. It was logged by an earlier version that did not record its source or failures.',
+								'wpv-wml'
+							) }
+						</Notice>
+					) }
+					{ ! detail.intact && (
+						<Notice status="warning" isDismissible={ false }>
+							{ __(
+								'Part of this record could not be read, so it cannot be resent or forwarded.',
+								'wpv-wml'
+							) }
+						</Notice>
+					) }
+					<dl className="wml-fields">
+						<dt>{ __( 'Date', 'wpv-wml' ) }</dt>
+						<dd>{ detail.date ?? __( 'Unknown', 'wpv-wml' ) }</dd>
+						<dt>{ __( 'To', 'wpv-wml' ) }</dt>
+						<dd>{ detail.recipients.join( ', ' ) }</dd>
+						<dt>{ __( 'Status', 'wpv-wml' ) }</dt>
+						<dd>
+							<StatusBadge status={ rowStatus( detail ) } />
+							<p className="description">
+								{ rowStatus( detail ).detail }
+							</p>
+						</dd>
+						<dt>{ __( 'Source', 'wpv-wml' ) }</dt>
+						<dd>{ rowSource( detail ) }</dd>
+						<dt>{ __( 'Sent from', 'wpv-wml' ) }</dt>
+						<dd>{ rowContext( detail ) }</dd>
+					</dl>
+
+					<h3>{ __( 'Message', 'wpv-wml' ) }</h3>
+					{ preview ? (
+						<iframe
+							className="wml-preview"
+							title={ __( 'Email body preview', 'wpv-wml' ) }
+							src={ preview }
+							sandbox=""
+							referrerPolicy="no-referrer"
+						/>
+					) : (
+						<Notice status="warning" isDismissible={ false }>
+							{ __( 'The preview is not available.', 'wpv-wml' ) }
+						</Notice>
+					) }
+
+					<h3>{ __( 'Headers', 'wpv-wml' ) }</h3>
+					{ detail.headers.length === 0 ? (
+						<p>{ __( 'None', 'wpv-wml' ) }</p>
+					) : (
+						<pre className="wml-headers">
+							{ detail.headers.join( '\n' ) }
+						</pre>
+					) }
+
+					<h3>{ __( 'Attachments', 'wpv-wml' ) }</h3>
+					{ detail.attachments.length === 0 &&
+					detail.embeds.length === 0 ? (
+						<p>{ __( 'None', 'wpv-wml' ) }</p>
+					) : (
+						<ul className="wml-attachments">
+							{ detail.attachments.map( ( attachment, index ) => (
+								<li key={ `a${ index }` }>
+									{ sprintf(
+										/* translators: 1: file name, 2: file state. */
+										__( '%1$s (%2$s)', 'wpv-wml' ),
+										attachment.name,
+										attachmentNote( attachment )
+									) }
+								</li>
+							) ) }
+							{ detail.embeds.map( ( embed, index ) => (
+								<li key={ `e${ index }` }>
+									{ sprintf(
+										/* translators: %s: file name. */
+										__( '%s (inline image)', 'wpv-wml' ),
+										embed.name
+									) }
+								</li>
+							) ) }
+						</ul>
+					) }
+
+					{ ! detail.read_only && (
+						<div className="wml-detail-actions">
+							<Button
+								__next40pxDefaultSize
+								variant="secondary"
+								isDestructive
+								onClick={ () => onDelete( detail ) }
+							>
+								{ __( 'Delete', 'wpv-wml' ) }
+							</Button>
+						</div>
+					) }
+				</>
+			) }
+		</Modal>
+	);
+}

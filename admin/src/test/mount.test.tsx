@@ -1,6 +1,13 @@
 import { act } from 'react';
 
+import apiFetch from '@wordpress/api-fetch';
+
 import { mount, ROOT_ELEMENT_ID } from '../index';
+
+jest.mock( '@wordpress/api-fetch', () => ( {
+	__esModule: true,
+	default: jest.fn( () => new Promise( () => undefined ) ),
+} ) );
 
 declare global {
 	// eslint-disable-next-line no-var
@@ -33,8 +40,10 @@ describe( 'mount', () => {
 
 		expect( mounted ).toBe( true );
 		expect( container.querySelector( 'h1' )?.textContent ).toBe(
-			'WP Mail Log'
+			'Email Logs'
 		);
-		expect( container.textContent ).toContain( 'not active yet' );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/wml/v2/logs?page=1&per_page=20',
+		} );
 	} );
 } );
