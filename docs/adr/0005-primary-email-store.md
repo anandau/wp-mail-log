@@ -1,6 +1,6 @@
 # ADR-0005: Primary email store, read-only legacy log and optional migration
 
-Status: **Proposed** (decision requests D34–D37 on [PR #19](https://github.com/anandau/wp-mail-log/pull/19)). It replaces ADR-0002 only if Anand approves D34–D36. Exact DDL and behavior: [Phase 1C storage](../PHASE_1C_STORAGE.md).
+Status: **Accepted** by Anand on 2026-12-19 (D34 A, D35 B, D36 B, D37 A on [PR #19](https://github.com/anandau/wp-mail-log/pull/19#issuecomment-7860446387)); it replaces ADR-0002. Provisioning, counters and the failure table (D31–D33) are still open, and nothing is implemented until they are decided (D20). Exact DDL and behavior: [Phase 1C storage](../PHASE_1C_STORAGE.md).
 
 ## Context
 - **Lossy legacy table.** ADR-0002 kept `{prefix}wml_entries` as the source of truth and added companion details keyed by legacy ID. Under v1.1.6's fixed column sizes, emails with long recipient lists or subjects, array headers or attachments outside uploads cannot be stored faithfully. D25 D therefore omitted and counted them.
@@ -11,9 +11,9 @@ Status: **Proposed** (decision requests D34–D37 on [PR #19](https://github.com
 
 ## Decision (proposed)
 1. **New table.** Every email is stored in full in a new per-site table `{prefix}wml_emails` (D34), including WordPress 6.9 embeds. Values are captured raw at a `PHP_INT_MAX` `wp_mail` callback; a callback registered later at the same priority can still change the mail (documented limit). One insert per email, and nothing is skipped for size.
-2. **Old table read-only.** `{prefix}wml_entries` becomes read-only. It is shown in a separate Old log view until it is copied or deleted (D35).
-3. **Admin-chosen migration and delete.** Copied rows are identified by legacy `id` plus a length-framed content key, so reused or recreated IDs are never confused. An upgrade screen shows the old log's size and offers a resumable, background copy (all, 30 or 7 days) and an explicit, confirmed `DROP` of the old table. The drop removes `wml_db_version`, so that a later downgrade starts a fresh log instead of failing (D36). Neither ever happens automatically.
-4. **v1 routes.** The routes serve the new table with unchanged fields. v1 IDs of new records are offset beyond the legacy `INT` range, so a stale legacy ID can never act on a new email (D37).
+2. **Old table read-only.** `{prefix}wml_entries` becomes read-only. Rows that were not copied are shown read-only in the main list after the new emails, until they are copied or deleted (D35 B).
+3. **Admin-chosen migration and delete.** Copied rows are identified by legacy `id` plus the proven NULL-aware, length-framed content key (`EntryIdentity`), so reused or recreated IDs are never confused. An upgrade screen shows the old log's size and offers a resumable, background copy (all, 30 or 7 days) and an explicit, confirmed `DROP` of the old table. The drop removes `wml_db_version`, so that a later downgrade starts a fresh log instead of failing (D36). Neither ever happens automatically.
+4. **v1 routes.** The routes serve the new table with unchanged fields. v1 IDs of new records are offset beyond the legacy `INT` range, within an exact JavaScript-safe range, and parsed without rounding, so a stale legacy ID can never act on a new email. v1 needs 64-bit PHP and returns an error on 32-bit PHP (D37).
 5. **Supporting tables.** Provisioning, counters and the failure table follow D31–D33.
 
 ## Alternatives considered

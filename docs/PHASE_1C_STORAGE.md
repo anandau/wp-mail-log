@@ -1,6 +1,6 @@
 # Phase 1C: production storage proposal (decision request, D20)
 
-Status: **proposal, not approved.** Under D20, nothing in this document is implemented until Anand approves the exact DDL, provisioning and migration behavior. The decisions are requested on [PR #19](https://github.com/anandau/wp-mail-log/pull/19). Until cutover (1F), no production code path loads any of this, so no live site is provisioned or migrated before then.
+Status: **partly decided.** Anand decided D34 A, D35 B, D36 B and D37 A on 2026-12-19 ([PR #19](https://github.com/anandau/wp-mail-log/pull/19#issuecomment-7860446387)); D31–D33 are open. The round-4 corrections below (identity framing, v1 ID range) refine D34 and D37 within the corrections Codex required. Under D20, nothing in this document is implemented until D31–D33 are also decided. The decisions are requested on [PR #19](https://github.com/anandau/wp-mail-log/pull/19). Until cutover (1F), no production code path loads any of this, so no live site is provisioned or migrated before then.
 
 **Revision 2 (2026-12-19).** Anand directed a new storage model in conversation on 2026-12-19:
 - every new email is logged in full in a new table;
@@ -12,6 +12,8 @@ This revision turns that direction into exact proposals:
 - **D30**, the companion details table of revision 1, is **withdrawn**. The new table holds everything a details row held.
 - **D31–D33** are revised.
 - **D34–D37** are new.
+- **Round-4 corrections (Codex F4, F6):** the identity key uses the proven NULL-aware framing and is never NULL on a copied row; v1 IDs have an exact, lossless range and fail closed outside it, and v1 needs 64-bit PHP.
+- **D35 B (owner):** old rows that were not copied appear in the main list, read-only, after the new emails (see D35).
 - **Round-3 corrections (Codex F4–F8):** migration identity uses a content key (F4); embeds are stored (F5); v1 IDs of new records cannot collide with legacy IDs (F6); the capture-order claim is narrowed (F7); migration selection and completion are exact (F8).
 
 Revision 1 (companion details keyed by legacy ID, D25 omissions) is superseded by this document if D34–D36 are approved.
@@ -39,7 +41,7 @@ All new tables are per site (current `$wpdb->prefix`), InnoDB, and use the site'
 - Creating a table or migrating is never a step in sending mail. Capture never changes mail arguments, return values or sending.
 - Upgrading alone changes no existing data. A site whose admin never opens the upgrade screen keeps its old table exactly as it was.
 
-## D34: the email table and what is captured
+## D34: the email table and what is captured (decided: A)
 
 ```sql
 CREATE TABLE IF NOT EXISTS `{prefix}wml_emails` (
@@ -72,7 +74,7 @@ CREATE TABLE IF NOT EXISTS `{prefix}wml_emails` (
 |---|---|---|
 | `attempt_uuid` | UUID v4 of the attempt | new UUID v4 |
 | `legacy_id` | `NULL` | the old row's `id` |
-| `legacy_key` | `NULL` | the old row's identity key (below); with `legacy_id` unique, so the same old row is never copied twice |
+| `legacy_key` | `NULL` | the old row's identity key (D35), never `NULL` on a copied row; with `legacy_id` unique, so the same old row is never copied twice |
 | `created_gmt` | UTC time of capture | see D36 mapping |
 | `recipients` | JSON array of the `to` elements exactly as `wp_mail()` iterates them (a string is split on `,` as core does) | JSON array from `to_email` split on `, ` |
 | `subject` | as passed, unsanitized | as stored |
@@ -100,37 +102,42 @@ Alternatives:
 - **B.** As A, but capture at priority 10 as v1.1.6 does. The record then misses changes that later `wp_mail` filters make (for example a plugin adding a recipient or a footer).
 - **C.** As A, but sanitize values on the way in, as v1.1.6 does. Records then differ from what was actually sent, and resend sends the sanitized version.
 
-Recommendation (Claude Code): **A**.
+Decided: **A** (Anand, 2026-12-19), with the identity key as corrected in round 4.
 
-## D35: the old table becomes read-only
+## D35: the old table becomes read-only (decided: B)
+
+Anand chose **B** on 2026-12-19: old rows that were not copied are shown in the main list, not in a separate view.
 
 - From cutover, new emails go only to `wml_emails` (D34). The old table receives no new rows, edits or per-entry deletes from the new runtime.
-- **Old log view.** The admin shows rows of the old table that have not been copied in a separate, read-only **Old log** view:
-  - list, filters and a detail view with the isolated preview;
-  - no resend, forward or delete;
-  - rows that were copied are hidden. A row counts as copied only when `wml_emails` has its `legacy_id` **and** the same `legacy_key`, recomputed from the row as it is now (anti-join on the unique `legacy_source` index).
-
-  The view disappears when the old table is deleted or every row has been copied.
-- **Identity key.** `legacy_key` is the SHA-256 hex of the nine stored legacy columns in table order (`id` through `attachments_file`), each written as its byte length, `:`, then its bytes. This is the length-framed key proven in 0B-2 (`EntryIdentity`). MySQL computes the same value with `SHA2(CONCAT(LENGTH(id), ':', id, …), 256)` for the anti-join, and a test proves PHP and MySQL agree, including for multibyte text and empty values.
-  - **Same ID, different content.** If the old table was dropped and v1.1.6 recreated it after a downgrade, or a backup restore reused IDs, an old row with an already-used `id` but different content has a different key. It is shown in the Old log and can be copied. The earlier copy is kept as it is.
+- **One list, new emails first.** The main list (admin and v2) shows every row of `wml_emails`, newest first by `created_gmt`, then the old rows that were not copied, newest first by `id`. Old rows are marked "old log · read-only" and offer view and preview only: no resend, forward or delete.
+  - **Why this order.** Old rows can only be newer than new emails if v1.1.6 wrote them during a downgrade. Sorting both tables by one date would need a full scan of the old table on every page, because the old table has no date index and its `sent_date` is site-local text. With this order, each page reads at most one page from each table, using primary keys.
+  - **Paging.** With `N` matching new emails, a page that starts at offset `o` takes rows `o…` from `wml_emails`. If that is fewer than a page, it fills up from the old table at offset `max(0, o − N)`.
+  - **Filters** apply to both parts: date range (new: `created_gmt` converted to site time; old: `sent_date`, as v1.1.6 compares it) and the text filters on recipients, subject and body.
+  - **Total.** The number of old rows that were not copied is counted once and cached, because the old table is read-only. It is recounted after a migration batch, a delete of a copied record, or a re-upgrade. Filtered totals are counted per request, as v1.1.6 does today.
+  - **The old part disappears** when the old table is deleted or every row has been copied.
+- **Copied rows are hidden from the old part.** A row counts as copied only when `wml_emails` has its `legacy_id` **and** the same `legacy_key`, recomputed from the row as it is now (anti-join on the unique `legacy_source` index).
+- **Identity key.** `legacy_key` is exactly the key proven in 0B-2 (`tests/Proofs/Storage/EntryIdentity.php`). It is the SHA-256 hex of the nine stored legacy columns in table order (`id`, `to_email`, `subject`, `message`, `headers`, `attachments`, `sent_date`, `captured_gmt`, `attachments_file`). Each column is framed as `N` when it is `NULL`, otherwise as `S`, its byte length, `:`, then its bytes.
+  - In MySQL it is that file's `SQL_EXPRESSION`: `SHA2(CONCAT(IF(e.id IS NULL, 'N', CONCAT('S', LENGTH(e.id), ':', e.id)), …), 256)`, with one `IF` per column.
+  - `NULL` and the empty string therefore give different keys, and neither ever makes the whole key `NULL`. This matters because the v1.1.6 DDL allows `attachments_file` to be `NULL`.
+  - Every copied row must have a non-`NULL` `legacy_key`; the migration refuses to insert one without it.
+  - Tests prove that PHP and MySQL agree, including for multibyte text, empty strings and a `NULL` versus empty `attachments_file`. They also cover repeat copies, hiding from the list and report counts for those cases.
+  - **Same ID, different content.** If the old table was dropped and v1.1.6 recreated it after a downgrade, or a backup restore reused IDs, an old row with an already-used `id` but different content has a different key. It is shown as an old row and can be copied. The earlier copy is kept as it is.
   - **Same ID and identical content.** Such rows cannot be told apart and count as copied. No content is lost.
-  - **Deleting a copied record** from the new log deletes the only row that marks the old row as copied. While the old table still exists, the old row then shows in the Old log again and can be copied again. The delete confirmation says so.
+  - **Deleting a copied record** from the new log deletes the only row that marks the old row as copied. While the old table still exists, the old row then shows in the list again as an old row and can be copied again. The delete confirmation says so.
 - **Reports** (counts per day) add old rows that were not copied (same identity rule), so nothing is counted twice. The old log has no source data, so source reports show it as "not recorded".
-- If the old table is missing or unreadable, the admin works normally without the Old log view.
+- If the old table is missing or unreadable, the list shows the new emails only.
 - **Records:**
-  - ADR-0005 (proposed in this PR) replaces ADR-0002;
+  - ADR-0005 replaces ADR-0002;
   - D25 D (omit and count unrepresentable emails) and D05 (companion details keyed by legacy ID) are superseded;
   - the 1B legacy writer is removed from the capture path, and the legacy repository keeps reads only;
   - 1B's "create a missing legacy table" step is removed, so the new runtime never recreates a deleted old table.
 
-Alternatives:
-- **A.** Separate read-only Old log view, as above.
-- **B.** Old rows merged into the main list. Paging across two tables by date is approximate, because `sent_date` is site-local text and `created_gmt` is UTC; around time zone or daylight-saving changes the order can be wrong. It also needs more query work in 1D.
-- **C.** As A, but per-entry delete stays allowed in the Old log view (as v1.1.6 allows today).
+Alternatives that were offered:
+- **A.** A separate read-only Old log view.
+- **B.** Old rows merged into the main list. **Chosen.** The order described above replaces the strict date order that revision 2 described as approximate.
+- **C.** As A, but with per-entry delete kept.
 
-Recommendation (Claude Code): **A**, as directed.
-
-## D36: upgrade screen, migration and deleting the old table
+## D36: upgrade screen, migration and deleting the old table (decided: B)
 
 **Upgrade screen.** A `manage_options` user on a site where the old table exists and has rows that have not been copied sees an admin notice linking to the screen. The notice can be dismissed, and the screen stays reachable from the plugin settings. The screen shows, as of a stated time and cached for one hour:
 - the number of old emails;
@@ -152,7 +159,7 @@ Choices:
   - Each batch selects up to 500 old rows with `id > cursor AND id <= snapshot_max` and, for a 7- or 30-day scope, `sent_date >= cutoff`, ordered by `id`.
   - Rows are inserted one at a time, in order. A row whose (`legacy_id`, `legacy_key`) already exists is counted as already copied (`INSERT … ON DUPLICATE KEY UPDATE legacy_id = legacy_id`, then the affected-row count tells which happened).
   - The cursor is saved after each row whose insert succeeded or which was already copied, so an interrupted run resumes at the first unsaved row.
-  - **If a row's insert fails:** the batch stops, the cursor stays before that row, and the next run retries it. After three failed tries, the row is counted as skipped (`copy_failed`), stays in the old table and in the Old log, and the cursor moves past it.
+  - **If a row's insert fails:** the batch stops, the cursor stays before that row, and the next run retries it. After three failed tries, the row is counted as skipped (`copy_failed`), stays in the old table and in the list as an old row, and the cursor moves past it.
   - A run stops after 20 seconds.
 - **Runners.** A chained single WP-Cron event (`wml_legacy_migration`) runs batches until the migration is done. While the screen is open, an authenticated REST step (`POST wml/v2/migration/step`, `manage_options`) also runs batches, so progress is faster. A `GET_LOCK` per site ensures only one batch runs at a time.
 - **Controls.** The screen shows progress (copied, skipped, remaining) and can pause, resume or cancel. Cancelling keeps the rows already copied as normal log entries.
@@ -206,15 +213,19 @@ Alternatives:
 - **B.** As A, plus a "Download old log as CSV" button on the screen before deleting. This brings Phase 2 export forward for the old log only. The file contains personal data, is generated in batches, and has cells escaped against spreadsheet formula injection.
 - **C.** No migration. The old log can only stay read-only or be deleted.
 
-Recommendation (Claude Code): **B**. It gives cautious users a readable copy before an irreversible delete, at modest cost. A CSV is not a restorable backup, and the warning keeps telling users to take a backup.
+Decided: **B** (Anand, 2026-12-19). Claude Code had recommended B: it gives cautious users a readable copy before an irreversible delete, at modest cost. A CSV is not a restorable backup, and the warning keeps telling users to take a backup.
 
-## D37: the `wml/v1` API after cutover
+## D37: the `wml/v1` API after cutover (decided: A)
 
 Alternatives:
 - **A.** The four v1 routes serve `wml_emails`, with v1 IDs moved out of the legacy range:
-  - **v1 ID** = `email_id + 2147483648`. Legacy `id` is a signed `INT`, so it is never larger than 2147483647, and a v1 ID can never equal a legacy ID, whatever v1.1.6 writes after a downgrade. The field stays an integer; JavaScript handles it exactly.
+  - **v1 ID** = `email_id + 2147483648`. Legacy `id` is a signed `INT`, so it is never larger than 2147483647, and a v1 ID can never equal a legacy ID, whatever v1.1.6 writes after a downgrade.
+  - **Exact range.** A v1 ID is valid only from 2147483648 to 9007199254740991 (2^53 − 1), so it is an exact integer in JSON and in JavaScript. An email whose `email_id` is above 9007197107257343 (2^53 − 1 − 2147483648) is left out of v1 lists, and v1 requests can never name it. It stays fully available in the admin and v2, where IDs are strings. At one email per millisecond, that limit is about 285,000 years away.
+  - **Lossless parsing.** v1 IDs in requests are accepted only as a JSON integer or a string of 1–16 ASCII digits. They are checked against the range as integers, never through `absint`, a float or clamping. Anything else (negative, fractional, exponent, too long, out of range) is treated as an ID that cannot be found, and is never rounded to another record.
+  - **64-bit PHP.** On 32-bit PHP (`PHP_INT_SIZE` < 8), these IDs do not fit in a PHP integer. All four v1 routes then return `wml_v1_unsupported_platform` (HTTP 501) instead of list, delete or replay results. The admin and v2 keep working, because they use string IDs. This is a stated limit of v1 only. The plugin's supported platform (PHP 8.1+, WordPress 6.9+) is unchanged, and the 1F platform guard does not refuse 32-bit PHP.
+  - **Bulk delete.** If a delete list contains any invalid, out-of-range or legacy-range ID, the whole request is refused and nothing is deleted.
   - **Stale requests:** a `delete` or `send_mail` request with an ID of 2147483647 or less is a pre-upgrade legacy ID. It is refused with the response v1.1.6 gives for an ID it cannot find, and never touches any record. Old rows are read-only (D35).
-  - **Visible compatibility change:** v1 ID numbers differ from before. A client that saved IDs before the upgrade gets "not found" instead of acting on another email. Tests prove that stale delete, resend and forward requests cannot affect new records.
+  - **Visible compatibility change:** v1 ID numbers differ from before. A client that saved IDs before the upgrade gets "not found" instead of acting on another email. Tests prove that stale delete, resend and forward requests cannot affect new records. They also cover: the minimum offset (email 1 is v1 ID 2147483649); the upper boundary and one past it; overflow strings; mixed bulk deletes; 32-bit behavior (simulated through an injected integer size); and downgrade and re-upgrade.
   - **Request and response fields stay identical:**
     - `to_email` is the recipients joined with `, `;
     - `message` gets `wp_kses` on output, as v1.1.6 stored it;
@@ -223,12 +234,12 @@ Alternatives:
     - `files` and `dataFile` list attachment references inside uploads.
   - **Filters and date range** apply to the same fields.
   - **Unchanged:** the D27 fixes and replay safety, including refusing attachments outside uploads.
-  - **Old log:** not exposed through v1.
+  - **Old rows:** not exposed through v1.
   - **Effect:** tools that use v1 see current email.
 - **B.** v1 serves only the read-only old table. Listing works; delete, resend and forward are refused. Tools using v1 see no new email.
 - **C.** Remove v1 at cutover. Breaks the D07 compatibility contract.
 
-Recommendation (Claude Code): **A**.
+Decided: **A** (Anand, 2026-12-19), with the round-4 range and platform rules above.
 
 ## D31: emails that could not be logged
 
@@ -345,4 +356,4 @@ Only what is approved, under `src/`, still not loaded by `wp-mail-log.php`:
   - legacy table, rows, DDL and options byte-identical throughout;
   - per-mail cost against v1.1.6, including a 10 MB body.
 
-1D and 1E then add the reads, the Old log view and the reports, and 1G adds the upgrade screen, migration and delete (D36).
+1D and 1E then add the reads (the main list including old rows), the reports, and 1G adds the upgrade screen, migration and delete (D36).
