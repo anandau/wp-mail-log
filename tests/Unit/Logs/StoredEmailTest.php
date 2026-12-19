@@ -108,7 +108,56 @@ final class StoredEmailTest extends TestCase {
 			'attachment name int'   => array( array( 'attachments' => '[{"path":"/u/a","name":3}]' ) ),
 			'attachment not object' => array( array( 'attachments' => '["/u/a"]' ) ),
 			'embeds null'           => array( array( 'embeds' => 'null' ) ),
+			'attachment list item'  => array( array( 'attachments' => '[["/u/a"]]' ) ),
 		);
+	}
+
+	/**
+	 * JSON objects in a list column, including empty and numeric-key objects,
+	 * are not lists (round-0 F2).
+	 *
+	 * @return array<string, array{0: array<string, string>}>
+	 */
+	public static function objects(): array {
+		$cases = array();
+		foreach ( array( 'recipients', 'headers', 'attachments', 'embeds' ) as $column ) {
+			$cases[ "$column {}" ]        = array( array( $column => '{}' ) );
+			$cases[ "$column numeric" ]   = array( array( $column => '{"0":"x"}' ) );
+			$cases[ "$column numeric 2" ] = array( array( $column => '{"0":"x","1":"y"}' ) );
+		}
+		$cases['attachments numeric object'] = array( array( 'attachments' => '{"0":{"path":"/u/a"}}' ) );
+
+		return $cases;
+	}
+
+	/**
+	 * Objects in list columns.
+	 *
+	 * @dataProvider objects
+	 *
+	 * @param array<string, string> $overrides Column overrides.
+	 */
+	public function test_objects_are_not_lists( array $overrides ): void {
+		$this->assertFalse( StoredEmail::from_row( self::row( $overrides ) )->intact );
+	}
+
+	/**
+	 * Empty JSON lists stay valid.
+	 */
+	public function test_empty_lists_are_intact(): void {
+		$email = StoredEmail::from_row(
+			self::row(
+				array(
+					'headers'     => '[]',
+					'attachments' => '[]',
+					'embeds'      => '[]',
+				)
+			)
+		);
+
+		$this->assertTrue( $email->intact );
+		$this->assertSame( array(), $email->attachments );
+		$this->assertSame( 0, $email->embeds );
 	}
 
 	/**

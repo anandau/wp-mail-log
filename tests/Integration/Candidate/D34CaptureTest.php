@@ -120,9 +120,9 @@ final class D34CaptureTest extends CandidateTestCase {
 	}
 
 	/**
-	 * Recipient equality matches the list form and the string form core
-	 * splits, as typed; LIKE escapes JSON and wildcards. As in v1.1.6, "=" does
-	 * not ignore spacing after commas that the stored recipients lack or have.
+	 * Recipient filters compare the list as v1 shows it, joined with ", " (D40);
+	 * LIKE escapes JSON and wildcards. As in v1.1.6, "=" compares that whole
+	 * string, so a value without the space after each comma does not match.
 	 */
 	public function test_recipient_filters_on_string_input(): void {
 		wp_mail( 'x@example.test, y@example.test', 'S', 'M' );
@@ -141,9 +141,74 @@ final class D34CaptureTest extends CandidateTestCase {
 		$this->assertSame( array( 'x@example.test, y@example.test' ), array_column( $this->listed( $filter( '=', 'x@example.test, y@example.test' ) ), 'to_email' ) );
 		$this->assertSame( array(), $this->listed( $filter( '=', 'x@example.test,y@example.test' ) ) );
 		$this->assertSame( array( 'p@example.test, q@example.test' ), array_column( $this->listed( $filter( '=', 'p@example.test, q@example.test' ) ), 'to_email' ) );
-		$this->assertSame( array( 'p@example.test, q@example.test' ), array_column( $this->listed( $filter( '=', 'p@example.test,q@example.test' ) ), 'to_email' ) );
+		$this->assertSame( array(), $this->listed( $filter( '=', 'p@example.test,q@example.test' ) ) );
 		$this->assertSame( array( 'quote"100%@example.test' ), array_column( $this->listed( $filter( 'LIKE', 'e"100%' ) ), 'to_email' ) );
 		$this->assertSame( array(), $this->listed( $filter( 'LIKE', 'e"1000' ) ) );
+	}
+
+	/**
+	 * D40 (round-0 F1): subject and body filters search the stored email, as
+	 * sent; recipient filters search the list as v1 shows it, with spaces
+	 * around each recipient ignored. Negated operators are the exact
+	 * complement, and totals follow the filter.
+	 */
+	public function test_filters_follow_d40(): void {
+		wp_mail( 'a@example.test, b@example.test', 'Hello <b>World</b>', '<p>Body <em>text</em></p>' );
+		wp_mail( array( ' c@example.test ', '  d@example.test' ), 'Plain', 'Other' );
+		wp_mail( array( 'e@example.test' ), 'Third', 'Third' );
+
+		$query  = static fn( string $key, string $operator, string $value ): array => array(
+			'filter' => array(
+				array(
+					'key'      => $key,
+					'operator' => $operator,
+					'value'    => $value,
+				),
+			),
+		);
+		$listed = function ( array $params ): array {
+			$data = $this->post_json(
+				'/wml/v1/wml_logs',
+				array_merge(
+					array(
+						'pageIndex' => 0,
+						'pageSize'  => 100,
+					),
+					$params
+				)
+			)->get_data();
+			$this->assertSame( count( $data['data'] ), (int) $data['totalRows'], 'The total follows the filter.' );
+
+			return array_column( $data['data'], 'subject' );
+		};
+		$all = array( 'Third', 'Plain', 'Hello World' );
+		$this->assertSame( $all, $listed( array() ) );
+
+		$cases = array(
+			// The stored subject and body, not the sanitized display.
+			array( 'subject', 'LIKE', '<b>World', array( 'Hello World' ) ),
+			array( 'subject', 'LIKE', 'Hello World', array() ),
+			array( 'subject', '=', 'Hello <b>World</b>', array( 'Hello World' ) ),
+			array( 'subject', '=', 'Hello World', array() ),
+			array( 'message', 'LIKE', '<em>text', array( 'Hello World' ) ),
+			array( 'message', 'LIKE', 'Body text', array() ),
+			// Recipients as shown: joined with ", ", spaces around each ignored.
+			array( 'to_email', '=', 'a@example.test, b@example.test', array( 'Hello World' ) ),
+			array( 'to_email', '=', 'c@example.test, d@example.test', array( 'Plain' ) ),
+			array( 'to_email', 'LIKE', 'a@example.test, b@ex', array( 'Hello World' ) ),
+			array( 'to_email', 'LIKE', 'test, d@', array( 'Plain' ) ),
+			array( 'to_email', 'LIKE', 'c@example.test,', array( 'Plain' ) ),
+			array( 'to_email', 'LIKE', ' c@example', array() ),
+			array( 'to_email', '=', 'e@example.test', array( 'Third' ) ),
+		);
+		foreach ( $cases as $case ) {
+			list( $key, $operator, $value, $expected ) = $case;
+			$this->assertSame( $expected, $listed( $query( $key, $operator, $value ) ), "$key $operator $value" );
+			$negated = '=' === $operator ? '!=' : 'NOT LIKE';
+			$this->assertSame( array_values( array_diff( $all, $expected ) ), $listed( $query( $key, $negated, $value ) ), "$key $negated $value" );
+		}
+
+		$this->assertSame( array( 'Third' ), array_column( $this->listed( array( 'pageSize' => 1 ) + $query( 'to_email', 'NOT LIKE', ', ' ) ), 'subject' ) );
 	}
 
 	/**

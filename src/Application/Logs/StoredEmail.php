@@ -61,9 +61,10 @@ final class StoredEmail {
 
 		$attachments = array();
 		foreach ( self::decode( $row['attachments'] ?? null, $intact ) as $item ) {
-			$path = is_array( $item ) ? ( $item['path'] ?? null ) : null;
-			$ref  = is_array( $item ) ? ( $item['ref'] ?? null ) : null;
-			$name = is_array( $item ) ? ( $item['name'] ?? null ) : null;
+			$fields = $item instanceof \stdClass ? get_object_vars( $item ) : array();
+			$path   = $fields['path'] ?? null;
+			$ref    = $fields['ref'] ?? null;
+			$name   = $fields['name'] ?? null;
 			if ( ( ! is_string( $path ) && ! is_string( $ref ) ) || ( null !== $name && ! is_string( $name ) ) ) {
 				$intact = false;
 				continue;
@@ -105,12 +106,16 @@ final class StoredEmail {
 	/**
 	 * A JSON list column, or an empty list (marking the row not intact) when it is not one.
 	 *
+	 * Decoded without converting objects to arrays, so a JSON object (including
+	 * `{}` and `{"0": ...}`) is never mistaken for a list. Objects inside the list
+	 * stay `stdClass`.
+	 *
 	 * @param mixed $json   Column value.
 	 * @param bool  $intact Cleared when the value is not a JSON list.
 	 * @return list<mixed>
 	 */
 	private static function decode( mixed $json, bool &$intact ): array {
-		$value = is_string( $json ) ? json_decode( $json, true ) : null;
+		$value = is_string( $json ) ? json_decode( $json ) : null;
 		if ( ! is_array( $value ) || ! array_is_list( $value ) ) {
 			$intact = false;
 

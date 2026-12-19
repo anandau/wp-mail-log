@@ -239,7 +239,7 @@ Alternatives:
     - `headers` are the lines joined with CRLF;
     - `sent_date` is `created_gmt` in site time, formatted `Y/m/d H:i:s`;
     - `files` and `dataFile` list attachment references inside uploads.
-  - **Filters and date range** apply to the same fields.
+  - **Filters and date range** apply to the same fields, with one exception decided under D40 (2026-12-19): subject and body filters search the stored email as it was sent, not the sanitized text v1 displays, so HTML in a subject or body is matched as stored. Recipient filters search the list as v1 shows it (joined with ", ", up to three spaces around each recipient ignored).
   - **Unchanged:** the D27 fixes and replay safety, including refusing attachments outside uploads.
   - **Old rows:** not exposed through v1.
   - **Effect:** tools that use v1 see current email.

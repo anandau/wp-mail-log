@@ -278,6 +278,15 @@ final class D27ReplayTest extends CandidateTestCase {
 			array( 'headers' => '[1]' ),
 			array( 'recipients' => 'r@example.test' ),
 			array( 'embeds' => 'null' ),
+			// Round-0 F2: JSON objects, including empty and numeric-key ones, are not lists.
+			array( 'recipients' => '{}' ),
+			array( 'headers' => '{}' ),
+			array( 'attachments' => '{}' ),
+			array( 'embeds' => '{}' ),
+			array( 'headers' => '{"0":"X-A: 1"}' ),
+			array( 'recipients' => '{"0":"r@example.test"}' ),
+			array( 'attachments' => '{"0":{"path":"/x"}}' ),
+			array( 'embeds' => '{"0":{"cid":"a"}}' ),
 		);
 		foreach ( $damaged as $columns ) {
 			$id = $this->insert_row();
@@ -295,6 +304,20 @@ final class D27ReplayTest extends CandidateTestCase {
 			}
 		}
 		$this->assertSame( array(), $this->sent );
+
+		// Valid empty lists still replay.
+		$id = $this->insert_row();
+		$this->update_email(
+			$id,
+			array(
+				'headers'     => '[]',
+				'attachments' => '[]',
+				'embeds'      => '[]',
+			)
+		);
+		$this->assertTrue( $this->send( $id, 'resend' ) );
+		$this->assertTrue( $this->send( $id, 'forward' ) );
+		$this->assertCount( 2, $this->sent );
 	}
 
 	/**

@@ -23,6 +23,16 @@ use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
 final class EmailRepository {
 
 	/**
+	 * SQL for the stored recipient list as v1 shows it (D40).
+	 *
+	 * The compact JSON list has a space after an opening quote or before a
+	 * closing quote only at the edge of a recipient, so three rounds of
+	 * removing one such space each trim up to three spaces per side. The outer
+	 * `["` and `"]` are cut and each `","` becomes ", ". `[]` gives ''.
+	 */
+	private const RECIPIENTS_AS_SHOWN = "REPLACE( SUBSTRING( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( recipients, '\" ', '\"' ), ' \"', '\"' ), '\" ', '\"' ), ' \"', '\"' ), '\" ', '\"' ), ' \"', '\"' ), 3, CHAR_LENGTH( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( recipients, '\" ', '\"' ), ' \"', '\"' ), '\" ', '\"' ), ' \"', '\"' ), '\" ', '\"' ), ' \"', '\"' ) ) - 4 ), '\",\"', ', ' )";
+
+	/**
 	 * Creates the repository.
 	 *
 	 * @param wpdb $db Connection; its prefix follows switch_to_blog().
@@ -171,15 +181,18 @@ final class EmailRepository {
 	}
 
 	/**
-	 * Filter clauses grouped in one parenthesized expression (D27), on the
-	 * fields v1 shows (D37).
+	 * Filter clauses grouped in one parenthesized expression (D27).
 	 *
-	 * `subject` and `message` compare the stored text. `to_email` compares the
-	 * recipients: LIKE and NOT LIKE search the stored JSON for the value as
-	 * JSON text, so a value within one recipient matches; = and != compare the
-	 * whole list with the value split on commas, either as typed (the string
-	 * form core splits) or with each part trimmed (the list form). A list
-	 * whose elements carry other surrounding whitespace matches LIKE but not =.
+	 * `subject` and `message` compare the stored text, the email as it was sent
+	 * (D40), not the sanitized text v1 displays: a subject stored as
+	 * `Hello <b>World</b>` matches `<b>World`, not `Hello World`.
+	 *
+	 * `to_email` compares the recipients as v1 displays them: the list joined
+	 * with ", ", with up to three spaces around each recipient ignored (core's
+	 * string form `a@x, b@x` is stored as `["a@x"," b@x"]`). The value is
+	 * compared in its JSON-escaped form, as the list is stored. Other
+	 * whitespace around a recipient (tabs, line breaks, more spaces) is
+	 * compared as stored.
 	 *
 	 * @param LogQuery $query Validated query.
 	 * @return array{0: literal-string, 1: list<string>}
@@ -203,27 +216,14 @@ final class EmailRepository {
 				continue;
 			}
 
-			if ( $like ) {
-				$encoded = self::json( $filter['value'] );
-				if ( null === $encoded ) {
-					$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
-					continue;
-				}
-				$clauses[] = '( recipients ' . $operator . ' %s )';
-				$values[]  = '%' . $this->db->esc_like( substr( $encoded, 1, -1 ) ) . '%';
-				continue;
-			}
-
-			$parts   = explode( ',', $filter['value'] );
-			$as_list = self::json( $parts );
-			$trimmed = self::json( array_map( 'trim', $parts ) );
-			if ( null === $as_list || null === $trimmed ) {
+			$encoded = self::json( $filter['value'] );
+			if ( null === $encoded ) {
 				$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
 				continue;
 			}
-			$clauses[] = '( recipients ' . ( $negated ? 'NOT IN' : 'IN' ) . ' ( %s, %s ) )';
-			$values[]  = $as_list;
-			$values[]  = $trimmed;
+			$inner     = substr( $encoded, 1, -1 );
+			$clauses[] = '( ' . self::RECIPIENTS_AS_SHOWN . ' ' . $operator . ' %s )';
+			$values[]  = $like ? '%' . $this->db->esc_like( $inner ) . '%' : $inner;
 		}
 		if ( array() === $clauses ) {
 			return array( '', array() );
