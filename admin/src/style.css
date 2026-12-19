@@ -1,0 +1,84 @@
+.wml-admin .wml-delivery-note {
+	margin: 12px 0;
+}
+.wml-admin .wml-filters {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	padding: 12px 16px;
+	margin: 12px 0;
+}
+.wml-admin .wml-condition {
+	margin: 12px 0 0;
+	padding: 0;
+	border: 0;
+}
+.wml-admin .wml-filter-actions {
+	margin-top: 12px;
+}
+.wml-admin .wml-toolbar {
+	margin: 12px 0;
+}
+.wml-admin .wml-log-table .check-column {
+	width: 2.2em;
+	vertical-align: middle;
+}
+.wml-admin .wml-log-table .wml-recipients {
+	overflow-wrap: anywhere;
+}
+.wml-admin .wml-log-table .wml-open {
+	text-align: left;
+	height: auto;
+	white-space: normal;
+}
+.wml-admin .wml-old-tag {
+	margin-left: 6px;
+	padding: 0 6px;
+	border-radius: 2px;
+	background: #f0f0f1;
+	color: #50575e;
+	font-size: 12px;
+}
+.wml-status {
+	display: inline-block;
+	padding: 0 8px;
+	border-radius: 2px;
+	font-size: 12px;
+	line-height: 20px;
+	background: #f0f0f1;
+	color: #1e1e1e;
+}
+.wml-status--error {
+	background: #fcf0f1;
+	color: #8a2424;
+}
+.wml-status--warning {
+	background: #fcf9e8;
+	color: #6c4a00;
+}
+.wml-status--muted {
+	color: #50575e;
+}
+.wml-detail .wml-fields {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 6px 16px;
+}
+.wml-detail .wml-fields dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.wml-detail .wml-preview {
+	width: 100%;
+	min-height: 360px;
+	border: 1px solid #c3c4c7;
+	background: #fff;
+}
+.wml-detail .wml-headers {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	background: #f6f7f7;
+	padding: 8px;
+}
+.wml-detail .wml-detail-actions {
+	margin-top: 16px;
+}

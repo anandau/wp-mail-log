@@ -25,8 +25,8 @@ final class AssetManifest {
 	 * @param string[] $dependencies Registered script handles the bundle needs.
 	 * @param string   $version      Content hash used for cache busting.
 	 *
-	 * @phpstan-param list<string>     $dependencies
-	 * @phpstan-param non-empty-string $version
+	 * @phpstan-param list<non-empty-string> $dependencies
+	 * @phpstan-param non-empty-string       $version
 	 */
 	private function __construct(
 		public readonly array $dependencies,
@@ -67,16 +67,18 @@ final class AssetManifest {
 			throw new InvalidArgumentException( 'Admin asset manifest dependencies must be a list.' );
 		}
 
+		$handles = array();
 		foreach ( $dependencies as $handle ) {
-			if ( ! is_string( $handle ) || 1 !== preg_match( '/^[a-z0-9][a-z0-9._-]*$/', $handle ) ) {
+			if ( ! is_string( $handle ) || '' === $handle || 1 !== preg_match( '/^[a-z0-9][a-z0-9._-]*$/', $handle ) ) {
 				throw new InvalidArgumentException( 'Admin asset manifest contains an invalid script handle.' );
 			}
+			$handles[] = $handle;
 		}
 
 		if ( ! is_string( $version ) || '' === $version ) {
 			throw new InvalidArgumentException( 'Admin asset manifest version must be a non-empty string.' );
 		}
 
-		return new self( $dependencies, $version );
+		return new self( $handles, $version );
 	}
 }

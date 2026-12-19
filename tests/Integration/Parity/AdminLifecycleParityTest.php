@@ -144,9 +144,31 @@ class AdminLifecycleParityTest extends ParityTestCase {
 	}
 
 	/**
-	 * The shared admin stylesheet loads on every admin screen; the app only on its own page.
+	 * The shared admin stylesheet loads on every admin screen.
 	 *
 	 * @group parity-1e
+	 */
+	public function test_shared_stylesheet_on_every_screen(): void {
+		foreach ( array(
+			'dashboard'                 => 'index.php',
+			'toplevel_page_wp-mail-log' => 'toplevel_page_wp-mail-log',
+		) as $screen => $hook ) {
+			wp_dequeue_style( 'wml-admin-style' );
+			set_current_screen( $screen );
+			do_action( 'admin_enqueue_scripts', $hook ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
+			$this->assertTrue( wp_style_is( 'wml-admin-style', 'enqueued' ), $screen );
+			$this->assertStringEndsWith( 'assets/css/admin.css', (string) wp_styles()->registered['wml-admin-style']->src );
+		}
+		set_current_screen( 'front' );
+	}
+
+	/**
+	 * The v1.1.6 Vue app (`log-js` with `WmlGlobalVar`) loads only on its own
+	 * page. D04 replaces it with the React admin; the candidate is tested by
+	 * tests/Integration/Candidate/D04AdminScreenTest.
+	 *
+	 * @group parity-1e
+	 * @group parity-change-d04
 	 */
 	public function test_asset_scope(): void {
 		set_current_screen( 'dashboard' );

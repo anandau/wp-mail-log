@@ -1,15 +1,16 @@
 # WP Mail Log status
 
 Updated 2026-12-19. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: Phase 1 checkpoint 1D-2 (issue #5), on `feature/phase-1d-preview` (PR #23): isolated preview routes (sandboxed `text/html` with a strict CSP) and the list measurements at 100,000 and 1,000,000 rows, with the three query changes they led to (deferred join, cached email totals, per-row copied check). Inactive: not loaded by `wp-mail-log.php`.
+- Active task: Phase 1 checkpoint 1E-1 (issue #5), on `feature/phase-1e-admin`: the React admin screen (`src/Admin/AdminPage`, `admin/src`) with the list, filters, "Newer"/"Older" paging, full view with the sandboxed preview, and delete. Inactive: not loaded by `wp-mail-log.php`.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email (D05, D25 superseded; D30 withdrawn).
 - CI: GitHub Actions refuses to start jobs (account billing). Under D39 a full local run of the CI matrix replaces it until Actions runs again; full GitHub CI on modernization is required before 1F.
-- Next: Codex reviews round 2 of PR #23 (local CI under D39), the last round before Anand's authorization is needed; Claude Code merges under D29 after approval, then starts 1E.
+- Next: Claude Code opens the 1E-1 PR with a full local CI run under D39; Codex reviews round 0.
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-19: 1D-2 merged (PR #23, `2a7a3b6`) after Codex approval (round 2); 1E-1 started.
 - 2026-12-19: PR #23 round-1 review (changes_required, F1 remainder) addressed: pages that may hold old rows are placed from an exact count.
 - 2026-12-19: PR #23 round-0 review (changes_required, F1) addressed: a cached total never skips reading new emails.
 - 2026-12-19: 1D-2 built: preview routes, list measurements (`docs/proofs/PHASE_1D_LIST_MEASUREMENTS.md`); page 1 at 1.5M emails from 6.8 s to under 2 ms.

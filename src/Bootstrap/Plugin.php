@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WPVibes\WPMailLog\Bootstrap;
 
 use wpdb;
+use WPVibes\WPMailLog\Admin\AdminPage;
 use WPVibes\WPMailLog\Application\Capture\OmissionRecorder;
 use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogList;
@@ -50,6 +51,13 @@ final class Plugin {
 	private LegacyEntryRepository $legacy;
 
 	/**
+	 * The email log admin screen (1E).
+	 *
+	 * @var AdminPage
+	 */
+	private AdminPage $admin;
+
+	/**
 	 * Creates the runtime.
 	 *
 	 * @param wpdb                                  $db           Database connection; its prefix follows switch_to_blog().
@@ -70,6 +78,7 @@ final class Plugin {
 		$this->uploads = $uploads ?? new SiteUploads();
 		$this->store   = new StoreRuntime( $db, $plugin_dir, null, $omissions );
 		$this->legacy  = new LegacyEntryRepository( $db );
+		$this->admin   = new AdminPage( rtrim( $plugin_dir, '/\\' ), plugin_dir_url( rtrim( $plugin_dir, '/\\' ) . '/wp-mail-log.php' ) );
 	}
 
 	/**
@@ -90,11 +99,13 @@ final class Plugin {
 	}
 
 	/**
-	 * Registers the runtime's hooks for a normal request. Unlike v1.1.6, nothing
-	 * checks or creates the old table on plugins_loaded (D35).
+	 * Registers the runtime's hooks for a normal request: capture and the
+	 * admin screen. Unlike v1.1.6, nothing checks or creates the old table on
+	 * plugins_loaded (D35).
 	 */
 	public function register_lifecycle(): void {
 		$this->register_capture();
+		$this->admin->register();
 	}
 
 	/**
