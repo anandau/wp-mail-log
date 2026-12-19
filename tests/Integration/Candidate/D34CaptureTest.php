@@ -240,7 +240,7 @@ final class D34CaptureTest extends CandidateTestCase {
 
 			return array_column( $data['data'], 'subject' );
 		};
-		$all = array( 'Plain', 'Odd', 'Quoted' );
+		$all    = array( 'Plain', 'Odd', 'Quoted' );
 		$this->assertSame( '"Alice Example" <alice@example.test>, "Bob  B" <bob@example.test>', $this->listed()[2]['to_email'] );
 
 		$cases = array(
