@@ -33,19 +33,21 @@ Median of five runs, in milliseconds. "100k" means N = 100,000 (150,000 new emai
 
 | Operation | 100k | 1M |
 |---|---:|---:|
-| **Page 1, unfiltered** | 1.1 | 1.5 |
-| Page at the middle of the new emails (offset 75k / 750k) | 50 | 1,225 |
-| Page spanning the last new emails and the first old rows | 91 | 4,584 |
-| Page in the middle of the old rows | 265 | 5,938 |
-| Page 1, subject contains text | 482 | 4,066 |
-| Page 1, one-month date range | 123 | 2,165 |
-| Page 1, "with failure" | 3.7 | 4.3 |
-| Email detail | 0.4 | 0.6 |
-| Failure panel | 3.2 | 3.8 |
-| Recount of the cached email totals (at most hourly, or after a delete) | 221 | 4,809 |
-| Recount of the cached old-row total (when its fingerprint changes) | 288 | 3,359 |
+| **Page 1, unfiltered** | 1.4 | 1.4 |
+| Page at the middle of the new emails (offset 75k / 750k) | 43 | 1,051 |
+| Page spanning the last new emails and the first old rows | 175 | 8,879 |
+| Page in the middle of the old rows | 222 | 6,229 |
+| Page 1, subject contains text | 278 | 3,116 |
+| Page 1, one-month date range | 102 | 2,227 |
+| Page 1, "with failure" | 3.3 | 4.2 |
+| Email detail | 0.4 | 0.4 |
+| Failure panel | 2.8 | 3.3 |
+| Recount of the cached email totals (at most hourly, after a delete, or on a page that may hold old rows) | 128 | 4,562 |
+| Recount of the cached old-row total (when its fingerprint changes) | 236 | 3,263 |
 
-A page in the old part also reads the new part past its cached end (4.1). That is an index-only scan of every new email, about 4 s of the 5.9 s at 1M. Before review round 0 F1 that read was skipped and the same page took 2.1 s, but a late commit could then be hidden.
+**A page that may hold old rows recounts the new emails exactly** (4.1): about 4.5 s of the 6.2–8.9 s at 1M. The spanning page also skips 1.5 million new emails' index entries.
+- Before review round 0 F1, these pages trusted the cached total and the old-part page took 2.1 s.
+- A stale cached total could then hide a late-committed email, or move the start of the old rows.
 
 Plans at 1M (abridged):
 
@@ -72,8 +74,10 @@ The test asserts the plan properties of each fix:
   - an email whose ID was allocated before the count but committed after it, as with a slow transaction, is still counted;
   - so is any other change inside the window.
 - The cache is cleared by the one delete path (`DeleteService`) and by activation.
-- **The cache never decides which emails a page shows** (review round 0, F1). `page()` reads the new part even past the cached total, using the covering index alone. A page that shows more or fewer emails than the cached total promises triggers an immediate recount.
-  - A late commit further below the cached highest ID than the window can therefore leave the reported total briefly one short, but the email is still listed at its place.
+- **The cache never decides which rows a page shows** (review rounds 0 and 1, F1):
+  - A page that reaches the cached end of the new part, and so may hold old rows, is placed from a fresh exact count, so the boundary between new emails and old rows is always exact.
+  - A page inside the new part uses the cache and recounts when it shows fewer emails than the cached total promises.
+  - A late commit further below the cached highest ID than the window can leave the total reported on a page inside the new part briefly one short. It never hides an email or moves the start of the old rows.
 - Every cache is recounted after an hour, which bounds any other change (direct SQL outside the window).
 - Filtered totals are always counted exactly. The cache serves only the unfiltered list and the copied count.
 
@@ -96,12 +100,13 @@ The test asserts the plan properties of each fix:
 
 ## 5. Remaining costs (input for 1E and 1G)
 
-- **Deep pages grow with the offset.** Skipping offset rows costs about 1 s per 750,000 emails at 1M. A page in the old part also scans every new email's index entry, about 4 s at 1.5 million emails (4.1), which is about 6 s for a page in the middle of 500,000 old rows not copied.
+- **Deep pages grow with the offset.** Skipping offset rows costs about 1 s per 750,000 emails at 1M. A page that may hold old rows also recounts the new emails exactly, about 4.5 s at 1.5 million (4.1). That puts such pages at 6–9 s at 1M.
+  - On a site with a large old log, copying or deleting it (1G) removes the old part and this cost.
   - Page-by-page navigation from the start is unaffected.
   - Jumping to the last page of a million emails is not.
   - 1E can avoid deep offsets with "older/newer" (keyset) navigation instead of numbered pages; that is a UI choice for 1E.
 - **Text searches scan.** A "subject contains" search reads every row it has to check: 5 s at 1M. This matches v1.1.6, which also searched with `LIKE '%…%'`.
 - **Date filters on the old table scan it.** The v1.1.6 table has no date index, and the old table is never altered (ADR-0005), so a date filter that includes old rows reads the old table. Copying (1G) or deleting the old log removes this cost.
-- **Hourly recount inside a page load.** Once an hour, or after a delete, one unfiltered page load pays the recount: about 5 s at 1.5 million emails on a 128 MB buffer pool, about 0.14 s at 150,000.
+- **Hourly recount inside a page load.** Once an hour, or after a delete, one unfiltered page inside the new part pays the recount: about 4.5 s at 1.5 million emails on a 128 MB buffer pool, about 0.13 s at 150,000.
   - Moving that recount to the existing hourly maintenance event is a possible 1E/1G follow-up.
 - **Old-row total recount** (about 3 s at 1M) happens only when the old table's highest ID or the copied count changes; during a 1G copy that means once per batch. 1G should keep it that way.

@@ -138,6 +138,73 @@ final class D35V2TotalsCacheTest extends V2TestCase {
 	}
 
 	/**
+	 * An old-only page requested first, right after a stale undercount (a late
+	 * commit outside the window) or a stale overcount, starts at the newest old
+	 * row and reports exact totals (review round 1 F1).
+	 *
+	 * @dataProvider stale_provider
+	 *
+	 * @param string $stale "under" or "over".
+	 */
+	public function test_old_only_page_first_with_a_stale_total( string $stale ): void {
+		global $wpdb;
+		$late  = $this->insert_email( array( 'created_gmt' => '2026-12-19 11:00:00' ) );
+		$newer = 1100;
+		$this->insert_emails( $newer, '2026-12-19 12:00:00' );
+		$older  = $this->insert_legacy();
+		$newest = $this->insert_legacy();
+		$wpdb->delete( $wpdb->prefix . 'wml_emails', array( 'email_id' => $late ) );
+		$this->assertSame( $newer, $this->data( '/wml/v2/logs', array( 'per_page' => 1 ) )['total_new'] );
+		if ( 'under' === $stale ) {
+			$this->insert_email(
+				array(
+					'email_id'    => $late,
+					'created_gmt' => '2026-12-19 11:00:00',
+				)
+			);
+			$this->assertGreaterThan( $late + 1000, $this->cached()['max'], 'The late ID is outside the recount window.' );
+		} else {
+			$cached          = $this->cached();
+			$cached['total'] = $cached['total'] + 5;
+			set_transient( 'wml_email_totals', $cached, HOUR_IN_SECONDS );
+		}
+		$actual = 'under' === $stale ? $newer + 1 : $newer;
+		$ids    = static fn( array $page ): array => array_map( static fn( array $item ): string => $item['type'] . ':' . $item['id'], $page['items'] );
+
+		$first = $this->data(
+			'/wml/v2/logs',
+			array(
+				'page'     => $actual + 1,
+				'per_page' => 1,
+			)
+		);
+		$this->assertSame( array( "old:{$newest}" ), $ids( $first ), 'The first old-only page starts at the newest old row.' );
+		$this->assertSame( array( $actual, 2 ), array( $first['total_new'], $first['total_old'] ) );
+
+		$second = $this->data(
+			'/wml/v2/logs',
+			array(
+				'page'     => $actual + 2,
+				'per_page' => 1,
+			)
+		);
+		$this->assertSame( array( "old:{$older}" ), $ids( $second ) );
+		$this->assertSame( $actual, $this->cached()['total'] );
+	}
+
+	/**
+	 * Stale in each direction.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function stale_provider(): array {
+		return array(
+			'undercount' => array( 'under' ),
+			'overcount'  => array( 'over' ),
+		);
+	}
+
+	/**
 	 * With and without old rows.
 	 *
 	 * @return array<string, array{bool}>

@@ -67,19 +67,21 @@ final class LogList {
 	 *         Null when neither table can be read.
 	 */
 	public function page( LogQuery $query ): ?array {
-		$failures  = $this->failures->newest();
-		$requests  = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
-		$offset    = $query->page_size * $query->page_index;
-		$totals    = $this->new_totals( false );
+		$failures = $this->failures->newest();
+		$requests = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
+		$offset   = $query->page_size * $query->page_index;
+		$totals   = $this->new_totals( false );
+		$exact    = false;
+		if ( ! $query->narrowed() && null !== $totals && $offset + $query->page_size > $totals['total'] ) {
+			// The page reaches the cached end of the new part, so it may hold old
+			// rows: the boundary between the parts must be exact (review round 1 F1).
+			$totals = $this->new_totals( true );
+			$exact  = true;
+		}
 		$cached    = ! $query->narrowed() && null !== $totals;
 		$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests );
-		$emails    = array();
-		if ( null !== $total_new && ( $offset < $total_new || $cached ) ) {
-			// A cached total never hides emails: past its end the new part is still
-			// read (index-only, 1D-2), and any row found there triggers a recount.
-			$emails = $this->emails->summaries( $query, $offset, $query->page_size, $requests );
-		}
-		if ( $cached && count( $emails ) !== min( $query->page_size, max( 0, (int) $total_new - $offset ) ) ) {
+		$emails    = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests ) : array();
+		if ( $cached && ! $exact && count( $emails ) !== min( $query->page_size, max( 0, (int) $total_new - $offset ) ) ) {
 			$totals    = $this->new_totals( true ); // The page disagrees with the cache: recount now.
 			$total_new = null === $totals ? $this->emails->count( $query, $requests ) : $totals['total'];
 		}
@@ -263,11 +265,13 @@ final class LogList {
 	 * change inside the window. The one delete path (DeleteService) and
 	 * activation clear the cache, and it is recounted after an hour.
 	 *
-	 * The cache never decides which emails a page shows: page() reads the new
-	 * part even past the cached total and recounts when a page shows more or
-	 * fewer emails than the cached total promises. So a late commit further
-	 * below the cached highest ID than the window, or a removal outside the
-	 * plugin, can make the reported total briefly wrong but never hides one.
+	 * The cache never decides which rows a page shows. A page that reaches the
+	 * cached end of the new part, and so may hold old rows, is placed from a
+	 * fresh count; a page inside it recounts when it shows fewer emails than
+	 * the cached total promises. A late commit further below the cached
+	 * highest ID than the window, or a removal outside the plugin, can make
+	 * the total reported on a page inside the new part briefly wrong, but
+	 * never hides an email or moves the boundary to the old rows.
 	 *
 	 * @param bool $fresh Whether to ignore the cached value.
 	 * @return array{total: int, copied: int}|null Null on a database error.
