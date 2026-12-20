@@ -1,0 +1,128 @@
+# Release build (checkpoint 1F-2, D13 A, D14 A). Runs only when Anand pushes a
+# version tag such as v2.0.0-beta.1 or v2.0.0. It builds the ZIP with the
+# pinned review reminder, smoke-tests it and attaches it to a GitHub release
+# (a pre-release when the version has a suffix). It never publishes to
+# WordPress.org: Anand uploads the ZIP there himself.
+#
+# A tag named release-check-<anything> is a dry run: the same build with the
+# reminder and the same smoke, without the version check and without a GitHub
+# release. Use one to check the deploy key before the first version tag.
+name: Release
+
+on:
+  push:
+    tags: ['v*', 'release-check-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and smoke-test the release ZIP
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: synthetic-root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -psynthetic-root"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      WML_DISPOSABLE_TEST: '1'
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version from the tag; the tagged commit must be on main or modernization
+        id: version
+        run: |
+          set -euo pipefail
+          git branch -r --contains HEAD | grep -Eq '^ *origin/(main|modernization)$' \
+            || { echo "The tagged commit is not on main or modernization." >&2; exit 1; }
+          if [[ "$GITHUB_REF_NAME" == release-check-* ]]; then
+            echo "Dry run $GITHUB_REF_NAME: no version check, no GitHub release."
+            echo "version=dry-run" >> "$GITHUB_OUTPUT"
+            echo "release_args=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=${GITHUB_REF_NAME#v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "Tag $GITHUB_REF_NAME is not vX.Y.Z or vX.Y.Z-suffix." >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release_args=--release $version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mysqli, mbstring
+          tools: composer:v2, wp-cli:2.12.0
+          coverage: none
+      - name: Read access to the private review reminder (read-only deploy key, D13)
+        env:
+          DEPLOY_KEY: ${{ secrets.REVIEW_REMINDER_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$DEPLOY_KEY" ] || { echo "Secret REVIEW_REMINDER_DEPLOY_KEY is not set; see docs/RELEASING.md." >&2; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/review_reminder && chmod 600 ~/.ssh/review_reminder
+          # GitHub's published SSH host key (docs.github.com, "GitHub's SSH key fingerprints").
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
+          printf 'Host github.com\n  IdentityFile ~/.ssh/review_reminder\n  IdentitiesOnly yes\n' > ~/.ssh/config
+      - name: Build the ZIP
+        run: |
+          npm ci
+          npm run build
+          bin/build-package.sh "$RUNNER_TEMP/package" --with-reminder ${{ steps.version.outputs.release_args }}
+          rm -f ~/.ssh/review_reminder
+      - name: Smoke-test the ZIP
+        run: |
+          mysql -h 127.0.0.1 -uroot -psynthetic-root -e 'CREATE DATABASE fresh; CREATE DATABASE upgrade;'
+          git archive 2605662bdc90b52e6a2f581e4e34d76078e006d4 > "$RUNNER_TEMP/legacy-1.1.6.tar"
+          WML_EXPECT_REMINDER=1 WML_ZIP="$RUNNER_TEMP/package/wp-mail-log.zip" WML_LEGACY_TAR="$RUNNER_TEMP/legacy-1.1.6.tar" \
+            WORK="$RUNNER_TEMP/smoke" DB_HOST=127.0.0.1:3306 DB_USER=root DB_PASSWORD=synthetic-root \
+            DB_NAME_FRESH=fresh DB_NAME_UPGRADE=upgrade tests/package/smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wp-mail-log-${{ steps.version.outputs.version }}
+          path: |
+            ${{ runner.temp }}/package/wp-mail-log.zip
+            ${{ runner.temp }}/package/wp-mail-log.zip.sha256
+          retention-days: 90
+
+  github-release:
+    name: Attach the ZIP to a GitHub release
+    needs: build
+    if: startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wp-mail-log-${{ needs.build.outputs.version }}
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          mv wp-mail-log.zip "wp-mail-log-$VERSION.zip"
+          sed -i "s/wp-mail-log.zip/wp-mail-log-$VERSION.zip/" wp-mail-log.zip.sha256
+          mv wp-mail-log.zip.sha256 "wp-mail-log-$VERSION.zip.sha256"
+          prerelease=
+          case "$VERSION" in *-*) prerelease=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" "wp-mail-log-$VERSION.zip" "wp-mail-log-$VERSION.zip.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag $prerelease --title "WP Mail Log $VERSION" \
+            --notes "Built and smoke-tested by the release workflow. Not published to WordPress.org: upload the ZIP there yourself."

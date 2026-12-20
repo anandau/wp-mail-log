@@ -117,6 +117,49 @@ jobs:
           test -z "$(w db query "SHOW TABLES LIKE 'wp_wml_emails'" --skip-column-names)"
           echo "Old log unchanged ($after); new table not created."
 
+  package:
+    name: Package build and smoke (WP 6.9, PHP 8.1)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: synthetic-root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -psynthetic-root"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      WML_DISPOSABLE_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mysqli, mbstring
+          tools: wp-cli:2.12.0
+          coverage: none
+      - name: Build the ZIP (without the private review reminder, which only the release job can read)
+        run: |
+          npm ci
+          npm run build
+          bin/build-package.sh "$RUNNER_TEMP/package"
+      - name: Smoke-test the ZIP (fresh install, and v1.1.6 updated in place)
+        run: |
+          mysql -h 127.0.0.1 -uroot -psynthetic-root -e 'CREATE DATABASE fresh; CREATE DATABASE upgrade;'
+          git archive 2605662bdc90b52e6a2f581e4e34d76078e006d4 > "$RUNNER_TEMP/legacy-1.1.6.tar"
+          WML_ZIP="$RUNNER_TEMP/package/wp-mail-log.zip" WML_LEGACY_TAR="$RUNNER_TEMP/legacy-1.1.6.tar" WORK="$RUNNER_TEMP/smoke" \
+            DB_HOST=127.0.0.1:3306 DB_USER=root DB_PASSWORD=synthetic-root DB_NAME_FRESH=fresh DB_NAME_UPGRADE=upgrade \
+            tests/package/smoke.sh
+
   e2e:
     name: Admin end-to-end and accessibility (WP 6.9, PHP 8.1)
     runs-on: ubuntu-latest

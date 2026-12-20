@@ -6,7 +6,7 @@ Status: initial design baseline for review. Confirmed: complete rebuild, WordPre
 Product is provider-neutral, local-first and standalone. No SMTP settings replacement; WooCommerce and form providers optional. No outbound mail changes in passive mode. Define plugin entry with low-syntax platform guard before loading PHP 8.1 code; requires headers in main file/readme, no unsupported platform migration. Keep slug wp-mail-log, plugin entry file wp-mail-log.php, existing WML constants where externally used, text domain wpv-wml, admin page wp-mail-log, wml/nav_links filter and wml/v1 API contract. Verify against historical releases, not just latest. Public release version TBD; current reviewed commit header 1.1.6 and readme stable tag 1.1.5 mismatch must be corrected at release, not silently in baseline.
 
 ## 2. Target tree
-- wp-mail-log.php: minimal platform guard, Composer autoload, explicit bootstrap/lifecycle.
+- wp-mail-log.php: minimal platform guard, the plugin's own PSR-4 autoloader for src/ (D44), explicit bootstrap/lifecycle.
 - src/Bootstrap and src/Domain: DI composition, immutable value objects, outcome and source contracts. Domain does not call WP.
 - src/Infrastructure/WordPress: hook adapters, wpdb repositories, clock and migrations.
 - src/Application: capture, correlation, querying, deletion, retry, preview, diagnostics; later retention/analytics/alerts/expectations/abilities.

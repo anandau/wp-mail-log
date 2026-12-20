@@ -4,6 +4,7 @@
 - `wp-mail-log.php`: the entry point (1F cutover). It checks for PHP 8.1+ and WordPress 6.9+ first (otherwise an admin notice, nothing loaded), registers its own PSR-4 autoloader for `src/`, and boots `Bootstrap\Plugin`. It must stay parseable by old PHP.
 - `classes/`, `includes/`, `build/`: the v1.1.6 runtime, kept only for parity tests. Never loaded and never shipped (`.gitattributes` export-ignore).
 - Package contents: `git archive` honours `.gitattributes`, so it gives the shipped source (`wp-mail-log.php`, `readme.txt`, `src/`, `assets/`); the release build adds `admin/build` and `vendor-prefixed/` (D13).
+- `bin/build-package.sh`, `release/composer.json`, `tests/package/smoke.sh`: the ZIP build and its smoke test (never shipped). See [RELEASING.md](RELEASING.md).
 - `legacy/`: legacy *build tooling only*. Vue 3/Pinia/Element Plus source (`legacy/src`), Vite config, legacy `package.json`/lock, Grunt release copy, legacy `composer.json` (private dev-main review-reminder + Strauss) and Vue-selector Playwright specs. Vite still writes to the root `build/`, and CI checks that the committed bundle is reproduced byte-for-byte (source map paths excluded).
 - `src/` (PHP, PSR-4 `WPVibes\WPMailLog\`), `admin/src` (React + TypeScript), `tests/Unit`, `tests/Integration`: the plugin's code and tests. Composer is for development only: the plugin has no runtime Composer dependencies.
 - `tests/compatibility/baseline.php`: synthetic upgrade/downgrade fixture used by CI.
