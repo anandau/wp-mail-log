@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-beta.1] - beta
+
+Rebuild of the plugin (Phase 1). Everything stays free.
+
+### Added
+- Every email is logged into a new `wml_emails` table without the old column size limits; the old `wml_entries` table becomes read-only (D34, D35).
+- "Failed" labels for emails that WordPress reports as failed, a failure panel and a "Requests with a failure" filter (D38).
+- Rebuilt React admin screen: filters, newer/older navigation, sandboxed preview (no scripts or remote loading), delete, resend and forward with every recipient confirmed.
+- "Old email log" screen: background copy of all, 30 or 7 days of the old log, pause/resume/cancel, CSV download and confirmed delete of the old table (D36).
+- `wml/v2` REST API; `wml/v1` keeps its contract (D37).
+
+### Changed
+- Requires PHP 8.1+ and WordPress 6.9+. Unsupported sites get an admin notice; nothing is logged or changed.
+
+## [1.1.6] - 2026-06-25
+
+### Fixed
+- Date filter broken after the previous release.
+
 ## [1.1.5] - 2026-05-18
 
 ### Added
