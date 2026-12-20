@@ -13,6 +13,15 @@
 
 declare(strict_types=1);
 
+/*
+ * Screen report only (tests/e2e/specs/0-screens.spec.ts): with this cookie,
+ * report an older WordPress so the plugin shows its unsupported-platform
+ * notice instead of loading. Must-use plugins load before plugins.
+ */
+if ( isset( $_COOKIE['wml_e2e_old_wp'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+	$GLOBALS['wp_version'] = '6.8.3'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+}
+
 add_filter(
 	'pre_wp_mail',
 	static function ( $result, array $atts ) {
