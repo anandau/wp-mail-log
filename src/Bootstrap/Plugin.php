@@ -11,6 +11,7 @@ namespace WPVibes\WPMailLog\Bootstrap;
 
 use wpdb;
 use WPVibes\WPMailLog\Admin\AdminPage;
+use WPVibes\WPMailLog\Admin\OldLogNotice;
 use WPVibes\WPMailLog\Application\Capture\OmissionRecorder;
 use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogList;
@@ -96,6 +97,13 @@ final class Plugin {
 	private OldLogCsv $csv;
 
 	/**
+	 * Notice linking to the old-log screen (D36).
+	 *
+	 * @var OldLogNotice
+	 */
+	private OldLogNotice $notice;
+
+	/**
 	 * Creates the runtime.
 	 *
 	 * @param wpdb                                  $db           Database connection; its prefix follows switch_to_blog().
@@ -116,7 +124,7 @@ final class Plugin {
 		$this->uploads = $uploads ?? new SiteUploads();
 		$this->store   = new StoreRuntime( $db, $plugin_dir, null, $omissions );
 		$this->legacy  = new LegacyEntryRepository( $db );
-		$this->admin   = new AdminPage( rtrim( $plugin_dir, '/\\' ), plugin_dir_url( rtrim( $plugin_dir, '/\\' ) . '/wp-mail-log.php' ) );
+		$this->admin   = new AdminPage( rtrim( $plugin_dir, '/\\' ), plugin_dir_url( rtrim( $plugin_dir, '/\\' ) . '/wp-mail-log.php' ), fn(): bool => $this->legacy->exists() || $this->remover->cleanup_pending() );
 
 		$lock            = new MigrationLock( $db );
 		$state           = new OptionRow( $db, MigrationService::STATE_OPTION );
@@ -125,6 +133,7 @@ final class Plugin {
 		$this->migration = new MigrationService( $this->legacy, $this->store->emails, $lock, $state, $control, new LegacyRowMapper( wp_timezone() ), $this->overview );
 		$this->remover   = new LegacyTableRemover( $db, $this->legacy, $lock, $state, $control, $this->overview );
 		$this->csv       = new OldLogCsv( $this->legacy );
+		$this->notice    = new OldLogNotice( $this->overview, $this->remover );
 	}
 
 	/**
@@ -157,6 +166,7 @@ final class Plugin {
 		$this->admin->register();
 		$this->migration->register();
 		$this->csv->register();
+		$this->notice->register();
 	}
 
 	/**

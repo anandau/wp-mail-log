@@ -9,11 +9,13 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Admin;
 
+use Closure;
 use InvalidArgumentException;
 
 /**
  * Registers the v1.1.6 menu, screen ID, `wml/nav_links` top bar and shared
- * stylesheet, and loads the React admin (admin/src) on its own screen only.
+ * stylesheet, and loads the React admin (admin/src) on its own screens only:
+ * the email log, and the old-log screen (D36) while the old table exists.
  *
  * The app talks to `wml/v2` through the WordPress-provided api-fetch, which
  * sends the REST nonce; every route checks `manage_options` itself. Stored
@@ -28,6 +30,10 @@ final class AdminPage {
 	public const ROOT_ID    = 'wml-admin-root';
 	public const CAPABILITY = 'manage_options';
 
+	public const OLD_LOG_SLUG    = 'wp-mail-log-old-log';
+	public const OLD_LOG_SCREEN  = 'wp-mail-log_page_wp-mail-log-old-log';
+	public const OLD_LOG_ROOT_ID = 'wml-old-log-root';
+
 	/**
 	 * Whether the app bundle could not be loaded on this request.
 	 *
@@ -36,15 +42,33 @@ final class AdminPage {
 	private bool $missing_build = false;
 
 	/**
+	 * Whether the old table exists (D36).
+	 *
+	 * @var Closure(): bool
+	 */
+	private Closure $old_log_exists;
+
+	/**
 	 * Creates the page.
 	 *
-	 * @param string $plugin_dir Plugin directory, without a trailing slash.
-	 * @param string $plugin_url Plugin URL, with a trailing slash.
+	 * @param string                 $plugin_dir     Plugin directory, without a trailing slash.
+	 * @param string                 $plugin_url     Plugin URL, with a trailing slash.
+	 * @param (Closure(): bool)|null $old_log_exists Whether the old table exists; never by default.
 	 */
 	public function __construct(
 		private readonly string $plugin_dir,
 		private readonly string $plugin_url,
-	) {}
+		?Closure $old_log_exists = null,
+	) {
+		$this->old_log_exists = $old_log_exists ?? static fn(): bool => false;
+	}
+
+	/**
+	 * URL of the old-log screen.
+	 */
+	public static function old_log_url(): string {
+		return admin_url( 'admin.php?page=' . self::OLD_LOG_SLUG );
+	}
 
 	/**
 	 * Hooks the menu, assets and top bar.
@@ -69,6 +93,9 @@ final class AdminPage {
 			25
 		);
 		add_submenu_page( self::SLUG, __( 'WP Mail Logs', 'wpv-wml' ), __( 'Emails Logs', 'wpv-wml' ), self::CAPABILITY, self::SLUG, array( $this, 'render' ), 1 );
+		if ( current_user_can( self::CAPABILITY ) && ( $this->old_log_exists )() ) {
+			add_submenu_page( self::SLUG, __( 'Old email log', 'wpv-wml' ), __( 'Old email log', 'wpv-wml' ), self::CAPABILITY, self::OLD_LOG_SLUG, array( $this, 'render_old_log' ), 2 );
+		}
 	}
 
 	/**
@@ -78,7 +105,7 @@ final class AdminPage {
 	 */
 	public function enqueue( string $hook_suffix ): void {
 		wp_enqueue_style( 'wml-admin-style', $this->plugin_url . 'assets/css/admin.css', array(), $this->version() );
-		if ( self::SCREEN !== $hook_suffix || ! current_user_can( self::CAPABILITY ) ) {
+		if ( ! in_array( $hook_suffix, array( self::SCREEN, self::OLD_LOG_SCREEN ), true ) || ! current_user_can( self::CAPABILITY ) ) {
 			return;
 		}
 
@@ -95,8 +122,10 @@ final class AdminPage {
 			self::SCRIPT,
 			'window.wmlAdmin = ' . wp_json_encode(
 				array(
-					'restRoot' => esc_url_raw( rest_url( 'wml/v2/' ) ),
-					'nonce'    => wp_create_nonce( 'wp_rest' ),
+					'restRoot'  => esc_url_raw( rest_url( 'wml/v2/' ) ),
+					'nonce'     => wp_create_nonce( 'wp_rest' ),
+					'logUrl'    => esc_url_raw( admin_url( 'admin.php?page=' . self::SLUG ) ),
+					'oldLogUrl' => esc_url_raw( self::old_log_url() ),
 				)
 			) . ';',
 			'before'
@@ -126,6 +155,23 @@ final class AdminPage {
 	}
 
 	/**
+	 * The old-log screen (D36): the app's root element, or a notice.
+	 */
+	public function render_old_log(): void {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			return;
+		}
+		echo '<div class="wrap wml-content-section">';
+		if ( $this->missing_build ) {
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'The WP Mail Log screen could not be loaded: its files are missing. Reinstall the plugin.', 'wpv-wml' ) . '</p></div>';
+		} else {
+			echo '<div id="' . esc_attr( self::OLD_LOG_ROOT_ID ) . '"></div>';
+			echo '<noscript><div class="notice notice-error"><p>' . esc_html__( 'The WP Mail Log screen needs JavaScript.', 'wpv-wml' ) . '</p></div></noscript>';
+		}
+		echo '</div>';
+	}
+
+	/**
 	 * The v1.1.6 top bar on every screen `wml/nav_links` lists.
 	 */
 	public function top_bar(): void {
@@ -147,8 +193,8 @@ final class AdminPage {
 			)
 		);
 		// phpcs:enable
-		if ( null === $screen || ! is_array( $nav ) || ! isset( $nav[ $screen->id ] ) ) {
-			return;
+		if ( null === $screen || ( self::OLD_LOG_SCREEN !== $screen->id && ( ! is_array( $nav ) || ! isset( $nav[ $screen->id ] ) ) ) ) {
+			return; // The old-log screen is not added to the public wml/nav_links list.
 		}
 		printf(
 			'<div class="wml-topbar"><div class="wml-branding"><div class="wml-logo"><img src="%1$s" alt="" width="48" height="45" /></div><h2>%2$s</h2><span class="wml-version">%3$s</span></div></div>',

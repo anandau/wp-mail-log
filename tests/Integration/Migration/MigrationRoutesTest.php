@@ -133,8 +133,10 @@ final class MigrationRoutesTest extends MigrationTestCase {
 		$this->assertIsArray( $data['old_log'] );
 		$this->assertSame( array( 3, 3 ), array( $data['old_log']['total'], $data['old_log']['not_copied'] ) );
 		$this->assertIsString( $data['csv_url'] );
-		$this->assertStringContainsString( 'action=wml_old_log_csv', $data['csv_url'] );
-		$this->assertStringContainsString( '_wpnonce=', $data['csv_url'] );
+		$this->assertStringNotContainsString( '&amp;', $data['csv_url'], 'A plain URL: it goes into an href from JSON.' );
+		wp_parse_str( (string) wp_parse_url( $data['csv_url'], PHP_URL_QUERY ), $query );
+		$this->assertSame( 'wml_old_log_csv', $query['action'] ?? null );
+		$this->assertSame( 1, wp_verify_nonce( (string) ( $query['_wpnonce'] ?? '' ), 'wml_old_log_csv' ), 'The nonce in the link is valid for the download.' );
 		$this->assertNull( $data['migration'] );
 
 		$this->assertSame( array( 'rest_invalid_param', 400 ), self::error( $this->call( 'POST', '/wml/v2/migration', array( 'scope' => '90' ) ) ) );
