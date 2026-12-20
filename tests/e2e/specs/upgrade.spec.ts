@@ -133,6 +133,21 @@ test( 'copies all old emails into the new log', async ( { page } ) => {
 	await expect( page.locator( '.wml-old-log-progress' ) ).toContainText(
 		'All 2 emails in the chosen range are accounted for.'
 	);
+	// Nothing is left to copy: the screen says so and stops offering a copy.
+	await expect(
+		page.locator( '#wml-old-log-root .components-notice.is-success' )
+	).toContainText(
+		'All 2 old emails are now in the new log, so you no longer need the old log.'
+	);
+	await expect(
+		page.getByRole( 'button', { name: 'Copy to the new log' } )
+	).toHaveCount( 0 );
+	await expect( value( page, 'Not in the new log yet' ) ).toHaveText( '0' );
+	// Kept as a CI artifact (e2e-screenshots) so the screen can be reviewed.
+	await page.screenshot( {
+		path: '.e2e/screenshots/old-log-all-copied.png',
+		fullPage: true,
+	} );
 	await expectAccessible( page, '#wml-old-log-root' );
 
 	// The copies are in the new log; the old rows are no longer listed twice.

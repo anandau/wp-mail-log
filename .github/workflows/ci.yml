@@ -206,6 +206,14 @@ jobs:
       - name: Serve the site
         run: PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8889 -t "$WP_ROOT" > "$RUNNER_TEMP/php-server.log" 2>&1 &
       - run: npm run test:e2e
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: .e2e/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Upload report and traces
         if: failure()
         uses: actions/upload-artifact@v4
