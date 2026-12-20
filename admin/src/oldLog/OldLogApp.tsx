@@ -352,7 +352,10 @@ export function OldLogApp() {
 						{ allCopied && (
 							<Flex justify="flex-start" gap={ 2 } wrap>
 								<p>
-									{ __( 'Nothing is left to copy.', 'wpv-wml' ) }
+									{ __(
+										'Nothing is left to copy.',
+										'wpv-wml'
+									) }
 								</p>
 								{ logUrl && (
 									<Button
@@ -368,7 +371,7 @@ export function OldLogApp() {
 								) }
 							</Flex>
 						) }
-						{ allCopied ? null : active ? (
+						{ ! allCopied && active && (
 							<Flex justify="flex-start" gap={ 2 }>
 								{ migration?.status === 'running' ? (
 									<Button
@@ -424,7 +427,8 @@ export function OldLogApp() {
 									{ __( 'Cancel copy', 'wpv-wml' ) }
 								</Button>
 							</Flex>
-						) : (
+						) }
+						{ ! allCopied && ! active && (
 							<>
 								<RadioControl
 									label={ __(

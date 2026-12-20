@@ -135,10 +135,10 @@ test( 'copies all old emails into the new log', async ( { page } ) => {
 	);
 	// Nothing is left to copy: the screen says so and stops offering a copy.
 	await expect(
-		page.getByText(
-			'All 2 old emails are now in the new log, so you no longer need the old log.'
-		)
-	).toBeVisible();
+		page.locator( '#wml-old-log-root .components-notice.is-success' )
+	).toContainText(
+		'All 2 old emails are now in the new log, so you no longer need the old log.'
+	);
 	await expect(
 		page.getByRole( 'button', { name: 'Copy to the new log' } )
 	).toHaveCount( 0 );

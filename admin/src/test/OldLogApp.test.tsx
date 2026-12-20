@@ -166,7 +166,9 @@ describe( 'OldLogApp', () => {
 		expect( text ).toContain(
 			'All 120 old emails are now in the new log, so you no longer need the old log.'
 		);
-		expect( text ).not.toContain( 'Nothing changes until you choose below' );
+		expect( text ).not.toContain(
+			'Nothing changes until you choose below'
+		);
 		expect( text ).toContain( 'Nothing is left to copy.' );
 		expect( text ).toContain( 'Copy finished' );
 		expect( container.querySelector( 'input[type=radio]' ) ).toBeNull();
