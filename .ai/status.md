@@ -6,10 +6,11 @@ Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
 - Next: 1F, once Anand decides D14. D13 is decided (A); its key and CI secret are a live action for Anand at 1F.
-- Open: D14 (Free/Pro allocation, version number, timing, release packaging).
+- Open: D14 version number, timing and release packaging (Free/Pro decided: everything free, no Pro version).
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-20: D14 in part: no Pro version, every feature free, always.
 - 2026-12-20: D13 A decided (review-reminder pinned and added at release build time); 1G-2 merged (PR #28, `67460a0`); GitHub CI green on modernization, so D39 has ended.
 - 2026-12-20: PR #28 round-0 review (changes_required) addressed: F1 notice dismissal stored per site (user option); F2 the screen keeps stepping while a pause, resume or cancel waits to be applied, and announces it only once applied; F3 an unreadable old log is shown as unreadable with retry, not as absent (`old_log_absent`).
 - 2026-12-20: 1G-1 merged (PR #27, `a9f8103`) after Codex approval (round 2); 1G-2 built: notice, screen, CSV link fix.

@@ -21,7 +21,7 @@ Automatic logging, date and conditional filtering, full view, headers and attach
 SMTP replacement, newsletter/campaigns, CRM, template designer, mandatory cloud/AI, invisible tracking pixels or routine auto-resend. Non-WordPress mail without observable hooks is not universally monitorable.
 
 ## Commercial decisions
-Free/Pro allocation and pricing are proposals only. Keep existing functionality free; recommend basic outcomes/errors, retention, privacy and test tools in Free; validate advanced integration, monitoring and alerts as Pro. No licensing or paywall work without approval.
+There is no Pro version: every feature, current and planned, is free, always (D14, Anand 2026-12-20). No licensing, paywall or upsell work.
 
 ## Success criteria
 Existing records and behavior remain accessible across updates/rollback; failures cannot prevent sending; statuses are truthful; administrators can find and diagnose failed attempts efficiently; actual runtime overhead and false-positive rates are measured before release.
