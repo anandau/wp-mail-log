@@ -1,0 +1,584 @@
+<?php
+/**
+ * D36: the optional, resumable copy of the old log.
+ *
+ * @package WPVibes\WPMailLog
+ */
+
+declare(strict_types=1);
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Fixtures and checks in the disposable database.
+
+namespace WPVibes\WPMailLog\Tests\Integration\Migration;
+
+use WPVibes\WPMailLog\Application\Migration\MigrationRefused;
+use WPVibes\WPMailLog\Application\Migration\MigrationService;
+use WPVibes\WPMailLog\Domain\Migration\MigrationState;
+use WPVibes\WPMailLog\Domain\Storage\LegacyIdentity;
+use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
+
+/**
+ * The D36 test list for the migration (docs/PHASE_1C_STORAGE.md): scopes,
+ * batch sizes, failed inserts, interruption, concurrent runners, duplicates,
+ * unreadable dates, cancel, rows after the snapshot and identity.
+ *
+ * @covers \WPVibes\WPMailLog\Application\Migration\MigrationService
+ * @covers \WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository::insert_migrated
+ * @covers \WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository
+ * @group candidate
+ * @group decision-d36
+ */
+final class MigrationServiceTest extends MigrationTestCase {
+
+	/**
+	 * Inserts made to fail by fail_broken().
+	 *
+	 * @var int
+	 */
+	private int $failed_inserts = 0;
+
+	/**
+	 * Removes the failure filter.
+	 */
+	public function tear_down(): void {
+		remove_filter( 'query', array( $this, 'fail_broken' ) );
+		parent::tear_down();
+	}
+
+	/**
+	 * Makes every insert of a copy whose subject is "Broken" fail.
+	 *
+	 * @param string $query Query.
+	 */
+	public function fail_broken( string $query ): string {
+		if ( str_starts_with( $query, 'INSERT INTO `' . self::table( StoreSchema::EMAILS ) . '`' ) && str_contains( $query, "'Broken'" ) ) {
+			++$this->failed_inserts;
+
+			return 'INSERT INTO `wml_missing_table_for_test` (a) VALUES (1)';
+		}
+
+		return $query;
+	}
+
+	/**
+	 * A copied row has every D34 column: content as stored, the defaults for
+	 * what v1.1.6 did not record, and the row's ID and identity key.
+	 */
+	public function test_copy_has_the_d34_columns(): void {
+		global $wpdb;
+		$id  = $this->old(
+			array(
+				'to_email'         => 'a@example.test, B <b@example.test>',
+				'subject'          => 'Ünïcödé 📧 <b>subject</b>',
+				'message'          => "<p>Body</p>\r\nline",
+				'headers'          => "From: Site <site@example.test>\r\nCc: c@example.test",
+				'attachments'      => 'true',
+				'attachments_file' => '/2026/12/a.pdf,/2026/12/b.pdf',
+			)
+		);
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', self::legacy_table(), $id ), ARRAY_A );
+		$this->assertIsArray( $row );
+
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 1 );
+
+		$copies = self::rows( StoreSchema::EMAILS );
+		$this->assertCount( 1, $copies );
+		$copy = $copies[0];
+		$this->assertMatchesRegularExpression( '/^[0-9a-f-]{36}$/', (string) $copy['attempt_uuid'] );
+		unset( $copy['email_id'], $copy['attempt_uuid'] );
+		$this->assertSame(
+			array(
+				'origin'            => 'migrated',
+				'legacy_id'         => (string) $id,
+				'legacy_key'        => LegacyIdentity::key( $row ),
+				'created_gmt'       => '2026-12-19 12:00:00',
+				'recipients'        => '["a@example.test","B <b@example.test>"]',
+				'subject'           => 'Ünïcödé 📧 <b>subject</b>',
+				'message'           => "<p>Body</p>\r\nline",
+				'headers'           => '["From: Site <site@example.test>","Cc: c@example.test"]',
+				'attachments'       => '[{"ref":"/2026/12/a.pdf"},{"ref":"/2026/12/b.pdf"}]',
+				'embeds'            => '[]',
+				'source_type'       => 'unknown',
+				'source_slug'       => '',
+				'source_confidence' => 'low',
+				'context'           => 'unknown',
+				'request_id'        => '',
+				'call_no'           => '0',
+			),
+			$copy
+		);
+		$this->assertSame( array(), $this->uncopied_ids(), 'The copied row no longer shows in the old part.' );
+	}
+
+	/**
+	 * Scopes, with ID gaps and out-of-scope rows after the last match.
+	 *
+	 * @return array<string, array{string, list<string>}>
+	 */
+	public static function scopes(): array {
+		return array(
+			'all'          => array( MigrationState::SCOPE_ALL, array( 'a', 'b', 'c', 'd', 'e' ) ),
+			'last 30 days' => array( MigrationState::SCOPE_30_DAYS, array( 'b', 'c', 'd', 'e' ) ),
+			'last 7 days'  => array( MigrationState::SCOPE_7_DAYS, array( 'c', 'd' ) ),
+		);
+	}
+
+	/**
+	 * Each scope copies exactly its rows (sent_date compared as site-local
+	 * text; the site is in Asia/Kolkata), and leaves the others in the old part.
+	 *
+	 * @dataProvider scopes
+	 *
+	 * @param string   $scope    Scope.
+	 * @param string[] $expected Subjects copied.
+	 *
+	 * @phpstan-param list<string> $expected
+	 */
+	public function test_scope_copies_its_rows( string $scope, array $expected ): void {
+		global $wpdb;
+		$sent = array(
+			'a' => '2026-10-01 10:00:00', // Older than 30 days.
+			'b' => '2026-11-20 17:30:00', // Exactly the 30-day cutoff.
+			'c' => '2026-12-13 17:30:00', // Exactly the 7-day cutoff.
+			'd' => '2026-12-20 17:00:00',
+			'e' => '2026-12-13 17:29:59', // One second before the 7-day cutoff, after the last match.
+		);
+		$ids  = array();
+		foreach ( $sent as $subject => $date ) {
+			$ids[ $subject ] = $this->old(
+				array(
+					'subject'   => $subject,
+					'sent_date' => $date,
+				)
+			);
+			$this->old( array( 'subject' => 'gap' ) ); // Deleted below: an ID gap after each row.
+		}
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE subject = %s', self::legacy_table(), 'gap' ) );
+
+		$state = $this->migration->start( $scope, self::NOW );
+		$this->assertSame(
+			MigrationState::SCOPE_ALL === $scope ? null : array(
+				'30' => '2026-11-20 17:30:00',
+				'7'  => '2026-12-13 17:30:00',
+			)[ $scope ],
+			$state->cutoff
+		);
+		$this->assert_done( $this->run_to_end(), count( $expected ) );
+
+		$this->assertSame( $expected, array_column( self::rows( StoreSchema::EMAILS ), 'subject' ) );
+		$left = array_values( array_diff( array_keys( $sent ), $expected ) );
+		$this->assertSame( array_map( static fn( string $s ): int => $ids[ $s ], $left ), $this->uncopied_ids() );
+	}
+
+	/**
+	 * A scope with no matching row ends at once, with nothing copied.
+	 */
+	public function test_scope_with_no_rows_ends_at_once(): void {
+		$this->old( array( 'sent_date' => '2026-01-01 10:00:00' ) );
+
+		$this->migration->start( MigrationState::SCOPE_7_DAYS, self::NOW );
+		$state = $this->migration->run( 60 );
+
+		$this->assertNotNull( $state );
+		$this->assert_done( $state, 0 );
+		$this->assertSame( 0, $state->in_scope );
+	}
+
+	/**
+	 * Old-log sizes around the batch size.
+	 *
+	 * @return array<string, array{int}>
+	 */
+	public static function sizes(): array {
+		return array(
+			'0'   => array( 0 ),
+			'1'   => array( 1 ),
+			'499' => array( 499 ),
+			'500' => array( 500 ),
+			'501' => array( 501 ),
+		);
+	}
+
+	/**
+	 * Every row is copied once, in order, whatever the batch boundaries.
+	 *
+	 * @dataProvider sizes
+	 *
+	 * @param int $count Old rows.
+	 */
+	public function test_sizes_around_the_batch( int $count ): void {
+		$ids = $this->olds( $count );
+
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), $count );
+
+		$this->assertSame( $ids, self::copied_ids() );
+		$this->assertSame( array(), $this->uncopied_ids() );
+	}
+
+	/**
+	 * A failed insert stops the run before that row; it is retried, and after
+	 * three failures counted as copy_failed and left in the old part. It is
+	 * never passed over silently.
+	 */
+	public function test_failed_insert_is_retried_then_skipped(): void {
+		$first  = $this->old( array( 'subject' => 'Fine 1' ) );
+		$broken = $this->old( array( 'subject' => 'Broken' ) );
+		$last   = $this->old( array( 'subject' => 'Fine 2' ) );
+		add_filter( 'query', array( $this, 'fail_broken' ) );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+
+		foreach ( array( 1, 2 ) as $try ) {
+			$state = $this->migration->run( 60 );
+			$this->assertNotNull( $state );
+			$this->assertSame( MigrationState::RUNNING, $state->status );
+			$this->assertSame( array( $first, $broken, $try ), array( $state->cursor, $state->failing_id, $state->failing_tries ), "Try {$try}: the cursor stays before the row." );
+			$this->assertSame( array( $first ), self::copied_ids(), "Try {$try}: no later row is copied." );
+			$this->assertGreaterThanOrEqual( time() + MigrationService::RETRY_DELAY - 5, (int) wp_next_scheduled( MigrationService::CRON_HOOK ), 'The retry waits.' );
+			wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		}
+
+		$this->assert_done( $this->run_to_end(), 2, 0, 1 );
+		$this->assertSame( 3, $this->failed_inserts );
+		$this->assertSame( array( $first, $last ), self::copied_ids() );
+		$this->assertSame( array( $broken ), $this->uncopied_ids(), 'The skipped row stays in the old part.' );
+	}
+
+	/**
+	 * Fails the next batch read of the old table.
+	 *
+	 * @param string $query Query.
+	 */
+	public function fail_batch_read( string $query ): string {
+		if ( str_starts_with( $query, 'SELECT e.*, ' ) ) {
+			remove_filter( 'query', array( $this, 'fail_batch_read' ) );
+
+			return 'SELECT * FROM `wml_missing_table_for_test`';
+		}
+
+		return $query;
+	}
+
+	/**
+	 * A failed batch read is not taken for the end: the migration stays
+	 * running, retries later, and then finishes with every row.
+	 */
+	public function test_failed_batch_read_is_retried(): void {
+		$ids = $this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		add_filter( 'query', array( $this, 'fail_batch_read' ) );
+
+		$state = $this->migration->run( 60 );
+
+		$this->assertNotNull( $state );
+		$this->assertSame( array( MigrationState::RUNNING, 0, null ), array( $state->status, $state->handled(), $state->in_scope ) );
+		$this->assertGreaterThanOrEqual( time() + MigrationService::RETRY_DELAY - 5, (int) wp_next_scheduled( MigrationService::CRON_HOOK ) );
+		$this->assert_done( $this->run_to_end(), 2 );
+		$this->assertSame( $ids, self::copied_ids() );
+	}
+
+	/**
+	 * A run that reaches its time limit stops after the row it was on; the next run resumes after it.
+	 */
+	public function test_interrupted_run_resumes(): void {
+		$ids = $this->olds( 7 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+
+		$state = $this->migration->run( 3 ); // Each insert takes one test second.
+
+		$this->assertNotNull( $state );
+		$this->assertSame( array( MigrationState::RUNNING, $ids[2], 3 ), array( $state->status, $state->cursor, $state->copied ) );
+		$this->assertEquals( $state, $this->migration->state(), 'Saved after each row.' );
+		$this->assertNotFalse( wp_next_scheduled( MigrationService::CRON_HOOK ), 'The next cron run is chained.' );
+
+		$this->assert_done( $this->run_to_end(), 7 );
+		$this->assertSame( $ids, self::copied_ids() );
+	}
+
+	/**
+	 * A row copied just before an interruption that lost its cursor (for
+	 * example the process ended between the insert and the save) is found
+	 * again on resume and counted as already copied, never copied twice.
+	 */
+	public function test_copy_before_lost_cursor_counts_as_already_copied(): void {
+		$ids = $this->olds( 3 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->run( 1 );
+		$saved = $this->migration->state();
+		$this->assertNotNull( $saved );
+		$this->assertSame( array( $ids[0], 1 ), array( $saved->cursor, $saved->copied ) );
+		$this->migration->run( 1 ); // Copies the second row ...
+		update_option( MigrationService::STATE_OPTION, $saved->to_array(), false ); // ... whose cursor is then lost.
+
+		$this->assert_done( $this->run_to_end(), 2, 1 );
+		$this->assertSame( $ids, self::copied_ids() );
+	}
+
+	/**
+	 * While another connection holds the lock, a run returns at once without
+	 * copying, and start and a second run cannot overlap it.
+	 */
+	public function test_concurrent_runner_waits_for_the_lock(): void {
+		global $wpdb;
+		$this->olds( 3 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$other = self::other_connection();
+		$name  = 'wml_mig_' . md5( (string) $wpdb->get_var( 'SELECT DATABASE()' ) . '|' . $wpdb->prefix );
+		$this->assertSame( '1', (string) $other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $name ) ) );
+
+		$state = $this->migration->run( 60 );
+
+		$this->assertNotNull( $state );
+		$this->assertSame( array( MigrationState::RUNNING, 0, 0 ), array( $state->status, $state->cursor, $state->copied ) );
+		$this->assertSame( array(), self::copied_ids() );
+		try {
+			$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+			$this->fail( 'Start must be refused while the lock is held.' );
+		} catch ( MigrationRefused $refused ) {
+			$this->assertSame( MigrationRefused::MIGRATION_RUNNING, $refused->reason );
+		}
+
+		$other->get_var( $other->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
+		$other->close();
+		$this->assert_done( $this->run_to_end(), 3 );
+	}
+
+	/**
+	 * A second migration over rows already copied copies nothing again.
+	 */
+	public function test_second_migration_counts_duplicates(): void {
+		$ids = $this->olds( 4 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 4 );
+
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 0, 4 );
+
+		$this->assertSame( $ids, self::copied_ids() );
+	}
+
+	/**
+	 * A row with neither date readable is skipped as unreadable_date and stays
+	 * in the old part; a dated scope never selects it.
+	 */
+	public function test_unreadable_dates_are_skipped(): void {
+		$bad  = $this->old(
+			array(
+				'sent_date'    => 'yesterday',
+				'captured_gmt' => '',
+			)
+		);
+		$good = $this->old(
+			array(
+				'sent_date'    => '2026-12-19 17:30:00',
+				'captured_gmt' => '',
+			)
+		);
+
+		$this->migration->start( MigrationState::SCOPE_7_DAYS, self::NOW );
+		$this->assert_done( $this->run_to_end(), 1 );
+		$this->assertSame( array( $good ), self::copied_ids() );
+		$this->assertSame( '2026-12-19 12:00:00', self::rows( StoreSchema::EMAILS )[0]['created_gmt'], 'sent_date read in the site time zone.' );
+
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 0, 1, 0, 1 );
+		$this->assertSame( array( $bad ), $this->uncopied_ids() );
+	}
+
+	/**
+	 * Pause stops runs, resume continues, cancel ends the migration and keeps
+	 * what was copied; none of them is possible without a migration.
+	 */
+	public function test_pause_resume_and_cancel(): void {
+		$ids = $this->olds( 6 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->run( 2 );
+
+		$this->assertSame( MigrationState::PAUSED, $this->migration->request( MigrationState::PAUSED )->status );
+		$this->assertNull( $this->migration->requested(), 'Applied at once while no batch runs.' );
+		$paused = $this->migration->run( 60 );
+		$this->assertNotNull( $paused );
+		$this->assertSame( array( MigrationState::PAUSED, 2 ), array( $paused->status, $paused->copied ), 'A paused migration copies nothing.' );
+
+		$this->assertSame( MigrationState::RUNNING, $this->migration->request( MigrationState::RUNNING )->status );
+		$this->assertNotFalse( wp_next_scheduled( MigrationService::CRON_HOOK ) );
+		$this->migration->run( 2 );
+
+		$cancelled = $this->migration->request( MigrationState::CANCELLED );
+		$this->assertSame( MigrationState::CANCELLED, $cancelled->status );
+		$this->assertNotNull( $cancelled->finished_gmt );
+		$this->assertFalse( wp_next_scheduled( MigrationService::CRON_HOOK ) );
+		$this->assertSame( array_slice( $ids, 0, 4 ), self::copied_ids(), 'Copied rows are kept as log entries.' );
+		$this->assertSame( array_slice( $ids, 4 ), $this->uncopied_ids() );
+
+		try {
+			$this->migration->request( MigrationState::RUNNING );
+			$this->fail( 'A cancelled migration cannot be resumed.' );
+		} catch ( MigrationRefused $refused ) {
+			$this->assertSame( MigrationRefused::NO_MIGRATION, $refused->reason );
+		}
+	}
+
+	/**
+	 * A pause requested while another runner holds the lock is applied by
+	 * that runner before its next batch.
+	 */
+	public function test_pause_requested_during_a_run_is_applied_by_the_runner(): void {
+		global $wpdb;
+		$this->olds( 3 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$other = self::other_connection();
+		$name  = 'wml_mig_' . md5( (string) $wpdb->get_var( 'SELECT DATABASE()' ) . '|' . $wpdb->prefix );
+		$other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $name ) );
+
+		$state = $this->migration->request( MigrationState::PAUSED );
+
+		$this->assertSame( MigrationState::RUNNING, $state->status, 'Not applied while the lock is held.' );
+		$this->assertSame( MigrationState::PAUSED, $this->migration->requested() );
+		$other->get_var( $other->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
+		$other->close();
+
+		$state = $this->migration->run( 60 );
+		$this->assertNotNull( $state );
+		$this->assertSame( array( MigrationState::PAUSED, 0 ), array( $state->status, $state->copied ) );
+		$this->assertNull( $this->migration->requested() );
+	}
+
+	/**
+	 * Start is refused for an unknown scope, a missing old table, and while
+	 * another migration is running or paused.
+	 */
+	public function test_start_refusals(): void {
+		$this->old();
+		$reasons = array();
+		foreach ( array( '90', 'All', '' ) as $scope ) {
+			try {
+				$this->migration->start( $scope, self::NOW );
+			} catch ( MigrationRefused $refused ) {
+				$reasons[] = $refused->reason;
+			}
+		}
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->request( MigrationState::PAUSED );
+		try {
+			$this->migration->start( MigrationState::SCOPE_7_DAYS, self::NOW );
+		} catch ( MigrationRefused $refused ) {
+			$reasons[] = $refused->reason;
+		}
+
+		$this->assertSame( array( 'invalid_scope', 'invalid_scope', 'invalid_scope', 'migration_exists' ), $reasons );
+	}
+
+	/**
+	 * Rows v1.1.6 writes after the start (after a downgrade) wait for a later migration.
+	 */
+	public function test_rows_after_the_snapshot_wait(): void {
+		$before = $this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->run( 1 );
+		$after = $this->old( array( 'subject' => 'Written after the start' ) );
+
+		$this->assert_done( $this->run_to_end(), 2 );
+		$this->assertSame( $before, self::copied_ids() );
+		$this->assertSame( array( $after ), $this->uncopied_ids() );
+		$overview = $this->overview->get( self::NOW );
+		$this->assertNotNull( $overview );
+		$this->assertSame( 1, $overview['not_copied'] );
+
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 1, 2 );
+		$this->assertSame( array_merge( $before, array( $after ) ), self::copied_ids() );
+	}
+
+	/**
+	 * The migration never writes the old table, wml_db_version or wpv_wml_settings.
+	 */
+	public function test_migration_leaves_the_old_log_unchanged(): void {
+		$this->seed_legacy();
+		$this->olds( 3 );
+		$before = $this->legacy_snapshot();
+
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 5 );
+
+		$this->assertSame( $before, $this->legacy_snapshot() );
+	}
+
+	/**
+	 * Identity (D35): copy; drop; a downgraded v1.1.6 recreates the table and
+	 * row 1 with other content; re-upgrade shows and copies the new row 1 and
+	 * keeps the earlier copy. A restore that reuses an ID with other content
+	 * is a new row; one with identical content is already copied. Deleting a
+	 * copied record brings the old row back, and it can be copied again.
+	 */
+	public function test_identity_across_drop_restore_and_delete(): void {
+		global $wpdb;
+		$first = $this->old( array( 'subject' => 'Original 1' ) );
+		$this->assertSame( 1, $first );
+		$this->old( array( 'subject' => 'Original 2' ) );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 2 );
+
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', self::legacy_table() ) );
+		delete_option( 'wml_db_version' );
+		\WML\Classes\DbTable::wml_plugin_activated();
+		$this->assertSame( 1, $this->old( array( 'subject' => 'After downgrade 1' ) ) );
+		$this->assertSame( array( 1 ), $this->uncopied_ids(), 'The new row 1 shows as an old row.' );
+
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 1 );
+		$this->assertSame( array( 'Original 1', 'Original 2', 'After downgrade 1' ), array_column( self::rows( StoreSchema::EMAILS ), 'subject' ), 'The earlier copy is kept.' );
+
+		// A backup restore: ID 1 with the original content, ID 2 reused with other content.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', self::legacy_table() ) );
+		delete_option( 'wml_db_version' );
+		\WML\Classes\DbTable::wml_plugin_activated();
+		$this->old(
+			array(
+				'id'      => 1,
+				'subject' => 'Original 1',
+			)
+		);
+		$this->old(
+			array(
+				'id'      => 2,
+				'subject' => 'Restored 2, changed',
+			)
+		);
+		$this->assertSame( array( 2 ), $this->uncopied_ids(), 'Same ID and identical content counts as copied; other content does not.' );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 1, 1 );
+
+		$copy = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT email_id FROM %i WHERE subject = %s', self::table( StoreSchema::EMAILS ), 'Restored 2, changed' ) );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE email_id = %d', self::table( StoreSchema::EMAILS ), $copy ) );
+		$this->assertSame( array( 2 ), $this->uncopied_ids(), 'Deleting the copy brings the old row back.' );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 1, 1 );
+		$this->assertSame( array(), $this->uncopied_ids() );
+		$this->assertSame( array( 'Original 1', 'Original 2', 'After downgrade 1', 'Restored 2, changed' ), array_column( self::rows( StoreSchema::EMAILS ), 'subject' ) );
+	}
+
+	/**
+	 * The chained cron event runs batches; reactivation reschedules a running migration.
+	 */
+	public function test_cron_chain(): void {
+		$this->olds( 3 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assertNotFalse( wp_next_scheduled( MigrationService::CRON_HOOK ), 'Start schedules the first run.' );
+
+		$this->migration->register();
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK ); // As WP-Cron does before running an event.
+		do_action( MigrationService::CRON_HOOK ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The plugin's own hook (wml_legacy_migration).
+		remove_action( MigrationService::CRON_HOOK, array( $this->migration, 'run_cron' ) );
+
+		$this->assert_done( $this->migration->state() ?? $this->fail( 'No state.' ), 3 );
+
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		$this->migration->reschedule();
+		$this->assertNotFalse( wp_next_scheduled( MigrationService::CRON_HOOK ) );
+	}
+}

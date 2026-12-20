@@ -96,6 +96,62 @@ final class EmailRepository {
 	}
 
 	/**
+	 * A copy of an old row inserted ({@see self::insert_migrated()}).
+	 */
+	public const COPIED = 'copied';
+
+	/**
+	 * The old row was already copied with the same identity key.
+	 */
+	public const ALREADY_COPIED = 'already_copied';
+
+	/**
+	 * Inserts the copy of an old row (D36): `origin` `migrated`, the D34
+	 * defaults for what v1.1.6 did not record, and the row's `legacy_id` and
+	 * `legacy_key`. A row whose (`legacy_id`, `legacy_key`) already exists is
+	 * left as it is (`ON DUPLICATE KEY UPDATE legacy_id = legacy_id`).
+	 *
+	 * An inserted row reports one affected row and a new ID; a duplicate
+	 * changes nothing and reports none (or one without a new ID when the
+	 * connection counts found rows).
+	 *
+	 * @param array{legacy_id: int, legacy_key: string, created_gmt: string, recipients: string, subject: string, message: string, headers: string, attachments: string} $copy Mapped row.
+	 * @return string|null self::COPIED, self::ALREADY_COPIED, or null when the database refused the row.
+	 */
+	public function insert_migrated( array $copy ): ?string {
+		if ( $copy['legacy_id'] < 1 || 1 !== preg_match( '/^[0-9a-f]{64}$/D', $copy['legacy_key'] ) ) {
+			return null; // Never a copy without its identity (D35).
+		}
+		$sql = $this->db->prepare(
+			"INSERT INTO %i (attempt_uuid, origin, legacy_id, legacy_key, created_gmt, recipients, subject, message, headers, attachments, embeds, source_type, source_slug, source_confidence, context, request_id, call_no) VALUES (%s, 'migrated', %d, %s, %s, %s, %s, %s, %s, %s, '[]', 'unknown', '', 'low', 'unknown', '', 0) ON DUPLICATE KEY UPDATE legacy_id = legacy_id",
+			$this->table(),
+			wp_generate_uuid4(),
+			$copy['legacy_id'],
+			$copy['legacy_key'],
+			$copy['created_gmt'],
+			$copy['recipients'],
+			$copy['subject'],
+			$copy['message'],
+			$copy['headers'],
+			$copy['attachments']
+		);
+		if ( ! is_string( $sql ) ) {
+			return null;
+		}
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$result = $this->db->query( $sql ); // Sets insert_id for this statement (0 when nothing was inserted).
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+		if ( false === $result ) {
+			return null;
+		}
+
+		return 1 === $result && $this->db->insert_id > 0 ? self::COPIED : self::ALREADY_COPIED;
+	}
+
+	/**
 	 * Columns a v1 read returns.
 	 */
 	private const READ_COLUMNS = 'email_id, created_gmt, recipients, subject, message, headers, attachments, embeds';

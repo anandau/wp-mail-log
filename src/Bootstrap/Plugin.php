@@ -14,17 +14,27 @@ use WPVibes\WPMailLog\Admin\AdminPage;
 use WPVibes\WPMailLog\Application\Capture\OmissionRecorder;
 use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogList;
+use WPVibes\WPMailLog\Application\Migration\MigrationService;
+use WPVibes\WPMailLog\Application\Migration\OldLogOverview;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
+use WPVibes\WPMailLog\Domain\Migration\LegacyRowMapper;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyTableRemover;
+use WPVibes\WPMailLog\Infrastructure\WordPress\MigrationLock;
+use WPVibes\WPMailLog\Infrastructure\WordPress\OldLogCsv;
+use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 use WPVibes\WPMailLog\Rest\V1\LegacyRoutes;
 use WPVibes\WPMailLog\Rest\V2\LogRoutes;
+use WPVibes\WPMailLog\Rest\V2\MigrationRoutes;
 
 /**
  * Wires services with constructor injection and registers their hooks.
  *
  * New email goes only to `wml_emails` (D34); the old `wml_entries` table is
- * never written, altered or created (D35). Not loaded by wp-mail-log.php
+ * never written, altered or created (D35). Its rows are copied, and the
+ * table dropped, only when an administrator chooses so on the upgrade
+ * screen (D36). Not loaded by wp-mail-log.php
  * until checkpoint 1F (cutover); until then only tests construct it.
  */
 final class Plugin {
@@ -58,6 +68,34 @@ final class Plugin {
 	private AdminPage $admin;
 
 	/**
+	 * Optional copy of the old log (D36).
+	 *
+	 * @var MigrationService
+	 */
+	public readonly MigrationService $migration;
+
+	/**
+	 * Old-log numbers for the upgrade screen (D36).
+	 *
+	 * @var OldLogOverview
+	 */
+	private OldLogOverview $overview;
+
+	/**
+	 * Confirmed delete of the old table (D36).
+	 *
+	 * @var LegacyTableRemover
+	 */
+	private LegacyTableRemover $remover;
+
+	/**
+	 * CSV download of the old log (D36 B).
+	 *
+	 * @var OldLogCsv
+	 */
+	private OldLogCsv $csv;
+
+	/**
 	 * Creates the runtime.
 	 *
 	 * @param wpdb                                  $db           Database connection; its prefix follows switch_to_blog().
@@ -79,6 +117,14 @@ final class Plugin {
 		$this->store   = new StoreRuntime( $db, $plugin_dir, null, $omissions );
 		$this->legacy  = new LegacyEntryRepository( $db );
 		$this->admin   = new AdminPage( rtrim( $plugin_dir, '/\\' ), plugin_dir_url( rtrim( $plugin_dir, '/\\' ) . '/wp-mail-log.php' ) );
+
+		$lock            = new MigrationLock( $db );
+		$state           = new OptionRow( $db, MigrationService::STATE_OPTION );
+		$control         = new OptionRow( $db, MigrationService::CONTROL_OPTION );
+		$this->overview  = new OldLogOverview( $this->legacy, $this->store->emails );
+		$this->migration = new MigrationService( $this->legacy, $this->store->emails, $lock, $state, $control, new LegacyRowMapper( wp_timezone() ), $this->overview );
+		$this->remover   = new LegacyTableRemover( $db, $this->legacy, $lock, $state, $control, $this->overview );
+		$this->csv       = new OldLogCsv( $this->legacy );
 	}
 
 	/**
@@ -96,7 +142,9 @@ final class Plugin {
 		$deleter = new DeleteService( $this->store->emails );
 		$replay  = new ReplayService( $this->uploads, $mover );
 		( new LegacyRoutes( $this->store->emails, $deleter, $replay, $this->uploads, $this->int_size ) )->register();
-		( new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads, $replay ) )->register();
+		$logs = new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads, $replay );
+		$logs->register();
+		( new MigrationRoutes( $this->migration, $this->overview, $this->remover, $logs ) )->register();
 	}
 
 	/**
@@ -107,6 +155,8 @@ final class Plugin {
 	public function register_lifecycle(): void {
 		$this->register_capture();
 		$this->admin->register();
+		$this->migration->register();
+		$this->csv->register();
 	}
 
 	/**
@@ -115,7 +165,9 @@ final class Plugin {
 	public function activate(): void {
 		delete_transient( LogList::OLD_TOTAL_CACHE ); // A re-upgrade recounts the old log (D35).
 		delete_transient( LogList::NEW_TOTAL_CACHE );
+		$this->overview->forget();
 		$this->store->maintenance->activate();
+		$this->migration->reschedule();
 	}
 
 	/**
@@ -123,5 +175,6 @@ final class Plugin {
 	 */
 	public function deactivate(): void {
 		$this->store->maintenance->deactivate();
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
 	}
 }
