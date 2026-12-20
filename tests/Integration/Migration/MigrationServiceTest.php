@@ -571,9 +571,23 @@ final class MigrationServiceTest extends MigrationTestCase {
 	 * @phpstan-param Closure(string): bool $matches
 	 */
 	private function fail_once( Closure $matches ): void {
-		$filter = static function ( string $query ) use ( &$filter, $matches ): string {
+		$this->fail_times( $matches, 1 );
+	}
+
+	/**
+	 * Makes the first $times queries that $matches fail.
+	 *
+	 * @param Closure $matches Which queries.
+	 * @param int     $times   How many.
+	 * @phpstan-param Closure(string): bool $matches
+	 */
+	private function fail_times( Closure $matches, int $times ): void {
+		$count  = 0;
+		$filter = static function ( string $query ) use ( &$filter, &$count, $matches, $times ): string {
 			if ( $matches( $query ) ) {
-				remove_filter( 'query', $filter );
+				if ( ++$count >= $times ) {
+					remove_filter( 'query', $filter );
+				}
 
 				return 'SELECT * FROM `wml_missing_table_for_test`';
 			}
@@ -581,6 +595,126 @@ final class MigrationServiceTest extends MigrationTestCase {
 			return $query;
 		};
 		add_filter( 'query', $filter );
+	}
+
+	/**
+	 * Runs the cron event as WP-Cron does: the event is removed, then its hook runs.
+	 */
+	private function cron(): void {
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		$this->migration->register();
+		do_action( MigrationService::CRON_HOOK ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The plugin's own hook (wml_legacy_migration).
+		remove_action( MigrationService::CRON_HOOK, array( $this->migration, 'run_cron' ) );
+	}
+
+	/**
+	 * Asserts that a retry is scheduled RETRY_DELAY from now.
+	 *
+	 * @param string $message Message.
+	 */
+	private function assert_retry_scheduled( string $message ): void {
+		$this->assertGreaterThanOrEqual( time() + MigrationService::RETRY_DELAY - 5, (int) wp_next_scheduled( MigrationService::CRON_HOOK ), $message );
+	}
+
+	/**
+	 * F2, round 1 (PR #27 review): a cron run whose lock query fails, with
+	 * the screen closed, schedules a retry; that retry copies everything.
+	 *
+	 * @dataProvider lock_queries
+	 *
+	 * @param string $prefix Start of the lock query that fails.
+	 */
+	public function test_cron_run_after_a_lock_query_error_is_retried( string $prefix ): void {
+		$ids = $this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->fail_once( static fn( string $query ): bool => str_starts_with( $query, $prefix ) );
+
+		$this->cron();
+
+		$this->assert_retry_scheduled( 'A lock query error does not end the chain.' );
+		$this->assertSame( array(), self::copied_ids() );
+
+		$this->cron(); // The retry.
+
+		$this->assert_done( $this->migration->state() ?? $this->fail( 'No state.' ), 2 );
+		$this->assertSame( $ids, self::copied_ids() );
+		$this->assertFalse( wp_next_scheduled( MigrationService::CRON_HOOK ) );
+	}
+
+	/**
+	 * The lock queries.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function lock_queries(): array {
+		return array(
+			'database name' => array( 'SELECT DATABASE()' ),
+			'GET_LOCK'      => array( 'SELECT GET_LOCK(' ),
+		);
+	}
+
+	/**
+	 * F2, round 1: lock contention is not an error; the holder chains the
+	 * next run, so the waiting runner schedules nothing.
+	 */
+	public function test_lock_contention_schedules_nothing(): void {
+		global $wpdb;
+		$this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		$other = self::other_connection();
+		$name  = 'wml_mig_' . md5( (string) $wpdb->get_var( 'SELECT DATABASE()' ) . '|' . $wpdb->prefix );
+		$other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $name ) );
+
+		$this->migration->run( 60 );
+
+		$other->get_var( $other->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
+		$other->close();
+		$this->assertFalse( wp_next_scheduled( MigrationService::CRON_HOOK ) );
+	}
+
+	/**
+	 * F2, round 1: a paused migration with a pending resume whose request
+	 * cannot be read, by the run or by the chaining after it, keeps a retry;
+	 * with the screen closed, that retry applies the resume and finishes.
+	 */
+	public function test_unreadable_request_on_a_paused_migration_is_retried(): void {
+		global $wpdb;
+		$ids = $this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->request( MigrationState::PAUSED );
+		( new OptionRow( $wpdb, MigrationService::CONTROL_OPTION ) )->put(
+			array(
+				'id'     => 'resume-from-another-request',
+				'status' => MigrationState::RUNNING,
+			)
+		);
+		$this->fail_times( static fn( string $query ): bool => str_starts_with( $query, 'SELECT option_value' ) && str_contains( $query, "'" . MigrationService::CONTROL_OPTION . "'" ), 2 );
+
+		$this->cron();
+
+		$this->assertSame( MigrationState::PAUSED, $this->migration->state()?->status );
+		$this->assert_retry_scheduled( 'An unreadable request is treated as pending.' );
+
+		$this->cron(); // The retry.
+
+		$this->assert_done( $this->migration->state() ?? $this->fail( 'No state.' ), 2 );
+		$this->assertSame( $ids, self::copied_ids() );
+		$this->assertNull( $this->migration->requested() );
+	}
+
+	/**
+	 * F2, round 1: a paused migration with no request schedules nothing.
+	 */
+	public function test_paused_without_a_request_schedules_nothing(): void {
+		$this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->request( MigrationState::PAUSED );
+
+		$this->cron();
+
+		$this->assertSame( MigrationState::PAUSED, $this->migration->state()?->status );
+		$this->assertFalse( wp_next_scheduled( MigrationService::CRON_HOOK ) );
 	}
 
 	/**

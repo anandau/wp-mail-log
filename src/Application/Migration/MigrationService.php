@@ -149,7 +149,7 @@ final class MigrationService {
 			throw new MigrationRefused( MigrationRefused::OLD_LOG_MISSING );
 		}
 		if ( ! $this->lock->acquire() ) {
-			throw new MigrationRefused( MigrationRefused::MIGRATION_RUNNING );
+			throw new MigrationRefused( $this->lock->failed() ? MigrationRefused::DATABASE_ERROR : MigrationRefused::MIGRATION_RUNNING );
 		}
 		try {
 			$current = $this->state();
@@ -199,7 +199,9 @@ final class MigrationService {
 	 */
 	public function run( int $seconds ): ?MigrationState {
 		if ( ! $this->lock->acquire() ) {
-			return $this->state();
+			// Another runner holds the lock and chains the next run; after a
+			// lock query error no runner is known to, so a retry is scheduled.
+			return $this->lock->failed() ? $this->chain( true ) : $this->state();
 		}
 		$completed = false;
 		try {
@@ -299,15 +301,24 @@ final class MigrationService {
 
 	/**
 	 * Schedules the next run from the stored state and returns that state:
-	 * a run while the migration is running, or has a pending request, or the
-	 * state cannot be read; after a failure, the run waits RETRY_DELAY.
+	 * a run while the migration is running or has a pending request, and a
+	 * retry when the state, or the request of an active migration, cannot be
+	 * read. After a failure, the run waits RETRY_DELAY. Nothing is scheduled
+	 * once the saved state is done or cancelled, or paused with no request.
 	 *
 	 * @param bool $retry Whether the last run stopped on an error.
 	 */
 	private function chain( bool $retry ): ?MigrationState {
 		$state   = $this->state();
 		$unknown = null === $state && $this->state->failed();
-		$pending = null !== $state && $state->is_active() && null !== $this->requested();
+		$active  = null !== $state && $state->is_active();
+		if ( $active ) {
+			$request = self::request_of( $this->control->get() );
+			$unknown = $this->control->failed();
+			$pending = null !== $request;
+		} else {
+			$pending = false;
+		}
 		if ( $unknown || $pending || ( null !== $state && MigrationState::RUNNING === $state->status ) ) {
 			$this->schedule( $retry || $unknown ? self::RETRY_DELAY : 0 );
 		}

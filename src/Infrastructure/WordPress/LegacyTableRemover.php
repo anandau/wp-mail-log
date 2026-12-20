@@ -71,7 +71,7 @@ final class LegacyTableRemover {
 			throw new MigrationRefused( MigrationRefused::INVALID_PREFIX );
 		}
 		if ( ! $this->lock->acquire() ) {
-			throw new MigrationRefused( MigrationRefused::MIGRATION_RUNNING );
+			throw new MigrationRefused( $this->lock->failed() ? MigrationRefused::DATABASE_ERROR : MigrationRefused::MIGRATION_RUNNING );
 		}
 		try {
 			$removal = new OptionRow( $this->db, self::REMOVAL_OPTION );
