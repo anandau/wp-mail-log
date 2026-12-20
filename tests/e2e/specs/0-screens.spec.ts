@@ -40,7 +40,7 @@ async function shot( page: Page, name: string ): Promise< void > {
 	const dialog =
 		( await page.locator( '.components-modal__frame' ).count() ) > 0;
 	await page.addStyleTag( {
-		content: '#wpadminbar{position:absolute!important}',
+		content: '#wpadminbar{position:absolute!important;top:-32px!important}',
 	} );
 	await page.waitForTimeout( 250 );
 	await page.screenshot( {
