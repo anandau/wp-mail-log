@@ -80,12 +80,18 @@ jobs:
           # GitHub's published SSH host key (docs.github.com, "GitHub's SSH key fingerprints").
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
           printf 'Host github.com\n  IdentityFile ~/.ssh/review_reminder\n  IdentitiesOnly yes\n' > ~/.ssh/config
+          # setup-php gives Composer this workflow's GITHUB_TOKEN, which can only read wp-mail-log.
+          # Remove it so Composer fetches the private library over SSH with the deploy key
+          # (release/composer.json also restricts github-protocols to ssh).
+          composer config --global --unset github-oauth.github.com || true
       - name: Build the ZIP
         run: |
           npm ci
           npm run build
           bin/build-package.sh "$RUNNER_TEMP/package" --with-reminder ${{ steps.version.outputs.release_args }}
-          rm -f ~/.ssh/review_reminder
+      - name: Remove the deploy key
+        if: always()
+        run: rm -f ~/.ssh/review_reminder
       - name: Smoke-test the ZIP
         run: |
           mysql -h 127.0.0.1 -uroot -psynthetic-root -e 'CREATE DATABASE fresh; CREATE DATABASE upgrade;'
