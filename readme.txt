@@ -3,7 +3,7 @@ Contributors: wpvibes , anandau14, hardiksharma
 Tags: email, email log, mail, email logger, mail log
 Requires at least: 6.9
 Tested up to: 7.0
-Stable tag: 1.1.5
+Stable tag: 2.0.0-beta.1
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,6 +48,14 @@ No. "Logged" means WordPress handed the email to your site's mail system. The pl
 
 
 == Changelog ==
+
+= 2.0.0-beta.1 - beta =
+* New: Every email is logged, in a new table without the old size limits. The old log becomes read-only.
+* New: Emails that WordPress reports as failed are labelled "Failed", with a failure panel and a filter.
+* New: Rebuilt admin screen: filters, newer/older navigation, a safe sandboxed preview, delete, and resend or forward with every recipient confirmed.
+* New: "Old email log" screen: copy all, the last 30 days or the last 7 days of the old log into the new log in the background, download it as CSV, or delete it.
+* Changed: Requires PHP 8.1 and WordPress 6.9. On older sites the plugin shows a notice, stops logging and leaves existing logs untouched.
+* Note: After the old log is deleted, going back to 1.1.6 is not possible.
 
 = 1.1.6 - 2026-06-25 =
 * Fixed: Date Filter broken after last release fixed

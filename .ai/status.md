@@ -1,7 +1,7 @@
 # WP Mail Log status
 
 Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: 1F-2 release build (branch feature/phase-1f-release): `bin/build-package.sh`, package smoke on the built ZIP, `package` CI job, tag-triggered `release` workflow (D13 A, D14 A). 1F-1 cutover merged (PR #33, `3f7cacf`): the plugin now loads the rebuilt runtime.
+- Active task: version bump to 2.0.0-beta.1 (branch release/2.0.0-beta.1). Phase 1 is fully merged (1F-2, PR #34, `33d574d`). Then Anand: deploy key and secret, `release-check-1` dry run, tag `v2.0.0-beta.1`, beta, WordPress.org (docs/RELEASING.md).
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
@@ -10,6 +10,7 @@ Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-20: 1F-2 merged (PR #34, `33d574d`) after Codex approval in round 1 (committed release lock). Phase 1 complete.
 - 2026-12-20: PR #34 round-0 review (changes_required, F1) addressed: committed release/composer.lock; the build validates it, checks the locked and installed review-reminder commit, and clones the reminder with git (deploy key) instead of a GitHub ZIP download.
 - 2026-12-20: 1F-1 merged (PR #33, `3f7cacf`) after Codex approval in round 0; its two documentation follow-ups (status doc, D44 autoloader record) are in 1F-2.
 - 2026-12-20: 1F-1 started: cutover, upgrade/downgrade CI now runs v1.1.6 ⇄ 2.0 package, new unsupported-platform CI job, e2e site built by a real v1.1.6 upgrade.
