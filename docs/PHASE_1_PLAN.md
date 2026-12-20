@@ -191,7 +191,7 @@ The ZIP build and package smoke stop for D13 and D14. No release without Anand.
 - Phase 3: analytics, alerts, sandbox.
 - Phase 4: integrations.
 - Per-email outcomes (D21).
-- New capabilities, licensing and Pro features (D14).
+- New capabilities (there is no Pro version or licensing; D14).
 
 ## Acceptance for Phase 1 as a whole
 - Every parity-matrix row passes against the candidate, or has a decision-named change test.
