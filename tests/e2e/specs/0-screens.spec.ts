@@ -62,10 +62,11 @@ async function fake(
 	await page.route(
 		( url ) => decodeURIComponent( url.toString() ).includes( route ),
 		( request: Route ) => {
-			if (
-				options.method &&
-				request.request().method() !== options.method
-			) {
+			// api-fetch sends DELETE as POST with an override header.
+			const method =
+				request.request().headers()[ 'x-http-method-override' ] ??
+				request.request().method();
+			if ( options.method && method !== options.method ) {
 				return request.fallback();
 			}
 			return request.fulfill( {
@@ -536,4 +537,9 @@ test( 'old email log states (simulated)', async ( { page } ) => {
 		'old-14-unreadable',
 		oldState( { old_log: null, csv_url: null } )
 	);
+} );
+
+test( 'the screenshots changed nothing on the site', async ( { page } ) => {
+	await openLog( page );
+	await expect( page.locator( '.wml-log-table tbody tr' ) ).toHaveCount( 6 );
 } );
