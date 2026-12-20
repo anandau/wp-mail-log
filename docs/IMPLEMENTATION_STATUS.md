@@ -46,9 +46,9 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
     - [x] 1E-3, Playwright end-to-end and accessibility tests in CI (new `e2e` job; D42 dependencies): merged (PR #26). axe found the components' default accent below 4.5:1 on the admin's grey backgrounds; the screen now uses core's link colours in the default scheme.
   - [ ] 1G (upgrade screen, migration, delete), in two parts:
     - [x] 1G-1, backend: migration service with cron and screen runners, pause, resume and cancel, confirmed delete of the old table, CSV download, screen numbers, `wml/v2` routes, and the D36 tests: merged (PR #27, `a9f8103`) after Codex approval in round 2. Old-table reads now report a failed query as a failure (`wpdb::get_results()` returns an empty array for both). Measured locally (MySQL 8.0 with default settings, Colima VM, each statement committed as in production): 100,000 old rows of about 1 KB copied in 160 s (about 620 rows per second), in 9 cron runs of 20 s.
-    - [ ] 1G-2, the admin notice and upgrade screen: in review. Also fixes the 1G-1 CSV link, which `wp_nonce_url()` HTML-escaped (`&amp;`) so the download was refused; found by the new browser test.
+    - [x] 1G-2, the admin notice and upgrade screen: merged (PR #28, `67460a0`) after Codex approval in round 1. Also fixes the 1G-1 CSV link, which `wp_nonce_url()` HTML-escaped (`&amp;`) so the download was refused; found by the new browser test.
   - [ ] 1F: not started.
-- [ ] Approved private dependency (review-reminder) packaging.
+- [ ] Private dependency (review-reminder) packaging: D13 A decided 2026-12-20 (pinned version added at release build time); built in 1F.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
 - [ ] Phases 2–4: not begun ([#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 

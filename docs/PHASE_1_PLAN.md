@@ -8,7 +8,6 @@ Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log
 - **D21 (c).** Phase 1 shows **no per-email send outcome** (sent, failed or externally handled). Passive correlation (ADR-0003) is not shipped.
 - **Owner approval is still required** for:
   - release, packaging and the WordPress.org version (D14);
-  - review-reminder packaging (D13);
   - new capabilities beyond `manage_options`;
   - retention;
   - any change to legacy rows, schema, settings or sending.
