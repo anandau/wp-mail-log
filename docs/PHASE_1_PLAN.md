@@ -1,6 +1,6 @@
 # Phase 1 plan: compatibility-preserving capture and observability
 
-Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)). Target: 1.2 candidate. No release is implied. Reconciled with the immutable v1.1.6 baseline `2605662`.
+Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log/issues/5)). Target: 2.0.0 (D14). No release is implied. Reconciled with the immutable v1.1.6 baseline `2605662`.
 
 ## Authorization and fixed constraints
 - **Authorization (D29).** Anand authorized later phases in `.ai/policy.md` and, with D29 (`16585e4`, 2026-12-18, superseding D24 A), delegated checkpoint-by-checkpoint progression: Claude Code proceeds through 1A–1F in order and may merge each checkpoint PR into `modernization` after Codex approves the exact head and all CI passes. It stops only at the policy's hard stops, including the 1C schema approval (D20) and the 1F packaging and release approvals (D13, D14).
