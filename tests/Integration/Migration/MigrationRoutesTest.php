@@ -187,9 +187,10 @@ final class MigrationRoutesTest extends MigrationTestCase {
 
 		$this->assertSame(
 			array(
-				'old_log'   => null,
-				'csv_url'   => null,
-				'migration' => null,
+				'old_log'         => null,
+				'csv_url'         => null,
+				'migration'       => null,
+				'cleanup_pending' => false,
 			),
 			$data
 		);

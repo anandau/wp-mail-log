@@ -16,6 +16,7 @@ use WPVibes\WPMailLog\Application\Migration\MigrationService;
 use WPVibes\WPMailLog\Bootstrap\StoreRuntime;
 use WPVibes\WPMailLog\Domain\Migration\MigrationState;
 use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
+use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyTableRemover;
 
 /**
  * Refusals, exactly what is dropped and deleted, downgrade after delete, and
@@ -157,6 +158,83 @@ final class LegacyTableRemoverTest extends MigrationTestCase {
 		$restricted->close();
 		$this->build( $wpdb );
 		$this->assertSame( $before, $this->legacy_snapshot() );
+		$this->assertSame( '1.1', get_option( 'wml_db_version' ) );
+		$this->assertFalse( get_option( LegacyTableRemover::REMOVAL_OPTION ), 'A failed DROP leaves no record of a delete.' );
+		$this->assertFalse( $this->remover->cleanup_pending() );
+	}
+
+	/**
+	 * F3 (PR #27 review): when removing `wml_db_version` fails after the
+	 * DROP, the delete is reported unfinished, a repeated delete finishes it,
+	 * and v1.1.6 then logs again after a downgrade.
+	 *
+	 * @dataProvider failing_cleanup_steps
+	 *
+	 * @param string $option The option whose DELETE fails once.
+	 */
+	public function test_failed_cleanup_after_the_drop_is_reported_and_finished_on_retry( string $option ): void {
+		global $wpdb;
+		$this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->assert_done( $this->run_to_end(), 2 );
+		$fail = static function ( string $query ) use ( &$fail, $option ): string {
+			if ( 1 === preg_match( "/^DELETE FROM \\S+ WHERE option_name = '" . preg_quote( $option, '/' ) . "'$/", $query ) ) {
+				remove_filter( 'query', $fail );
+
+				return 'DELETE FROM wml_no_such_table_f3';
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $fail );
+
+		$this->assertSame( MigrationRefused::CLEANUP_FAILED, $this->refusal() );
+		remove_filter( 'query', $fail );
+
+		$this->assertFalse( self::exists( self::legacy_table() ), 'The DROP itself succeeded.' );
+		$this->assertTrue( $this->remover->cleanup_pending() );
+		if ( 'wml_db_version' === $option ) {
+			wp_cache_delete( 'alloptions', 'options' );
+			$this->assertSame( '1.1', get_option( 'wml_db_version' ), 'The version option is still there.' );
+		}
+
+		$this->remover->remove(); // The administrator deletes again.
+
+		wp_cache_delete( 'alloptions', 'options' );
+		$this->assertFalse( get_option( 'wml_db_version' ) );
+		$this->assertFalse( get_option( LegacyTableRemover::REMOVAL_OPTION ) );
+		$this->assertNull( $this->migration->state() );
+		$this->assertFalse( $this->remover->cleanup_pending() );
+		$this->assertSame( MigrationRefused::OLD_LOG_MISSING, $this->refusal(), 'Once finished, a missing table is refused again.' );
+
+		$this->downgrade_and_send( 'Logged after the retry' );
+		$this->assertSame( array( 'Logged after the retry' ), array_column( $this->legacy_snapshot()['rows'], 'subject' ) );
+	}
+
+	/**
+	 * Clean-up steps that can fail after the DROP.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function failing_cleanup_steps(): array {
+		return array(
+			'version option'   => array( 'wml_db_version' ),
+			'migration state'  => array( MigrationService::STATE_OPTION ),
+			'record of delete' => array( LegacyTableRemover::REMOVAL_OPTION ),
+		);
+	}
+
+	/**
+	 * Without a record of a confirmed delete, a missing table is refused and
+	 * `wml_db_version` is left alone.
+	 */
+	public function test_missing_table_without_a_record_changes_nothing(): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', self::legacy_table() ) );
+
+		$this->assertSame( MigrationRefused::OLD_LOG_MISSING, $this->refusal() );
+		$this->assertSame( '1.1', get_option( 'wml_db_version' ) );
+		$this->assertFalse( $this->remover->cleanup_pending() );
 	}
 
 	/**
@@ -181,15 +259,7 @@ final class LegacyTableRemoverTest extends MigrationTestCase {
 		$this->assert_done( $this->run_to_end(), 2 );
 		$this->remover->remove();
 
-		// v1.1.6 is active again: its plugins_loaded check, then a sent email.
-		$this->store->unregister();
-		\WML\Classes\DbTable::wml_plugin_activated();
-		add_filter( 'wp_mail', array( \WML\Classes\Capture_Mail::class, 'log_email' ) );
-		add_filter( 'pre_wp_mail', '__return_true' );
-		wp_mail( 'after-downgrade@example.test', 'Logged by v1.1.6', 'Body' );
-		remove_filter( 'pre_wp_mail', '__return_true' );
-		remove_filter( 'wp_mail', array( \WML\Classes\Capture_Mail::class, 'log_email' ) );
-		$this->store->register();
+		$this->downgrade_and_send( 'Logged by v1.1.6' );
 
 		$this->assertSame( '1.1', get_option( 'wml_db_version' ) );
 		$this->assertSame( array( 'Logged by v1.1.6' ), array_column( $this->legacy_snapshot()['rows'], 'subject' ) );
@@ -200,6 +270,23 @@ final class LegacyTableRemoverTest extends MigrationTestCase {
 		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
 		$this->assert_done( $this->run_to_end(), 1 );
 		$this->assertSame( array( 'Old 1', 'Old 2', 'Logged by v1.1.6' ), array_column( self::rows( StoreSchema::EMAILS ), 'subject' ) );
+	}
+
+	/**
+	 * Makes v1.1.6 active again: its plugins_loaded check, then a sent email.
+	 *
+	 * @param string $subject Subject of the email.
+	 */
+	private function downgrade_and_send( string $subject ): void {
+		require_once dirname( __DIR__, 3 ) . '/classes/capture-mail.php';
+		$this->store->unregister();
+		\WML\Classes\DbTable::wml_plugin_activated();
+		add_filter( 'wp_mail', array( \WML\Classes\Capture_Mail::class, 'log_email' ) );
+		add_filter( 'pre_wp_mail', '__return_true' );
+		wp_mail( 'after-downgrade@example.test', $subject, 'Body' );
+		remove_filter( 'pre_wp_mail', '__return_true' );
+		remove_filter( 'wp_mail', array( \WML\Classes\Capture_Mail::class, 'log_email' ) );
+		$this->store->register();
 	}
 
 	/**

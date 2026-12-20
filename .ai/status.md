@@ -5,11 +5,12 @@ Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: GitHub Actions refuses to start jobs (account billing). Under D39 a full local run of the CI matrix replaces it until Actions runs again; full GitHub CI on modernization is required before 1F.
-- Next: Codex reviews 1G-1 (local CI under D39); Claude Code merges under D29 after approval. Then 1G-2 (notice and screen), then 1F.
+- Next: PR #27 review round 1 (Codex) after local CI under D39; Claude Code merges under D29 after approval. Then 1G-2 (notice and screen, started locally), then 1F.
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-20: PR #27 round-0 review (changes_required) addressed: F1 control requests carry IDs and are acknowledged only if unchanged; F2 state changes saved before they take effect, failed saves, reads and exceptions retried; F3 the old-log delete is recorded before the DROP and a repeated delete finishes an interrupted clean-up.
 - 2026-12-20: 1E-3 merged (PR #26, `7d03697`) after Codex approval (round 1); 1G-1 built: D36 migration, delete, CSV and routes; 100,000 rows copied in 160 s locally.
 - 2026-12-20: PR #26 round-0 review (changes_required) addressed: F1 the editor API test now authenticates with the editor's REST nonce (control: users/me), expects 403 rest_forbidden; anonymous 401 tested separately.
 - 2026-12-20: 1E-2 merged (PR #25, `91f27ca`) after Codex approval (round 1); 1E-3 built: 11 browser tests with axe; contrast fix for the default admin scheme.

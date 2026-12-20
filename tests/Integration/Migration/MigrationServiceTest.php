@@ -11,11 +11,14 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Tests\Integration\Migration;
 
+use Closure;
+use RuntimeException;
 use WPVibes\WPMailLog\Application\Migration\MigrationRefused;
 use WPVibes\WPMailLog\Application\Migration\MigrationService;
 use WPVibes\WPMailLog\Domain\Migration\MigrationState;
 use WPVibes\WPMailLog\Domain\Storage\LegacyIdentity;
 use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
+use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
 
 /**
  * The D36 test list for the migration (docs/PHASE_1C_STORAGE.md): scopes,
@@ -559,6 +562,242 @@ final class MigrationServiceTest extends MigrationTestCase {
 		$this->assert_done( $this->run_to_end(), 1, 1 );
 		$this->assertSame( array(), $this->uncopied_ids() );
 		$this->assertSame( array( 'Original 1', 'Original 2', 'After downgrade 1', 'Restored 2, changed' ), array_column( self::rows( StoreSchema::EMAILS ), 'subject' ) );
+	}
+
+	/**
+	 * Makes the first query that $matches fail, once.
+	 *
+	 * @param Closure $matches Which query.
+	 * @phpstan-param Closure(string): bool $matches
+	 */
+	private function fail_once( Closure $matches ): void {
+		$filter = static function ( string $query ) use ( &$filter, $matches ): string {
+			if ( $matches( $query ) ) {
+				remove_filter( 'query', $filter );
+
+				return 'SELECT * FROM `wml_missing_table_for_test`';
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $filter );
+	}
+
+	/**
+	 * Matches the save of the migration state with a status.
+	 *
+	 * @param string $status Status.
+	 * @return Closure(string): bool
+	 */
+	private static function state_save( string $status ): Closure {
+		return static fn( string $query ): bool => str_starts_with( $query, 'INSERT INTO' )
+			&& str_contains( $query, "'" . MigrationService::STATE_OPTION . "'" )
+			&& str_contains( $query, addslashes( serialize( 'status' ) . serialize( $status ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Matches the stored option text, as escaped in the query.
+	}
+
+	/**
+	 * Stores another control request while the state is being saved with
+	 * $status, as a request from another process would (its own lock attempt
+	 * having failed).
+	 *
+	 * @param string $status    Status whose save is interrupted.
+	 * @param string $requested The newer request.
+	 * @param int    $times     How many saves get a newer request.
+	 */
+	private function newer_request_during_save( string $status, string $requested, int $times = 1 ): void {
+		global $wpdb;
+		$matches = self::state_save( $status );
+		$count   = 0;
+		$filter  = static function ( string $query ) use ( &$filter, &$count, $matches, $requested, $times, $wpdb ): string {
+			if ( $matches( $query ) ) {
+				++$count;
+				if ( $count >= $times ) {
+					remove_filter( 'query', $filter );
+				}
+				( new OptionRow( $wpdb, MigrationService::CONTROL_OPTION ) )->put(
+					array(
+						'id'     => 'newer-' . $count,
+						'status' => $requested,
+					)
+				);
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $filter );
+	}
+
+	/**
+	 * F1 (PR #27 review): a cancel stored while a pause is being applied is
+	 * not lost; the runner applies it next.
+	 */
+	public function test_newer_cancel_during_a_pause_is_applied(): void {
+		$this->olds( 3 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		( new OptionRow( $GLOBALS['wpdb'], MigrationService::CONTROL_OPTION ) )->put(
+			array(
+				'id'     => 'first',
+				'status' => MigrationState::PAUSED,
+			)
+		);
+		$this->newer_request_during_save( MigrationState::PAUSED, MigrationState::CANCELLED );
+
+		$state = $this->migration->run( 60 );
+
+		$this->assertNotNull( $state );
+		$this->assertSame( array( MigrationState::CANCELLED, 0 ), array( $state->status, $state->copied ) );
+		$this->assertNull( $this->migration->requested() );
+		$this->assertFalse( wp_next_scheduled( MigrationService::CRON_HOOK ) );
+	}
+
+	/**
+	 * F1: a resume stored while a pause is being applied wins, and the copy
+	 * carries on in the same run.
+	 */
+	public function test_newer_resume_during_a_pause_is_applied(): void {
+		$ids = $this->olds( 3 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		( new OptionRow( $GLOBALS['wpdb'], MigrationService::CONTROL_OPTION ) )->put(
+			array(
+				'id'     => 'first',
+				'status' => MigrationState::PAUSED,
+			)
+		);
+		$this->newer_request_during_save( MigrationState::PAUSED, MigrationState::RUNNING );
+
+		$this->assert_done( $this->run_to_end(), 3 );
+		$this->assertSame( $ids, self::copied_ids() );
+		$this->assertNull( $this->migration->requested() );
+	}
+
+	/**
+	 * F1: a pause stored while request() applies a resume is kept, and the
+	 * migration ends paused.
+	 */
+	public function test_newer_pause_during_a_resume_is_applied(): void {
+		$this->olds( 3 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->request( MigrationState::PAUSED );
+		$this->newer_request_during_save( MigrationState::RUNNING, MigrationState::PAUSED );
+
+		$state = $this->migration->request( MigrationState::RUNNING );
+
+		$this->assertSame( MigrationState::PAUSED, $state->status );
+		$this->assertNull( $this->migration->requested() );
+	}
+
+	/**
+	 * F1: when newer requests keep arriving, the last one stays stored and a
+	 * run is scheduled for it; that run applies it.
+	 */
+	public function test_request_left_pending_gets_a_run(): void {
+		$this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->request( MigrationState::PAUSED );
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		// Every save of a running or paused state is followed by a newer request.
+		$this->newer_request_during_save( MigrationState::RUNNING, MigrationState::PAUSED, 2 );
+		$this->newer_request_during_save( MigrationState::PAUSED, MigrationState::RUNNING, 2 );
+
+		$this->migration->request( MigrationState::RUNNING );
+
+		$this->assertNotNull( $this->migration->requested(), 'The newest request is still stored.' );
+		$this->assertNotFalse( wp_next_scheduled( MigrationService::CRON_HOOK ), 'A run is scheduled for it.' );
+		$state = $this->migration->run( 60 );
+		$this->assertNotNull( $state );
+		$this->assertNull( $this->migration->requested() );
+	}
+
+	/**
+	 * F2 (PR #27 review): when the done state cannot be saved, nothing
+	 * changes and a retry is scheduled; the retry finishes.
+	 */
+	public function test_failed_done_save_is_retried(): void {
+		$this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		$this->fail_once( self::state_save( MigrationState::DONE ) );
+
+		$state = $this->migration->run( 60 );
+
+		$this->assertNotNull( $state );
+		$this->assertSame( MigrationState::RUNNING, $state->status, 'The returned state is the saved one.' );
+		$this->assertSame( MigrationState::RUNNING, $this->migration->state()?->status );
+		$this->assertGreaterThanOrEqual( time() + MigrationService::RETRY_DELAY - 5, (int) wp_next_scheduled( MigrationService::CRON_HOOK ), 'The retry is kept.' );
+		$this->assert_done( $this->run_to_end(), 2 );
+	}
+
+	/**
+	 * F2: when a pause or resume cannot be saved, the request stays and a
+	 * run is scheduled; that run applies it.
+	 *
+	 * @dataProvider pause_and_resume
+	 *
+	 * @param string $from Status before.
+	 * @param string $to   Requested status.
+	 */
+	public function test_failed_control_save_keeps_the_request( string $from, string $to ): void {
+		$this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		if ( MigrationState::PAUSED === $from ) {
+			$this->migration->request( MigrationState::PAUSED );
+		}
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		$this->fail_once( self::state_save( $to ) );
+
+		$state = $this->migration->request( $to );
+
+		$this->assertSame( $from, $state->status );
+		$this->assertSame( $to, $this->migration->requested() );
+		$this->assertNotFalse( wp_next_scheduled( MigrationService::CRON_HOOK ) );
+
+		$this->migration->run( 0 );
+		$this->assertSame( $to, $this->migration->state()?->status );
+		$this->assertNull( $this->migration->requested() );
+	}
+
+	/**
+	 * Pause and resume.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function pause_and_resume(): array {
+		return array(
+			'pause'  => array( MigrationState::RUNNING, MigrationState::PAUSED ),
+			'resume' => array( MigrationState::PAUSED, MigrationState::RUNNING ),
+		);
+	}
+
+	/**
+	 * F2: a cron event whose state read fails schedules a retry, and so does
+	 * one whose run throws; the lock is released and the retry finishes.
+	 */
+	public function test_cron_run_after_a_read_failure_or_an_exception_is_retried(): void {
+		$this->olds( 2 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->migration->register();
+
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK ); // As WP-Cron does before running an event.
+		$this->fail_once( static fn( string $query ): bool => str_starts_with( $query, 'SELECT option_value' ) && str_contains( $query, "'" . MigrationService::STATE_OPTION . "'" ) );
+		do_action( MigrationService::CRON_HOOK ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The plugin's own hook (wml_legacy_migration).
+		$this->assertGreaterThanOrEqual( time() + MigrationService::RETRY_DELAY - 5, (int) wp_next_scheduled( MigrationService::CRON_HOOK ), 'A failed state read is retried.' );
+		$this->assertSame( array(), self::copied_ids() );
+
+		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		$throw = static function ( string $query ) use ( &$throw ): string {
+			if ( str_starts_with( $query, 'SELECT e.*, ' ) ) {
+				remove_filter( 'query', $throw );
+				throw new RuntimeException( 'Simulated failure.' );
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $throw );
+		do_action( MigrationService::CRON_HOOK ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The plugin's own hook (wml_legacy_migration).
+		remove_action( MigrationService::CRON_HOOK, array( $this->migration, 'run_cron' ) );
+		$this->assertGreaterThanOrEqual( time() + MigrationService::RETRY_DELAY - 5, (int) wp_next_scheduled( MigrationService::CRON_HOOK ), 'A run that throws is retried.' );
+
+		$this->assert_done( $this->run_to_end(), 2 );
 	}
 
 	/**

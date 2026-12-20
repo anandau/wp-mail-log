@@ -38,10 +38,16 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
  * - **Done** when a batch selects nothing. The rows in scope are then counted
  *   with the same condition, so copied, already copied and skipped can be
  *   checked against them.
- * - **Pause, resume and cancel** are requests (`wml_migration_control`) that
- *   whoever holds the lock applies: the request itself when the lock is free,
- *   otherwise the running batch before its next batch. Cancelling keeps the
- *   rows already copied.
+ * - **Pause, resume and cancel** are requests (`wml_migration_control`),
+ *   each with its own ID, that whoever holds the lock applies: the request
+ *   itself when the lock is free, otherwise the running batch before its next
+ *   batch. A request is acknowledged only if it is still the stored one, so a
+ *   newer request is never lost, and a run is scheduled while one is pending.
+ *   Cancelling keeps the rows already copied.
+ * - **State changes are saved before they take effect.** If the state cannot
+ *   be saved or read, or a run throws, nothing changes and a run is retried
+ *   after RETRY_DELAY; the retries stop by themselves once the saved state
+ *   shows nothing left to do.
  * - **Runners:** a chained single WP-Cron event, plus `POST
  *   wml/v2/migration/step` while the screen is open.
  *
@@ -69,7 +75,7 @@ final class MigrationService {
 	public const STEP_SECONDS = 5;
 
 	/**
-	 * Delay before a run that follows a failed insert, in seconds.
+	 * Delay before a run that follows a failure, in seconds.
 	 */
 	public const RETRY_DELAY = 60;
 
@@ -123,9 +129,9 @@ final class MigrationService {
 	 * The pending pause, resume or cancel request, or null.
 	 */
 	public function requested(): ?string {
-		$request = $this->control->get();
+		$request = self::request_of( $this->control->get() );
 
-		return in_array( $request, array( MigrationState::RUNNING, MigrationState::PAUSED, MigrationState::CANCELLED ), true ) ? $request : null;
+		return null === $request ? null : $request['status'];
 	}
 
 	/**
@@ -147,6 +153,9 @@ final class MigrationService {
 		}
 		try {
 			$current = $this->state();
+			if ( null === $current && $this->state->failed() ) {
+				throw new MigrationRefused( MigrationRefused::DATABASE_ERROR );
+			}
 			if ( null !== $current && $current->is_active() ) {
 				throw new MigrationRefused( MigrationRefused::MIGRATION_EXISTS );
 			}
@@ -156,8 +165,7 @@ final class MigrationService {
 			}
 			$cutoff = MigrationState::SCOPE_ALL === $scope ? null : wp_date( 'Y-m-d H:i:s', $now - (int) $scope * DAY_IN_SECONDS );
 			$state  = new MigrationState( MigrationState::RUNNING, $scope, false === $cutoff ? null : $cutoff, $max, 0, started_gmt: gmdate( 'Y-m-d H:i:s', $now ) );
-			$this->control->delete();
-			if ( ! $this->state->put( $state->to_array() ) ) {
+			if ( ! $this->control->delete() || ! $this->state->put( $state->to_array() ) ) {
 				throw new MigrationRefused( MigrationRefused::DATABASE_ERROR );
 			}
 		} finally {
@@ -169,19 +177,23 @@ final class MigrationService {
 	}
 
 	/**
-	 * Cron runner: one run of up to CRON_SECONDS; never throws.
+	 * Cron runner: one run of up to CRON_SECONDS; never throws. After an
+	 * unexpected error it schedules a retry, which ends the chain by itself
+	 * once there is nothing left to do.
 	 */
 	public function run_cron(): void {
 		try {
 			$this->run( self::CRON_SECONDS );
 		} catch ( Throwable $e ) {
 			unset( $e );
+			$this->schedule( self::RETRY_DELAY );
 		}
 	}
 
 	/**
-	 * Copies rows for up to $seconds. When another runner holds the lock it
-	 * returns at once with the stored state.
+	 * Copies rows for up to $seconds and returns the stored state. When
+	 * another runner holds the lock it returns at once; that runner chains
+	 * the next run.
 	 *
 	 * @param int $seconds Time budget.
 	 */
@@ -189,109 +201,207 @@ final class MigrationService {
 		if ( ! $this->lock->acquire() ) {
 			return $this->state();
 		}
-		$failed = false;
+		$completed = false;
 		try {
-			$state = $this->state();
-			if ( null === $state || ! $state->is_active() ) {
-				return $state;
-			}
-			$state    = $this->apply_request( $state );
-			$deadline = ( $this->clock )() + $seconds;
-			$batches  = 0;
-			while ( MigrationState::RUNNING === $state->status && ( $this->clock )() < $deadline ) {
-				if ( $batches > 0 ) {
-					$state = $this->apply_request( $state );
-					if ( MigrationState::RUNNING !== $state->status ) {
-						break;
-					}
-				}
-				++$batches;
-				$rows = $this->legacy->batch( $state->cursor, $state->snapshot_max, $state->cutoff, self::BATCH );
-				if ( null === $rows ) {
-					if ( ! $this->legacy->exists() ) {
-						$this->end( $state, MigrationState::CANCELLED );
-					} else {
-						$failed = true;
-					}
-					break;
-				}
-				if ( array() === $rows ) {
-					$failed = ! $this->finish( $state );
-					break;
-				}
-				foreach ( $rows as $row ) {
-					if ( ( $this->clock )() >= $deadline ) {
-						break 2;
-					}
-					if ( ! $this->copy( $state, $row ) ) {
-						$failed = true;
-						break 2;
-					}
-				}
-			}
+			$completed = $this->work( $seconds );
 		} finally {
 			$this->lock->release();
 		}
-		if ( MigrationState::RUNNING === $state->status ) {
-			$this->schedule( $failed ? self::RETRY_DELAY : 0 );
-		}
 
-		return $state;
+		return $this->chain( ! $completed );
 	}
 
 	/**
-	 * Requests a pause, resume or cancel and applies it when no batch is running.
+	 * Requests a pause, resume or cancel. It is applied at once when no
+	 * batch is running, otherwise by the runner before its next batch; a run
+	 * is scheduled for any request still pending. Returns the stored state.
 	 *
 	 * @param string $status MigrationState::PAUSED, RUNNING or CANCELLED.
 	 * @throws MigrationRefused When no migration is running or paused, or the request cannot be stored.
 	 */
 	public function request( string $status ): MigrationState {
 		$state = $this->state();
+		if ( null === $state && $this->state->failed() ) {
+			throw new MigrationRefused( MigrationRefused::DATABASE_ERROR );
+		}
 		if ( null === $state || ! $state->is_active() || ! in_array( $status, array( MigrationState::RUNNING, MigrationState::PAUSED, MigrationState::CANCELLED ), true ) ) {
 			throw new MigrationRefused( MigrationRefused::NO_MIGRATION );
 		}
-		if ( ! $this->control->put( $status ) ) {
+		if ( ! $this->control->put(
+			array(
+				'id'     => wp_generate_uuid4(),
+				'status' => $status,
+			)
+		) ) {
 			throw new MigrationRefused( MigrationRefused::DATABASE_ERROR );
 		}
 		if ( $this->lock->acquire() ) {
 			try {
 				$fresh = $this->state();
-				if ( null !== $fresh ) {
-					$state = $this->apply_request( $fresh );
+				if ( null !== $fresh && $fresh->is_active() ) {
+					$this->apply_requests( $fresh );
 				}
 			} finally {
 				$this->lock->release();
 			}
 		}
-		if ( MigrationState::RUNNING === $status && MigrationState::CANCELLED !== $state->status ) {
-			$this->schedule( 0 ); // Applies a resume a busy runner did not see.
+
+		return $this->chain( false ) ?? $state;
+	}
+
+	/**
+	 * One run under the lock; false when it stopped on an error and must be retried.
+	 *
+	 * @param int $seconds Time budget.
+	 */
+	private function work( int $seconds ): bool {
+		$state = $this->state();
+		if ( null === $state ) {
+			return ! $this->state->failed();
+		}
+		if ( ! $state->is_active() ) {
+			$this->control->delete(); // A request left over from a migration that has ended.
+
+			return true;
+		}
+		if ( ! $this->apply_requests( $state ) ) {
+			return false;
+		}
+		$deadline = ( $this->clock )() + $seconds;
+		$batches  = 0;
+		while ( self::running( $state ) && ( $this->clock )() < $deadline ) {
+			if ( $batches > 0 && ! $this->apply_requests( $state ) ) {
+				return false;
+			}
+			if ( ! self::running( $state ) ) {
+				return true;
+			}
+			++$batches;
+			$rows = $this->legacy->batch( $state->cursor, $state->snapshot_max, $state->cutoff, self::BATCH );
+			if ( null === $rows ) {
+				return ! $this->legacy->exists() && $this->end( $state, MigrationState::CANCELLED );
+			}
+			if ( array() === $rows ) {
+				return $this->finish( $state );
+			}
+			foreach ( $rows as $row ) {
+				if ( ( $this->clock )() >= $deadline ) {
+					return true;
+				}
+				if ( ! $this->copy( $state, $row ) ) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Schedules the next run from the stored state and returns that state:
+	 * a run while the migration is running, or has a pending request, or the
+	 * state cannot be read; after a failure, the run waits RETRY_DELAY.
+	 *
+	 * @param bool $retry Whether the last run stopped on an error.
+	 */
+	private function chain( bool $retry ): ?MigrationState {
+		$state   = $this->state();
+		$unknown = null === $state && $this->state->failed();
+		$pending = null !== $state && $state->is_active() && null !== $this->requested();
+		if ( $unknown || $pending || ( null !== $state && MigrationState::RUNNING === $state->status ) ) {
+			$this->schedule( $retry || $unknown ? self::RETRY_DELAY : 0 );
 		}
 
 		return $state;
 	}
 
 	/**
-	 * Applies the pending request; the caller holds the lock.
+	 * Applies pending requests; the caller holds the lock. A request is
+	 * acknowledged only if it is still the stored one, so a newer request
+	 * that arrived meanwhile is applied next (or left for the next run).
+	 * False when a state change could not be saved; the request stays.
 	 *
-	 * @param MigrationState $state Current state.
+	 * @param MigrationState $state Current state, updated in place.
 	 */
-	private function apply_request( MigrationState $state ): MigrationState {
-		$request = $this->requested();
-		if ( null === $request ) {
-			return $state;
-		}
-		$applied = true;
-		if ( MigrationState::CANCELLED === $request && $state->is_active() ) {
-			$applied = $this->end( $state, MigrationState::CANCELLED );
-		} elseif ( $request !== $state->status && $state->is_active() ) {
-			$state->status = $request;
-			$applied       = $this->state->put( $state->to_array() );
-		}
-		if ( $applied ) {
-			$this->control->delete();
+	private function apply_requests( MigrationState $state ): bool {
+		for ( $i = 0; $i < 3; $i++ ) {
+			$stored = $this->control->get();
+			if ( $this->control->failed() ) {
+				return false;
+			}
+			$request = self::request_of( $stored );
+			if ( null === $request ) {
+				if ( null !== $stored ) {
+					$this->control->delete_if( $stored ); // Not a request this version understands.
+				}
+
+				return true;
+			}
+			if ( ! $this->transition( $state, $request['status'] ) ) {
+				return false;
+			}
+			if ( $this->control->delete_if( $stored ) ) {
+				return true;
+			}
 		}
 
-		return $state;
+		return true;
+	}
+
+	/**
+	 * Moves an active migration to a requested status, saved before it takes
+	 * effect; false when it could not be saved (nothing changes).
+	 *
+	 * @param MigrationState $state  State.
+	 * @param string         $status Requested status.
+	 */
+	private function transition( MigrationState $state, string $status ): bool {
+		if ( ! $state->is_active() ) {
+			return true;
+		}
+		if ( MigrationState::CANCELLED === $status ) {
+			return $this->end( $state, MigrationState::CANCELLED );
+		}
+		if ( $status === $state->status ) {
+			return true;
+		}
+		$previous      = $state->status;
+		$state->status = $status;
+		if ( $this->state->put( $state->to_array() ) ) {
+			return true;
+		}
+		$state->status = $previous;
+
+		return false;
+	}
+
+	/**
+	 * Whether the migration is running (requests change the status in place).
+	 *
+	 * @param MigrationState $state State.
+	 */
+	private static function running( MigrationState $state ): bool {
+		return MigrationState::RUNNING === $state->status;
+	}
+
+	/**
+	 * A stored control request, or null when there is none or it is malformed.
+	 *
+	 * @param mixed $stored Stored value.
+	 * @return array{id: string, status: string}|null
+	 */
+	private static function request_of( mixed $stored ): ?array {
+		if ( ! is_array( $stored ) || ! is_string( $stored['id'] ?? null ) || '' === $stored['id'] ) {
+			return null;
+		}
+		$status = $stored['status'] ?? null;
+
+		return in_array( $status, array( MigrationState::RUNNING, MigrationState::PAUSED, MigrationState::CANCELLED ), true )
+			? array(
+				'id'     => $stored['id'],
+				'status' => $status,
+			)
+			: null;
 	}
 
 	/**
@@ -349,33 +459,40 @@ final class MigrationService {
 	}
 
 	/**
-	 * Marks the migration done after counting the rows in scope; false when they cannot be counted.
+	 * Marks the migration done after counting the rows in scope; false when
+	 * they cannot be counted or the state cannot be saved.
 	 *
 	 * @param MigrationState $state State.
 	 */
 	private function finish( MigrationState $state ): bool {
 		$in_scope = $this->legacy->count_scope( 0, $state->snapshot_max, $state->cutoff );
-		if ( null === $in_scope ) {
-			return false;
-		}
-		$state->in_scope = $in_scope;
 
-		return $this->end( $state, MigrationState::DONE );
+		return null !== $in_scope && $this->end( $state, MigrationState::DONE, $in_scope );
 	}
 
 	/**
-	 * Ends the migration as done or cancelled.
+	 * Ends the migration as done or cancelled. The new state is saved first;
+	 * only then does it take effect and the scheduled run is cleared. False
+	 * when it could not be saved (nothing changes).
 	 *
-	 * @param MigrationState $state  State.
-	 * @param string         $status MigrationState::DONE or CANCELLED.
+	 * @param MigrationState $state    State.
+	 * @param string         $status   MigrationState::DONE or CANCELLED.
+	 * @param int|null       $in_scope Rows in scope, when done.
 	 */
-	private function end( MigrationState $state, string $status ): bool {
+	private function end( MigrationState $state, string $status, ?int $in_scope = null ): bool {
+		$previous            = array( $state->status, $state->finished_gmt, $state->in_scope );
 		$state->status       = $status;
 		$state->finished_gmt = gmdate( 'Y-m-d H:i:s' );
+		$state->in_scope     = $in_scope ?? $state->in_scope;
+		if ( ! $this->state->put( $state->to_array() ) ) {
+			list( $state->status, $state->finished_gmt, $state->in_scope ) = $previous;
+
+			return false;
+		}
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		$this->overview->forget();
 
-		return $this->state->put( $state->to_array() );
+		return true;
 	}
 
 	/**

@@ -23,6 +23,13 @@ use wpdb;
 final class OptionRow {
 
 	/**
+	 * Whether the last get() failed (as opposed to finding no option).
+	 *
+	 * @var bool
+	 */
+	private bool $failed = false;
+
+	/**
 	 * Creates the option.
 	 *
 	 * @param wpdb   $db   Connection; its options table follows switch_to_blog().
@@ -31,17 +38,32 @@ final class OptionRow {
 	public function __construct( private readonly wpdb $db, public readonly string $name ) {}
 
 	/**
-	 * The stored value, or null when the option is missing or cannot be read.
+	 * The stored value, or null when the option is missing or cannot be read
+	 * (failed() tells which).
 	 */
 	public function get(): mixed {
+		$sql = $this->db->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $this->db->options, $this->name );
+		if ( ! is_string( $sql ) ) {
+			$this->failed = true;
+
+			return null;
+		}
 		$suppress = $this->db->suppress_errors( true );
 		try {
-			$value = $this->db->get_var( $this->db->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $this->db->options, $this->name ) );
+			$value        = $this->db->get_var( $sql );
+			$this->failed = '' !== $this->db->last_error;
 		} finally {
 			$this->db->suppress_errors( $suppress );
 		}
 
-		return is_string( $value ) ? maybe_unserialize( $value ) : null;
+		return ! $this->failed && is_string( $value ) ? maybe_unserialize( $value ) : null;
+	}
+
+	/**
+	 * Whether the last get() could not read the option.
+	 */
+	public function failed(): bool {
+		return $this->failed;
 	}
 
 	/**
@@ -68,19 +90,44 @@ final class OptionRow {
 	}
 
 	/**
-	 * Deletes the option.
+	 * Deletes the option; true when the statement ran (whether or not a row existed).
 	 */
-	public function delete(): void {
+	public function delete(): bool {
+		return null !== $this->delete_where( null );
+	}
+
+	/**
+	 * Deletes the option only if it still holds exactly $value (compared as
+	 * bytes), in one statement; true when that row was deleted. False when it holds another
+	 * value (a newer write), is missing, or the statement failed.
+	 *
+	 * @param mixed $value Value read earlier.
+	 */
+	public function delete_if( mixed $value ): bool {
+		return 1 === $this->delete_where( $value );
+	}
+
+	/**
+	 * Runs the delete; the number of rows deleted, or null on failure.
+	 *
+	 * @param mixed $value Value the row must hold, or null for any.
+	 */
+	private function delete_where( mixed $value ): ?int {
+		$sql = null === $value
+			? $this->db->prepare( 'DELETE FROM %i WHERE option_name = %s', $this->db->options, $this->name )
+			: $this->db->prepare( 'DELETE FROM %i WHERE option_name = %s AND CAST(option_value AS BINARY) = CAST(%s AS BINARY)', $this->db->options, $this->name, maybe_serialize( $value ) );
+		if ( ! is_string( $sql ) ) {
+			return null;
+		}
 		$suppress = $this->db->suppress_errors( true );
 		try {
-			$sql = $this->db->prepare( 'DELETE FROM %i WHERE option_name = %s', $this->db->options, $this->name );
-			if ( is_string( $sql ) ) {
-				$this->db->query( $sql );
-			}
+			$result = $this->db->query( $sql );
 		} finally {
 			$this->db->suppress_errors( $suppress );
 			$this->forget();
 		}
+
+		return false === $result ? null : (int) $result;
 	}
 
 	/**

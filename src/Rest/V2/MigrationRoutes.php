@@ -42,6 +42,7 @@ final class MigrationRoutes {
 		MigrationRefused::NO_MIGRATION      => 409,
 		MigrationRefused::INVALID_PREFIX    => 500,
 		MigrationRefused::DROP_FAILED       => 500,
+		MigrationRefused::CLEANUP_FAILED    => 500,
 		MigrationRefused::DATABASE_ERROR    => 500,
 	);
 
@@ -234,9 +235,10 @@ final class MigrationRoutes {
 
 		return new WP_REST_Response(
 			array(
-				'old_log'   => $overview,
-				'csv_url'   => null === $overview ? null : OldLogCsv::url(),
-				'migration' => null === $state ? null : self::migration( $state, $this->migration->requested() ),
+				'old_log'         => $overview,
+				'csv_url'         => null === $overview ? null : OldLogCsv::url(),
+				'migration'       => null === $state ? null : self::migration( $state, $this->migration->requested() ),
+				'cleanup_pending' => null === $overview && $this->remover->cleanup_pending(),
 			)
 		);
 	}
@@ -282,6 +284,7 @@ final class MigrationRoutes {
 			MigrationRefused::NO_MIGRATION      => __( 'No copy of the old log is running or paused.', 'wpv-wml' ),
 			MigrationRefused::INVALID_PREFIX    => __( 'The database table prefix is empty, so the old log is not deleted.', 'wpv-wml' ),
 			MigrationRefused::DROP_FAILED       => __( 'The old log could not be deleted. The database user may not be allowed to drop tables. Nothing was changed.', 'wpv-wml' ),
+			MigrationRefused::CLEANUP_FAILED    => __( 'The old log was deleted, but the plugin could not finish cleaning up after it. Delete it again to finish; until then, going back to version 1.1.6 would not log emails.', 'wpv-wml' ),
 			MigrationRefused::DATABASE_ERROR    => __( 'The database could not be read or written. Try again.', 'wpv-wml' ),
 		);
 

@@ -23,6 +23,7 @@ final class MigrationRefused extends RuntimeException {
 	public const NO_MIGRATION      = 'no_migration';
 	public const INVALID_PREFIX    = 'invalid_prefix';
 	public const DROP_FAILED       = 'drop_failed';
+	public const CLEANUP_FAILED    = 'cleanup_failed';
 	public const DATABASE_ERROR    = 'database_error';
 
 	/**
