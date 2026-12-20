@@ -20,8 +20,9 @@ The reminder lives in the private repository `anandau/review-reminder`. The rele
 2. In `anandau/review-reminder` → Settings → Deploy keys → Add deploy key: paste the contents of `wml-review-reminder-deploy.pub`, title "wp-mail-log release". Leave "Allow write access" **off**.
 3. In `anandau/wp-mail-log` → Settings → Secrets and variables → Actions → New repository secret: name `REVIEW_REMINDER_DEPLOY_KEY`, value the contents of the private file `wml-review-reminder-deploy`.
 4. Delete both local files.
+5. Check it with a dry-run tag on `modernization`: `git tag release-check-1 origin/modernization && git push origin release-check-1`. The Release workflow builds the ZIP with the reminder and smoke-tests it, without a version check or a GitHub release; the ZIP is kept as a workflow artifact. Delete the tag afterwards (`git push origin :release-check-1`).
 
-GitHub does not pass repository secrets to workflows triggered from forks, and the release workflow only runs on tags pushed to this repository.
+GitHub does not pass repository secrets to workflows triggered from forks, and the release workflow only runs on tags pushed to this repository (`v*` and `release-check-*`), for commits on `main` or `modernization`.
 
 Optional: tag a release of `review-reminder` and ask for `release/composer.json` to pin that tag instead of commit `d23bc2a`.
 
