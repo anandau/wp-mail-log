@@ -5,11 +5,12 @@ Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: 1F, once Anand decides D14. D13 is decided (A); its key and CI secret are a live action for Anand at 1F.
-- Open: D14 timing and release packaging (decided: everything free, no Pro version; Phase 1 ships as 2.0.0).
+- Next: 1F (cutover) under D29. The release job and the D13 read-only key and secret are prepared with Anand; tagging, the beta and WordPress.org publishing are Anand's.
+- Open: none. D13 A and D14 are decided (everything free; 2.0.0; beta first; GitHub builds the ZIP, Anand publishes to WordPress.org).
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-20: D14 complete: beta first; GitHub builds the ZIP and Anand publishes to WordPress.org.
 - 2026-12-20: D14 in part: Phase 1 ships as 2.0.0; roadmap targets renumbered (2.1, 2.2, 2.3).
 - 2026-12-20: D14 in part: no Pro version, every feature free, always.
 - 2026-12-20: D13 A decided (review-reminder pinned and added at release build time); 1G-2 merged (PR #28, `67460a0`); GitHub CI green on modernization, so D39 has ended.

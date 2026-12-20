@@ -7,7 +7,7 @@ Status: plan for owner review ([issue #5](https://github.com/anandau/wp-mail-log
 - **D20.** ADR-0002 companion storage is accepted (revised design: full-row identity key, legacy fallback). Every production schema change or migration, including any new storage for D25 counters or D26 failures, needs Anand's approval before it is implemented.
 - **D21 (c).** Phase 1 shows **no per-email send outcome** (sent, failed or externally handled). Passive correlation (ADR-0003) is not shipped.
 - **Owner approval is still required** for:
-  - release, packaging and the WordPress.org version (D14);
+  - each release itself: tagging, the beta and WordPress.org publishing are Anand's (D14 decides how: beta first, GitHub builds the ZIP, Anand publishes);
   - new capabilities beyond `manage_options`;
   - retention;
   - any change to legacy rows, schema, settings or sending.
@@ -183,7 +183,7 @@ Delivered in two parts:
 - mail non-interference;
 - performance budgets.
 
-The ZIP build and package smoke stop for D13 and D14. No release without Anand.
+The ZIP build (D13 A: pinned review-reminder added at build time) and package smoke run in a GitHub Actions job on a version tag and attach the ZIP to a GitHub release (D14 A). Anand tags, runs the beta and publishes to WordPress.org; no release without Anand.
 
 ## Out of scope for Phase 1
 - Retention and cleanup (D08).
