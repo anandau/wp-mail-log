@@ -1,6 +1,6 @@
 {
     "name": "wpvibes/wp-mail-log",
-    "description": "WP Mail Log clean-slate rebuild. The PSR-4 tree under src/ is not loaded by the plugin runtime yet.",
+    "description": "WP Mail Log. wp-mail-log.php loads the PSR-4 tree under src/ with its own autoloader; Composer is for development only.",
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
     "require": {

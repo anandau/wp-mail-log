@@ -25,8 +25,7 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\StoreProvisioner;
 /**
  * Builds and registers capture, failure observation and store maintenance.
  *
- * Not loaded by wp-mail-log.php: Plugin switches to it in checkpoint 1C-2 and
- * the main file loads it at cutover (1F).
+ * Built by Plugin, which wp-mail-log.php loads (1F cutover).
  */
 final class StoreRuntime {
 

@@ -1,0 +1,35 @@
+# Package contents (checkpoint 1F). `git archive` gives the plugin's shipped
+# source: everything below is development-only and stays out of the ZIP.
+# The release build adds admin/build (compiled) and vendor-prefixed (D13).
+
+# The v1.1.6 runtime: kept in the repository for parity tests, never shipped.
+/classes           export-ignore
+/includes          export-ignore
+/build             export-ignore
+/legacy            export-ignore
+
+# Development and project records.
+/.ai               export-ignore
+/.github           export-ignore
+/.gitattributes    export-ignore
+/.gitignore        export-ignore
+/admin/src         export-ignore
+/admin/scripts     export-ignore
+/admin/jest.config.js export-ignore
+/docs              export-ignore
+/tests             export-ignore
+/AGENTS.md         export-ignore
+/ARCHITECTURE.md   export-ignore
+/CHANGELOG.md      export-ignore
+/CLAUDE.md         export-ignore
+/README.md         export-ignore
+/START_HERE.md     export-ignore
+/composer.json     export-ignore
+/composer.lock     export-ignore
+/package.json      export-ignore
+/package-lock.json export-ignore
+/phpcs.xml.dist    export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist  export-ignore
+/phpunit-integration.xml.dist export-ignore
+/tsconfig.json     export-ignore
