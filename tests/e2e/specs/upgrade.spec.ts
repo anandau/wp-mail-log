@@ -143,6 +143,11 @@ test( 'copies all old emails into the new log', async ( { page } ) => {
 		page.getByRole( 'button', { name: 'Copy to the new log' } )
 	).toHaveCount( 0 );
 	await expect( value( page, 'Not in the new log yet' ) ).toHaveText( '0' );
+	// Kept as a CI artifact (e2e-screenshots) so the screen can be reviewed.
+	await page.screenshot( {
+		path: '.e2e/screenshots/old-log-all-copied.png',
+		fullPage: true,
+	} );
 	await expectAccessible( page, '#wml-old-log-root' );
 
 	// The copies are in the new log; the old rows are no longer listed twice.
