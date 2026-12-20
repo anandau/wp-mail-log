@@ -77,6 +77,8 @@ export interface ListPage {
 export interface AdminConfig {
 	restRoot: string;
 	nonce: string;
+	logUrl?: string;
+	oldLogUrl?: string;
 }
 
 declare global {

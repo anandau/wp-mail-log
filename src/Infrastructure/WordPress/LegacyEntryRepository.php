@@ -70,6 +70,19 @@ final class LegacyEntryRepository {
 	}
 
 	/**
+	 * Whether the old table exists: true, false, or null when that cannot be
+	 * read (exists() takes an error for a missing table).
+	 */
+	public function presence(): ?bool {
+		$found = $this->quietly( fn() => $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $this->db->esc_like( $this->table() ) ) ) );
+		if ( '' !== $this->db->last_error ) {
+			return null;
+		}
+
+		return $found === $this->table();
+	}
+
+	/**
 	 * Highest old ID (part of the old-log total's fingerprint), 0 when empty, or null on error.
 	 */
 	public function max_id(): ?int {

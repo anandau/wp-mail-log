@@ -239,6 +239,7 @@ final class MigrationRoutes {
 				'csv_url'         => null === $overview ? null : OldLogCsv::url(),
 				'migration'       => null === $state ? null : self::migration( $state, $this->migration->requested() ),
 				'cleanup_pending' => null === $overview && $this->remover->cleanup_pending(),
+				'old_log_absent'  => null === $overview && $this->overview->absent(),
 			)
 		);
 	}
