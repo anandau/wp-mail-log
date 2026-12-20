@@ -25,6 +25,14 @@ final class OldLogOverview {
 	public const CACHE = 'wml_old_log_overview';
 
 	/**
+	 * Whether the last get() found that the old table does not exist (as
+	 * opposed to failing to read it).
+	 *
+	 * @var bool
+	 */
+	private bool $absent = false;
+
+	/**
 	 * Creates the overview.
 	 *
 	 * @param LegacyEntryRepository $legacy Old table.
@@ -43,8 +51,12 @@ final class OldLogOverview {
 	 * @return array{as_of_gmt: string, total: int, last_7: int, last_30: int, oldest: string|null, size_bytes: int|null, not_copied: int}|null
 	 */
 	public function get( int $now, bool $fresh = false ): ?array {
-		if ( ! $this->legacy->exists() ) {
-			$this->forget();
+		$presence     = $this->legacy->presence();
+		$this->absent = false === $presence;
+		if ( true !== $presence ) {
+			if ( $this->absent ) {
+				$this->forget();
+			}
 
 			return null;
 		}
@@ -75,6 +87,14 @@ final class OldLogOverview {
 		set_transient( self::CACHE, $value, HOUR_IN_SECONDS );
 
 		return $value;
+	}
+
+	/**
+	 * Whether the last get() returned null because there is no old table;
+	 * false when it returned null because the old log could not be read.
+	 */
+	public function absent(): bool {
+		return $this->absent;
 	}
 
 	/**

@@ -13,7 +13,9 @@ namespace WPVibes\WPMailLog\Tests\Integration\Migration;
 
 use WPVibes\WPMailLog\Admin\AdminPage;
 use WPVibes\WPMailLog\Admin\OldLogNotice;
+use WPVibes\WPMailLog\Bootstrap\StoreRuntime;
 use WPVibes\WPMailLog\Domain\Migration\MigrationState;
+use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyTableRemover;
 
 /**
@@ -84,6 +86,56 @@ final class OldLogScreenTest extends MigrationTestCase {
 		( new OldLogNotice( $this->overview, $this->remover ) )->render();
 
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Dismisses the notice as the current user, as the admin-post handler does.
+	 */
+	private function dismiss(): void {
+		( new OldLogNotice( $this->overview, $this->remover ) )->remember_dismissal();
+	}
+
+	/**
+	 * F1 (PR #28 review): on a network, dismissing the notice on one site
+	 * leaves it on the user's other sites, and leaves other users' notices.
+	 *
+	 * @group multisite
+	 */
+	public function test_dismissal_is_per_site(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Runs in the multisite CI job (WP_MULTISITE=1).' );
+		}
+		global $wpdb;
+		$this->olds( 2 );
+		$site_id = self::factory()->blog->create();
+		add_user_to_blog( $site_id, $this->admin, 'administrator' );
+		$other = self::factory()->user->create( array( 'role' => 'administrator' ) );
+
+		switch_to_blog( $site_id );
+		$site_tables = array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::legacy_table() );
+		try {
+			delete_option( 'wml_db_version' );
+			\WML\Classes\DbTable::wml_plugin_activated();
+			$this->assertTrue( ( new StoreRuntime( $wpdb, dirname( __DIR__, 3 ) ) )->provisioner->provision( time() )->is_ready() );
+			$this->olds( 3 );
+			$this->overview->forget();
+			$this->assertStringContainsString( 'has 3 emails', $this->notice(), 'Site B shows its own notice.' );
+
+			restore_current_blog();
+			$this->dismiss(); // On the main site.
+			$this->assertSame( '', $this->notice(), 'Dismissed on the main site.' );
+
+			switch_to_blog( $site_id );
+			$this->assertStringContainsString( 'has 3 emails', $this->notice(), 'Still shown on site B.' );
+		} finally {
+			restore_current_blog();
+			foreach ( $site_tables as $table ) {
+				$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
+			}
+		}
+		wp_set_current_user( $other );
+		$this->overview->forget();
+		$this->assertStringContainsString( 'has 2 emails', $this->notice(), 'Another administrator still sees it on the main site.' );
 	}
 
 	/**
@@ -161,7 +213,7 @@ final class OldLogScreenTest extends MigrationTestCase {
 		$this->assertSame( '', $this->notice(), 'Editors never see it.' );
 
 		wp_set_current_user( $this->admin );
-		update_user_meta( $this->admin, OldLogNotice::DISMISSED_META, '1' );
+		$this->dismiss();
 		$this->assertSame( '', $this->notice(), 'Dismissed by this user.' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->assertNotSame( '', $this->notice(), 'Another administrator still sees it.' );
@@ -178,7 +230,7 @@ final class OldLogScreenTest extends MigrationTestCase {
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', self::legacy_table() ) );
 		update_option( LegacyTableRemover::REMOVAL_OPTION, '2026-12-20 12:00:00', false );
-		update_user_meta( $this->admin, OldLogNotice::DISMISSED_META, '1' );
+		$this->dismiss();
 		$this->overview->forget();
 
 		$html = $this->notice();

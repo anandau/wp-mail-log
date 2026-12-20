@@ -5,11 +5,12 @@ Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: GitHub Actions refuses to start jobs (account billing). Under D39 a full local run of the CI matrix replaces it until Actions runs again; full GitHub CI on modernization is required before 1F.
-- Next: Codex reviews 1G-2 (local CI under D39); Claude Code merges under D29 after approval. Then 1F, which stops for D13 and D14 and needs GitHub CI.
+- Next: Codex reviews PR #28 round 1 (local CI under D39); Claude Code merges under D29 after approval. Then 1F, which stops for D13 and D14 and needs GitHub CI.
 - Open: D13 review-reminder packaging; D14 release and packaging.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-20: PR #28 round-0 review (changes_required) addressed: F1 notice dismissal stored per site (user option); F2 the screen keeps stepping while a pause, resume or cancel waits to be applied, and announces it only once applied; F3 an unreadable old log is shown as unreadable with retry, not as absent (`old_log_absent`).
 - 2026-12-20: 1G-1 merged (PR #27, `a9f8103`) after Codex approval (round 2); 1G-2 built: notice, screen, CSV link fix.
 - 2026-12-20: PR #27 round-1 review (changes_required, F2 only) addressed: a lock query error (not contention) schedules a retry; an unreadable request on an active migration counts as pending.
 - 2026-12-20: PR #27 round-0 review (changes_required) addressed: F1 control requests carry IDs and are acknowledged only if unchanged; F2 state changes saved before they take effect, failed saves, reads and exceptions retried; F3 the old-log delete is recorded before the DROP and a repeated delete finishes an interrupted clean-up.

@@ -33,6 +33,12 @@ interface Message {
  */
 const STEP_PAUSE_MS = 300;
 
+/**
+ * Pause between checks while a pause, resume or cancel waits to be applied
+ * (by a step here, or by the background run that holds the lock).
+ */
+const PENDING_PAUSE_MS = 2000;
+
 /*
  * The old-log screen (D36). The old table stays read-only until the
  * administrator chooses: copy all, the last 30 or the last 7 days into the
@@ -76,28 +82,39 @@ export function OldLogApp() {
 	useEffect( () => load(), [ load ] );
 
 	const running = state?.migration?.status === 'running';
+	const pending =
+		( state?.migration?.status === 'running' ||
+			state?.migration?.status === 'paused' ) &&
+		!! state.migration.requested;
 
-	// While a copy runs, keep asking for the next short step.
+	// While a copy runs, or a request waits to be applied, keep stepping: a
+	// step applies pending requests and copies the next rows.
 	useEffect( () => {
-		if ( ! running || stepError ) {
+		if ( ( ! running && ! pending ) || stepError ) {
 			return undefined;
 		}
-		const timer = window.setTimeout( () => {
-			migrationAction( 'step' )
-				.then( ( next ) => mounted.current && setState( next ) )
-				.catch(
-					( error ) =>
-						mounted.current &&
-						setStepError(
-							errorMessage(
-								error,
-								__( 'The copy could not continue.', 'wpv-wml' )
+		const timer = window.setTimeout(
+			() => {
+				migrationAction( 'step' )
+					.then( ( next ) => mounted.current && setState( next ) )
+					.catch(
+						( error ) =>
+							mounted.current &&
+							setStepError(
+								errorMessage(
+									error,
+									__(
+										'The copy could not continue.',
+										'wpv-wml'
+									)
+								)
 							)
-						)
-				);
-		}, STEP_PAUSE_MS );
+					);
+			},
+			running ? STEP_PAUSE_MS : PENDING_PAUSE_MS
+		);
 		return () => window.clearTimeout( timer );
-	}, [ running, stepError, state ] );
+	}, [ running, pending, stepError, state ] );
 
 	const act = ( request: () => Promise< OldLogState >, done?: string ) => {
 		setBusy( true );
@@ -109,7 +126,8 @@ export function OldLogApp() {
 				}
 				setState( next );
 				setStepError( null );
-				if ( done ) {
+				// A request still waiting is shown in the progress, not as done.
+				if ( done && ! next.migration?.requested ) {
 					setMessage( { status: 'success', text: done } );
 				}
 			} )
@@ -197,11 +215,28 @@ export function OldLogApp() {
 					</Button>
 				</section>
 			) }
-			{ ! numbers && ! unfinished && (
+			{ ! numbers && ! unfinished && ! state.old_log_absent && (
+				<section className="wml-old-log-section">
+					<Notice status="error" isDismissible={ false }>
+						{ __(
+							'The old log could not be read. Nothing was changed. Try again in a moment.',
+							'wpv-wml'
+						) }
+					</Notice>
+					<Button
+						__next40pxDefaultSize
+						variant="secondary"
+						onClick={ () => load( true ) }
+					>
+						{ __( 'Try again', 'wpv-wml' ) }
+					</Button>
+				</section>
+			) }
+			{ ! numbers && ! unfinished && state.old_log_absent && (
 				<section className="wml-old-log-section">
 					<p>
 						{ __(
-							'There is no old email log on this site. Every email is in the email log.',
+							'There is no old email log on this site.',
 							'wpv-wml'
 						) }
 					</p>
@@ -543,13 +578,19 @@ function Progress( { migration, expected }: ProgressProps ) {
 		cancelled: __( 'Copy cancelled', 'wpv-wml' ),
 	};
 
+	const waiting: Record< NonNullable< Migration[ 'requested' ] >, string > = {
+		paused: __( '(pausing…)', 'wpv-wml' ),
+		running: __( '(resuming…)', 'wpv-wml' ),
+		cancelled: __( '(cancelling…)', 'wpv-wml' ),
+	};
+
 	return (
 		<div className="wml-old-log-progress">
 			<p>
 				<strong>{ status[ migration.status ] }</strong>
-				{ migration.requested === 'paused' &&
-					migration.status === 'running' &&
-					' ' + __( '(pausing after this batch)', 'wpv-wml' ) }
+				{ migration.requested &&
+					migration.requested !== migration.status &&
+					' ' + waiting[ migration.requested ] }
 			</p>
 			{ ( migration.status === 'running' ||
 				migration.status === 'paused' ) && (

@@ -174,6 +174,51 @@ final class MigrationRoutesTest extends MigrationTestCase {
 	}
 
 	/**
+	 * F3 (PR #28 review): an old log that cannot be read is not reported as
+	 * absent, whether the table check or the counts fail.
+	 *
+	 * @dataProvider unreadable_old_log
+	 *
+	 * @param string $kind Which read fails: `table` or `counts`.
+	 */
+	public function test_unreadable_old_log_is_not_reported_absent( string $kind ): void {
+		$this->olds( 2 );
+		$this->overview->forget();
+		$legacy = self::legacy_table();
+		$filter = static function ( string $query ) use ( $kind, $legacy ): string {
+			$hit = 'table' === $kind
+				? str_starts_with( $query, 'SHOW TABLES LIKE' )
+				: str_starts_with( $query, 'SELECT' ) && str_contains( $query, '`' . $legacy . '`' );
+
+			return $hit ? 'SELECT * FROM `wml_missing_table_for_test`' : $query;
+		};
+		add_filter( 'query', $filter );
+		$data = $this->ok( $this->call( 'GET', '/wml/v2/old-log/overview' ) );
+		remove_filter( 'query', $filter );
+
+		$this->assertNull( $data['old_log'] );
+		$this->assertFalse( $data['old_log_absent'], 'Unreadable is not absent.' );
+		$this->assertFalse( $data['cleanup_pending'] );
+		$this->assertTrue( self::exists( self::legacy_table() ) );
+
+		$data = $this->ok( $this->call( 'GET', '/wml/v2/old-log/overview' ) );
+		$this->assertSame( 2, $data['old_log']['total'] ?? null, 'Readable again on retry.' );
+		$this->assertFalse( $data['old_log_absent'] );
+	}
+
+	/**
+	 * Reads that can fail.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function unreadable_old_log(): array {
+		return array(
+			'table check' => array( 'table' ),
+			'counts'      => array( 'counts' ),
+		);
+	}
+
+	/**
 	 * Cancel keeps copied rows; the delete needs confirm: true, then drops the old log.
 	 */
 	public function test_cancel_and_delete(): void {
@@ -193,6 +238,7 @@ final class MigrationRoutesTest extends MigrationTestCase {
 				'csv_url'         => null,
 				'migration'       => null,
 				'cleanup_pending' => false,
+				'old_log_absent'  => true,
 			),
 			$data
 		);

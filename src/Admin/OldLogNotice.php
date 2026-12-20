@@ -17,8 +17,9 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyTableRemover;
  * copied (the cached D36 numbers), on the dashboard, the plugins screen and
  * the email log. Those screens only, because the numbers are recounted at
  * most once an hour and the first count can take a moment on a large log.
- * Each user can dismiss it; the screen stays reachable from the WP Mail Log
- * menu.
+ * Each user can dismiss it for the current site (a per-site user option: on
+ * a network each site has its own old log); the screen stays reachable from
+ * the WP Mail Log menu.
  *
  * When a confirmed delete of the old log did not finish its clean-up, a
  * warning that cannot be dismissed asks to finish it instead (until then a
@@ -72,7 +73,7 @@ final class OldLogNotice {
 
 			return;
 		}
-		if ( (bool) get_user_meta( get_current_user_id(), self::DISMISSED_META, true ) ) {
+		if ( (bool) get_user_option( self::DISMISSED_META ) ) {
 			return;
 		}
 		if ( null === $numbers || $numbers['not_copied'] < 1 ) {
@@ -100,6 +101,14 @@ final class OldLogNotice {
 	}
 
 	/**
+	 * Hides the notice for the current user on the current site only: a user
+	 * option is stored under this site's table prefix.
+	 */
+	public function remember_dismissal(): void {
+		update_user_option( get_current_user_id(), self::DISMISSED_META, '1' );
+	}
+
+	/**
 	 * Admin-post handler: remembers the dismissal for this user, then goes back.
 	 */
 	public function dismiss(): void {
@@ -107,7 +116,7 @@ final class OldLogNotice {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'wpv-wml' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( self::DISMISS_ACTION );
-		update_user_meta( get_current_user_id(), self::DISMISSED_META, '1' );
+		$this->remember_dismissal();
 		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
 		exit;
 	}

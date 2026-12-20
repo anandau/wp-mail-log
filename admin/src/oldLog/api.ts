@@ -39,6 +39,8 @@ export interface OldLogState {
 	migration: Migration | null;
 	/** A confirmed delete dropped the table but did not finish its clean-up. */
 	cleanup_pending: boolean;
+	/** True when there is no old table; false when it could not be read. */
+	old_log_absent: boolean;
 }
 
 /**

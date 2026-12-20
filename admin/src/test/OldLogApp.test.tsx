@@ -59,6 +59,7 @@ function state( changes: Partial< OldLogState > = {} ): OldLogState {
 			'https://site.example.test/wp-admin/admin-post.php?action=wml_old_log_csv&_wpnonce=abc',
 		migration: null,
 		cleanup_pending: false,
+		old_log_absent: false,
 		...changes,
 	};
 }
@@ -311,6 +312,7 @@ describe( 'OldLogApp', () => {
 			csv_url: null,
 			migration: null,
 			cleanup_pending: false,
+			old_log_absent: true,
 		} );
 		await render();
 
@@ -375,12 +377,14 @@ describe( 'OldLogApp', () => {
 				csv_url: null,
 				migration: null,
 				cleanup_pending: true,
+				old_log_absent: true,
 			} )
 			.mockResolvedValueOnce( {
 				old_log: null,
 				csv_url: null,
 				migration: null,
 				cleanup_pending: false,
+				old_log_absent: true,
 			} );
 		await render();
 
@@ -408,6 +412,7 @@ describe( 'OldLogApp', () => {
 			csv_url: null,
 			migration: null,
 			cleanup_pending: false,
+			old_log_absent: true,
 		} );
 		await render();
 
@@ -418,5 +423,96 @@ describe( 'OldLogApp', () => {
 			button( 'Go to the email log' ).getAttribute( 'href' )
 		).toContain( 'page=wp-mail-log' );
 		expect( container.querySelector( 'input[type=radio]' ) ).toBeNull();
+	} );
+
+	it( 'says when the old log cannot be read, and retries', async () => {
+		mockApi
+			.mockResolvedValueOnce( {
+				old_log: null,
+				csv_url: null,
+				migration: null,
+				cleanup_pending: false,
+				old_log_absent: false,
+			} )
+			.mockResolvedValueOnce( state() );
+		await render();
+
+		expect( container.textContent ).toContain(
+			'The old log could not be read. Nothing was changed.'
+		);
+		expect( container.textContent ).not.toContain( 'There is no old' );
+		await click( button( 'Try again' ) );
+
+		expect( calls()[ 1 ] ).toEqual( {
+			path: '/wml/v2/old-log/overview?fresh=1',
+		} );
+		expect( container.textContent ).toContain(
+			'Not in the new log yet120'
+		);
+	} );
+
+	it( 'keeps checking a resume that waits to be applied', async () => {
+		mockApi
+			.mockResolvedValueOnce(
+				state( { migration: migration( { status: 'paused' } ) } )
+			)
+			.mockResolvedValueOnce(
+				state( {
+					migration: migration( {
+						status: 'paused',
+						requested: 'running',
+					} ),
+				} )
+			)
+			.mockResolvedValueOnce(
+				state( { migration: migration( { copied: 1, handled: 1 } ) } )
+			)
+			.mockResolvedValue( state( { migration: migration() } ) );
+		await render();
+
+		await click( button( 'Resume' ) );
+		expect( container.textContent ).toContain( 'Paused (resuming…)' );
+
+		await act( async () => {
+			jest.advanceTimersByTime( 300 );
+		} );
+		expect( calls() ).toHaveLength( 2 ); // Not the fast copy loop.
+
+		await act( async () => {
+			jest.advanceTimersByTime( 1700 );
+		} );
+		expect( calls()[ 2 ] ).toEqual( {
+			path: '/wml/v2/migration/step',
+			method: 'POST',
+		} );
+		expect( container.textContent ).toContain( 'Copying…' );
+		expect( container.textContent ).not.toContain( 'resuming' );
+	} );
+
+	it( 'announces a cancel only once it is applied', async () => {
+		mockApi
+			.mockResolvedValueOnce( state( { migration: migration() } ) )
+			.mockResolvedValueOnce(
+				state( { migration: migration( { requested: 'cancelled' } ) } )
+			)
+			.mockResolvedValueOnce(
+				state( { migration: migration( { status: 'cancelled' } ) } )
+			);
+		await render();
+
+		await click( button( 'Cancel copy' ) );
+		expect( container.textContent ).toContain( 'Copying… (cancelling…)' );
+		expect( container.textContent ).not.toContain(
+			'The copy was cancelled'
+		);
+
+		await act( async () => {
+			jest.advanceTimersByTime( 300 );
+		} );
+		expect( calls()[ 2 ] ).toEqual( {
+			path: '/wml/v2/migration/step',
+			method: 'POST',
+		} );
+		expect( container.textContent ).toContain( 'Copy cancelled' );
 	} );
 } );
