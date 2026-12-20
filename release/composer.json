@@ -1,0 +1,35 @@
+{
+    "name": "wpvibes/wp-mail-log-release",
+    "description": "Release build only (D13 A): fetches the private review-reminder at a pinned commit and Strauss-prefixes it into the ZIP's vendor-prefixed/. Never shipped; the repository keeps no copy of the library.",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "wpvibes/review-reminder": "dev-main#d23bc2a328d511da3e1a66286421998a8897c762"
+    },
+    "require-dev": {
+        "brianhenryie/strauss": "0.19.5"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "git@github.com:anandau/review-reminder.git",
+            "no-api": true
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "strauss": {
+            "namespace_prefix": "WPVibes\\WPMailLog\\Vendor\\",
+            "classmap_prefix": "WPVibes_WPMailLog_Vendor_",
+            "packages": ["wpvibes/review-reminder"],
+            "delete_vendor_packages": false
+        }
+    }
+}

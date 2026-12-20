@@ -33,3 +33,5 @@
 /phpunit.xml.dist  export-ignore
 /phpunit-integration.xml.dist export-ignore
 /tsconfig.json     export-ignore
+/bin               export-ignore
+/release           export-ignore
