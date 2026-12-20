@@ -10,6 +10,7 @@ Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-20: PR #34 round-0 review (changes_required, F1) addressed: committed release/composer.lock; the build validates it, checks the locked and installed review-reminder commit, and clones the reminder with git (deploy key) instead of a GitHub ZIP download.
 - 2026-12-20: 1F-1 merged (PR #33, `3f7cacf`) after Codex approval in round 0; its two documentation follow-ups (status doc, D44 autoloader record) are in 1F-2.
 - 2026-12-20: 1F-1 started: cutover, upgrade/downgrade CI now runs v1.1.6 ⇄ 2.0 package, new unsupported-platform CI job, e2e site built by a real v1.1.6 upgrade.
 - 2026-12-20: D14 complete: beta first; GitHub builds the ZIP and Anand publishes to WordPress.org.

@@ -22,13 +22,19 @@
         "platform": {
             "php": "8.1.0"
         },
-        "sort-packages": true
+        "sort-packages": true,
+        "preferred-install": {
+            "wpvibes/review-reminder": "source",
+            "*": "dist"
+        }
     },
     "extra": {
         "strauss": {
             "namespace_prefix": "WPVibes\\WPMailLog\\Vendor\\",
             "classmap_prefix": "WPVibes_WPMailLog_Vendor_",
-            "packages": ["wpvibes/review-reminder"],
+            "packages": [
+                "wpvibes/review-reminder"
+            ],
             "delete_vendor_packages": false
         }
     }

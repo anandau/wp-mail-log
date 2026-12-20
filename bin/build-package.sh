@@ -6,8 +6,8 @@
 #
 # - The plugin source is `git archive HEAD`, so .gitattributes decides what
 #   ships; the compiled admin bundle (admin/build, no source maps) is added.
-# - --with-reminder fetches the private review-reminder at the commit pinned in
-#   release/composer.json (read access must already be set up, for example an
+# - --with-reminder installs release/composer.lock: the private review-reminder
+#   at the commit pinned in release/composer.json (read access must already be set up, for example an
 #   SSH deploy key in the agent) and Strauss-prefixes it into vendor-prefixed/,
 #   as v1.1.6 did. The repository never keeps a copy.
 # - --release <version> also requires the plugin header Version, WML_VERSION
@@ -54,9 +54,19 @@ find "$stage/admin/build" -name '*.map' -delete
 if [ "$with_reminder" = 1 ]; then
 	work="$out/.reminder"
 	mkdir -p "$work"
-	cp release/composer.json "$work/composer.json"
+	cp release/composer.json release/composer.lock "$work/"
+	# The committed lock fixes the whole graph (review-reminder and Strauss with its
+	# dependencies); a missing or stale lock fails the build.
+	( cd "$work" && composer validate --no-check-publish --no-check-all ) || fail "release/composer.lock is missing or not up to date."
+	pinned=$(php -r '$c = json_decode( file_get_contents( "release/composer.json" ), true ); echo explode( "#", $c["require"]["wpvibes/review-reminder"] )[1] ?? "";')
+	locked=$(php -r '$l = json_decode( file_get_contents( "release/composer.lock" ), true ); foreach ( $l["packages"] as $p ) { if ( "wpvibes/review-reminder" === $p["name"] ) { echo $p["source"]["reference"]; } }')
+	[ -n "$pinned" ] && [ "$pinned" = "$locked" ] || fail "locked review-reminder ($locked) is not the pinned commit ($pinned)."
 	( cd "$work" && composer install --no-interaction --no-progress --no-scripts \
 		&& php vendor/bin/strauss )
+	installed=$(git -C "$work/vendor/wpvibes/review-reminder" rev-parse HEAD)
+	[ "$installed" = "$pinned" ] || fail "installed review-reminder ($installed) is not the pinned commit ($pinned)."
+	echo "review-reminder $installed"
+
 	[ -f "$work/vendor-prefixed/autoload.php" ] || fail "Strauss did not write vendor-prefixed/autoload.php."
 	cp -R "$work/vendor-prefixed" "$stage/vendor-prefixed"
 	# The reminder's CSS and JS, which Strauss does not copy (as in v1.1.6).
