@@ -19,9 +19,10 @@ use wpdb;
 
 /**
  * Reads the old rows that were not copied, for the old part of the v2 list
- * (D35 B). Never inserts, updates, deletes, alters or creates: the old table
- * is read-only after the upgrade, and only the admin-started copy and delete
- * of 1G (D36) change it.
+ * (D35 B), and the rows, counts and size the upgrade screen, migration and
+ * CSV download need (D36). Never inserts, updates, deletes, alters or
+ * creates: the old table is read-only after the upgrade; only the
+ * admin-confirmed delete ({@see LegacyTableRemover}) drops it.
  *
  * An old row counts as copied only when `wml_emails` has its `legacy_id` and
  * the same identity key, recomputed from the row as it is now
@@ -35,6 +36,13 @@ final class LegacyEntryRepository {
 	 * Columns of a list row: everything but the body.
 	 */
 	private const SUMMARY_COLUMNS = 'e.id, e.to_email, e.subject, e.headers, e.attachments, e.sent_date, e.captured_gmt, e.attachments_file';
+
+	/**
+	 * Upper bound of a dated scope. `sent_date` is text, so without it a
+	 * value such as "yesterday" (letters sort after digits) would compare as
+	 * newer than any cutoff; with it only date-shaped text is in a dated scope.
+	 */
+	private const LAST_DATE = "'9999-12-31 23:59:59'";
 
 	/**
 	 * Creates a repository.
@@ -52,6 +60,8 @@ final class LegacyEntryRepository {
 
 	/**
 	 * Whether the old table exists.
+	 *
+	 * @phpstan-impure The table can be dropped or created between two calls.
 	 */
 	public function exists(): bool {
 		$found = $this->quietly( fn() => $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $this->db->esc_like( $this->table() ) ) ) );
@@ -79,13 +89,10 @@ final class LegacyEntryRepository {
 	 */
 	public function uncopied( LogQuery $query, int $offset, int $limit, bool $copies ): ?array {
 		list( $where_sql, $where_values ) = $this->where( $query, $copies );
-		$rows                             = $this->quietly(
-			fn() => $this->db->get_results(
-				$this->db->prepare(
-					'SELECT ' . self::SUMMARY_COLUMNS . " FROM %i e WHERE 1 = 1{$where_sql} ORDER BY e.id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
-					array_merge( array( $this->table() ), $where_values, array( max( 0, $limit ), max( 0, $offset ) ) )
-				),
-				ARRAY_A
+		$rows                             = $this->results(
+			$this->db->prepare(
+				'SELECT ' . self::SUMMARY_COLUMNS . " FROM %i e WHERE 1 = 1{$where_sql} ORDER BY e.id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_sql holds only allowlisted columns, operators and placeholders.
+				array_merge( array( $this->table() ), $where_values, array( max( 0, $limit ), max( 0, $offset ) ) )
 			)
 		);
 		if ( ! is_array( $rows ) ) {
@@ -143,6 +150,140 @@ final class LegacyEntryRepository {
 		);
 
 		return is_array( $row ) ? self::strings( $row ) : null;
+	}
+
+	/**
+	 * One migration batch (D36): up to $limit full rows with `id` in
+	 * ($after, $through] and, for a dated scope, `sent_date >= $cutoff`
+	 * (site-local text, compared as text, up to the last DATETIME), oldest first, each with its
+	 * identity key computed by MySQL as `legacy_key`. Computing the key in
+	 * the same expression as the copied-row check means a copy always matches
+	 * the row it came from, whatever the old table's character set.
+	 *
+	 * @param int         $after   Exclusive lower ID bound (the cursor).
+	 * @param int         $through Inclusive upper ID bound (the snapshot).
+	 * @param string|null $cutoff  Earliest `sent_date`, or null for every row.
+	 * @param int         $limit   Rows to return.
+	 * @return list<array<string, string|null>>|null Null when the table is missing or the read fails.
+	 */
+	public function batch( int $after, int $through, ?string $cutoff, int $limit ): ?array {
+		list( $scope_sql, $scope_values ) = self::scope( $cutoff );
+		$rows                             = $this->results(
+			$this->db->prepare(
+				'SELECT e.*, ' . LegacyIdentity::SQL_EXPRESSION . " AS legacy_key FROM %i e WHERE e.id > %d AND e.id <= %d{$scope_sql} ORDER BY e.id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $scope_sql is a fixed clause with one %s.
+				array_merge( array( $this->table(), $after, $through ), $scope_values, array( max( 0, $limit ) ) )
+			)
+		);
+
+		return is_array( $rows ) ? self::list( $rows ) : null;
+	}
+
+	/**
+	 * Number of rows a migration scope covers: `id` in ($after, $through] and
+	 * the same date condition as batch(), or null on error.
+	 *
+	 * @param int         $after   Exclusive lower ID bound.
+	 * @param int         $through Inclusive upper ID bound.
+	 * @param string|null $cutoff  Earliest `sent_date`, or null.
+	 */
+	public function count_scope( int $after, int $through, ?string $cutoff ): ?int {
+		list( $scope_sql, $scope_values ) = self::scope( $cutoff );
+		$total                            = $this->quietly(
+			fn() => $this->db->get_var(
+				$this->db->prepare(
+					"SELECT COUNT(e.id) FROM %i e WHERE e.id > %d AND e.id <= %d{$scope_sql}", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- See batch().
+					array_merge( array( $this->table(), $after, $through ), $scope_values )
+				)
+			)
+		);
+
+		return is_numeric( $total ) ? (int) $total : null;
+	}
+
+	/**
+	 * The numbers the upgrade screen shows (D36), or null on error: every row,
+	 * rows since each cutoff (site-local text, compared as text), and the
+	 * oldest readable `sent_date`.
+	 *
+	 * @param string $since_7  Cutoff of the last 7 days.
+	 * @param string $since_30 Cutoff of the last 30 days.
+	 * @return array{total: int, last_7: int, last_30: int, oldest: string|null}|null
+	 */
+	public function stats( string $since_7, string $since_30 ): ?array {
+		$row = $this->quietly(
+			fn() => $this->db->get_row(
+				$this->db->prepare(
+					'SELECT COUNT(e.id) AS total, COUNT(IF(e.sent_date BETWEEN %s AND ' . self::LAST_DATE . ', 1, NULL)) AS last_7, COUNT(IF(e.sent_date BETWEEN %s AND ' . self::LAST_DATE . ", 1, NULL)) AS last_30, MIN(IF(e.sent_date REGEXP '^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$', e.sent_date, NULL)) AS oldest FROM %i e",
+					$since_7,
+					$since_30,
+					$this->table()
+				),
+				ARRAY_A
+			)
+		);
+		if ( ! is_array( $row ) || ! is_numeric( $row['total'] ?? null ) || ! is_numeric( $row['last_7'] ?? null ) || ! is_numeric( $row['last_30'] ?? null ) ) {
+			return null;
+		}
+
+		return array(
+			'total'   => (int) $row['total'],
+			'last_7'  => (int) $row['last_7'],
+			'last_30' => (int) $row['last_30'],
+			'oldest'  => is_string( $row['oldest'] ?? null ) ? $row['oldest'] : null,
+		);
+	}
+
+	/**
+	 * Approximate size in bytes (data and indexes) from `information_schema`, or null when unknown.
+	 */
+	public function size_bytes(): ?int {
+		$size = $this->quietly(
+			fn() => $this->db->get_var(
+				$this->db->prepare( 'SELECT data_length + index_length FROM information_schema.TABLES WHERE table_schema = DATABASE() AND table_name = %s', $this->table() )
+			)
+		);
+
+		return is_numeric( $size ) ? (int) $size : null;
+	}
+
+	/**
+	 * Up to $limit full rows with `id` above $after, oldest first, for the CSV download.
+	 *
+	 * @param int $after Exclusive lower ID bound.
+	 * @param int $limit Rows to return.
+	 * @return list<array<string, string|null>>|null
+	 */
+	public function rows_after( int $after, int $limit ): ?array {
+		$rows = $this->results( $this->db->prepare( 'SELECT * FROM %i WHERE id > %d ORDER BY id ASC LIMIT %d', $this->table(), $after, max( 0, $limit ) ) );
+
+		return is_array( $rows ) ? self::list( $rows ) : null;
+	}
+
+	/**
+	 * The date condition of a migration scope.
+	 *
+	 * @param string|null $cutoff Earliest `sent_date`, or null.
+	 * @return array{0: literal-string, 1: list<string>}
+	 */
+	private static function scope( ?string $cutoff ): array {
+		return null === $cutoff ? array( '', array() ) : array( ' AND e.sent_date BETWEEN %s AND ' . self::LAST_DATE, array( $cutoff ) );
+	}
+
+	/**
+	 * Rows with string values.
+	 *
+	 * @param array<mixed> $rows Rows.
+	 * @return list<array<string, string|null>>
+	 */
+	private static function list( array $rows ): array {
+		$list = array();
+		foreach ( $rows as $row ) {
+			if ( is_array( $row ) ) {
+				$list[] = self::strings( $row );
+			}
+		}
+
+		return $list;
 	}
 
 	/**
@@ -218,6 +359,32 @@ final class LegacyEntryRepository {
 	 */
 	private function emails_table(): string {
 		return $this->db->prefix . StoreSchema::EMAILS;
+	}
+
+	/**
+	 * Rows of a read, or null when it failed.
+	 *
+	 * `wpdb::get_results()` returns an empty array for a failed query as
+	 * well as for no rows, so the error is read from `last_error`, which
+	 * every query resets.
+	 *
+	 * @param string|null $sql Prepared query.
+	 * @return array<mixed>|null
+	 */
+	private function results( ?string $sql ): ?array {
+		if ( null === $sql ) {
+			return null;
+		}
+
+		$rows = $this->quietly(
+			function () use ( $sql ): ?array {
+				$rows = $this->db->get_results( $sql, ARRAY_A );
+
+				return '' === $this->db->last_error && is_array( $rows ) ? $rows : null;
+			}
+		);
+
+		return is_array( $rows ) ? $rows : null;
 	}
 
 	/**

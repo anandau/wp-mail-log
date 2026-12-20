@@ -43,8 +43,11 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [ ] 1E React admin, in three parts (all inactive):
     - [x] 1E-1, the admin page (v1.1.6 menu, top bar and stylesheet; the React bundle on its own screen) and the list, filters, "Newer"/"Older" paging, full view with the sandboxed preview, and delete: merged (PR #24, `8eb0e7c`) after Codex approval (round 1), with a full local CI run under D39.
     - [x] 1E-2, resend and forward (v2 routes), the failure panel and D31 counts, the failure filter and the readme note: merged (PR #25, `91f27ca`) after Codex approval (round 1), with a full local CI run under D39.
-    - [ ] 1E-3, Playwright end-to-end and accessibility tests in CI (new `e2e` job; D42 dependencies): in review. axe found the components' default accent below 4.5:1 on the admin's grey backgrounds; the screen now uses core's link colours in the default scheme.
-  - [ ] 1G (upgrade screen, migration, delete) and 1F: not started.
+    - [x] 1E-3, Playwright end-to-end and accessibility tests in CI (new `e2e` job; D42 dependencies): merged (PR #26). axe found the components' default accent below 4.5:1 on the admin's grey backgrounds; the screen now uses core's link colours in the default scheme.
+  - [ ] 1G (upgrade screen, migration, delete), in two parts:
+    - [ ] 1G-1, backend: migration service with cron and screen runners, pause, resume and cancel, confirmed delete of the old table, CSV download, screen numbers, `wml/v2` routes, and the D36 tests: in review. Old-table reads now report a failed query as a failure (`wpdb::get_results()` returns an empty array for both). Measured locally (MySQL 8.0 with default settings, Colima VM, each statement committed as in production): 100,000 old rows of about 1 KB copied in 160 s (about 620 rows per second), in 9 cron runs of 20 s.
+    - [ ] 1G-2, the admin notice and upgrade screen: not started.
+  - [ ] 1F: not started.
 - [ ] Approved private dependency (review-reminder) packaging.
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
 - [ ] Phases 2–4: not begun ([#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).

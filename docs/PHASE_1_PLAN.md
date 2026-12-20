@@ -169,6 +169,13 @@ No placeholders. Accessibility and i18n are checked, and Playwright covers behav
 
 Gate: the D36 tests, including 100,000-row timing, downgrade after delete and multisite isolation.
 
+Delivered in two parts:
+- **1G-1** (backend): the migration service and its runners (chained WP-Cron event, `POST wml/v2/migration/step`), pause, resume and cancel, the confirmed delete, the CSV download, the screen's numbers, and the `wml/v2` routes, with the D36 tests.
+  - A dated scope compares `sent_date` as text between the cutoff and `9999-12-31 23:59:59`. Text that is not a date, such as "yesterday", therefore never compares as recent, which is what D36 intends.
+  - The identity key of each copied row is computed by MySQL in the batch read, with the same expression as the copied-row check. A copy then always matches its old row, whatever the old table's character set.
+  - A screen step runs for at most 5 seconds and a cron run for at most 20, so the screen shows progress often.
+- **1G-2** (screen): the admin notice, the upgrade screen with the three copy choices, large-log warning, progress, pause, resume and cancel, the CSV link, and the delete confirmation with the D36 warning, plus their Playwright and axe tests.
+
 **1F — Cutover and upgrade gates.** `wp-mail-log.php` gets the platform guard and loads the new runtime. The legacy runtime is removed from the distributable build. Gate: the full candidate suite and the [upgrade plan](UPGRADE_TEST_PLAN.md) matrix:
 - upgrade, downgrade and re-upgrade with row hashes compared, including that v1.1.6 after downgrade cannot replay a candidate-omitted attempt;
 - empty to 1m rows;
