@@ -147,6 +147,59 @@ describe( 'OldLogApp', () => {
 		expect( text ).not.toContain( 'may take a while' );
 	} );
 
+	it( 'says when every old email is already in the new log', async () => {
+		mockApi.mockResolvedValueOnce(
+			state( {
+				old_log: numbers( { not_copied: 0 } ),
+				migration: migration( {
+					status: 'done',
+					copied: 120,
+					handled: 120,
+					in_scope: 120,
+					complete: true,
+				} ),
+			} )
+		);
+		await render();
+
+		const text = container.textContent ?? '';
+		expect( text ).toContain(
+			'All 120 old emails are now in the new log, so you no longer need the old log.'
+		);
+		expect( text ).not.toContain( 'Nothing changes until you choose below' );
+		expect( text ).toContain( 'Nothing is left to copy.' );
+		expect( text ).toContain( 'Copy finished' );
+		expect( container.querySelector( 'input[type=radio]' ) ).toBeNull();
+		expect( () => button( 'Copy to the new log' ) ).toThrow();
+		expect( () => button( "I don't need the old log" ) ).toThrow();
+		expect( button( 'Go to the email log' ).getAttribute( 'href' ) ).toBe(
+			'https://site.example.test/wp-admin/admin.php?page=wp-mail-log'
+		);
+		expect(
+			button( 'Download the old log as CSV' ).getAttribute( 'href' )
+		).toContain( 'action=wml_old_log_csv' );
+		expect( button( 'Delete old log' ) ).not.toBeNull();
+	} );
+
+	it( 'says when the old log is empty', async () => {
+		mockApi.mockResolvedValueOnce(
+			state( {
+				old_log: numbers( {
+					total: 0,
+					last_7: 0,
+					last_30: 0,
+					not_copied: 0,
+				} ),
+			} )
+		);
+		await render();
+
+		expect( container.textContent ).toContain(
+			'The old log is empty, so you no longer need it.'
+		);
+		expect( container.querySelector( 'input[type=radio]' ) ).toBeNull();
+	} );
+
 	it( 'warns before a large copy', async () => {
 		mockApi.mockResolvedValueOnce(
 			state( { old_log: numbers( { total: 25000, last_30: 900 } ) } )

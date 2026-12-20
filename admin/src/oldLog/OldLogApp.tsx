@@ -175,6 +175,8 @@ export function OldLogApp() {
 		migration?.status === 'running' || migration?.status === 'paused';
 	const chosen = numbers ? scopeCount( numbers, scope ) : 0;
 	const unfinished = ! numbers && state.cleanup_pending;
+	// Every old email is already in the new log: nothing is left to copy.
+	const allCopied = !! numbers && numbers.not_copied === 0 && ! active;
 
 	return (
 		<div className="wml-admin wml-old-log">
@@ -249,12 +251,32 @@ export function OldLogApp() {
 			) }
 			{ numbers && (
 				<>
-					<p>
-						{ __(
-							'WP Mail Log now keeps new emails in a new log. The log from version 1.1.6 is kept unchanged and read-only: its emails still show in the email log, marked "old log". Nothing changes until you choose below.',
-							'wpv-wml'
-						) }
-					</p>
+					{ allCopied ? (
+						<Notice status="success" isDismissible={ false }>
+							{ numbers.total > 0
+								? sprintf(
+										/* translators: %s: number of emails. */
+										_n(
+											'The %s old email is now in the new log, so you no longer need the old log. You can download it as CSV for your records, then delete it.',
+											'All %s old emails are now in the new log, so you no longer need the old log. You can download it as CSV for your records, then delete it.',
+											numbers.total,
+											'wpv-wml'
+										),
+										numbers.total.toLocaleString()
+								  )
+								: __(
+										'The old log is empty, so you no longer need it. You can delete it.',
+										'wpv-wml'
+								  ) }
+						</Notice>
+					) : (
+						<p>
+							{ __(
+								'WP Mail Log now keeps new emails in a new log. The log from version 1.1.6 is kept unchanged and read-only: its emails still show in the email log, marked "old log". Nothing changes until you choose below.',
+								'wpv-wml'
+							) }
+						</p>
+					) }
 					<section
 						className="wml-old-log-section"
 						aria-labelledby="wml-old-log-numbers"
@@ -327,7 +349,26 @@ export function OldLogApp() {
 								) }
 							</Notice>
 						) }
-						{ active ? (
+						{ allCopied && (
+							<Flex justify="flex-start" gap={ 2 } wrap>
+								<p>
+									{ __( 'Nothing is left to copy.', 'wpv-wml' ) }
+								</p>
+								{ logUrl && (
+									<Button
+										__next40pxDefaultSize
+										variant="tertiary"
+										href={ logUrl }
+									>
+										{ __(
+											'Go to the email log',
+											'wpv-wml'
+										) }
+									</Button>
+								) }
+							</Flex>
+						) }
+						{ allCopied ? null : active ? (
 							<Flex justify="flex-start" gap={ 2 }>
 								{ migration?.status === 'running' ? (
 									<Button
