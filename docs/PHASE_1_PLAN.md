@@ -79,7 +79,7 @@ Public names kept: slug, main file, `WML_*` constants, text domain `wpv-wml`, ro
 - `Infrastructure/WordPress`: `LegacyRowBuilder` (byte-identical v1.1.6 rows plus the D25 representability check), `LegacyEntryRepository` (prepared insert, find, page, count and delete; creates a missing table with the v1.1.6 DDL and never alters an existing one), `MessageFilter`;
 - `Application`: `CaptureService` (returns arguments unchanged and never throws), `OmissionRecorder` with an in-memory implementation until 1C, `LogQuery` (v1 parameters with the D27 fixes), `ReplayService` (D27 replay safety);
 - `Rest/V1/LegacyRoutes`: the four `wml/v1` routes with v1.1.6 request and response fields;
-- `Bootstrap/Plugin`: the composition root. It is not loaded by `wp-mail-log.php` until 1F.
+- `Bootstrap/Plugin`: the composition root, loaded by `wp-mail-log.php` from 1F.
 
 D25 implementation details, interpreting "represent faithfully":
 - Array headers are stored as one CRLF-joined string when every element is a string without line breaks, which is exactly how `wp_mail()` reads them. Otherwise they are omitted (`unsupported_headers`).

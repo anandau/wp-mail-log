@@ -35,8 +35,7 @@ use WPVibes\WPMailLog\Rest\V2\MigrationRoutes;
  * New email goes only to `wml_emails` (D34); the old `wml_entries` table is
  * never written, altered or created (D35). Its rows are copied, and the
  * table dropped, only when an administrator chooses so on the upgrade
- * screen (D36). Not loaded by wp-mail-log.php
- * until checkpoint 1F (cutover); until then only tests construct it.
+ * screen (D36). wp-mail-log.php constructs it once per request (1F cutover).
  */
 final class Plugin {
 

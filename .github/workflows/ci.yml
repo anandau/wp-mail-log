@@ -44,6 +44,79 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  platform-guard:
+    name: Unsupported platform guard (WP ${{ matrix.wp }}, PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wp: '6.9'
+            php: '7.4'
+          - wp: '6.8'
+            php: '8.1'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: synthetic-root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -psynthetic-root"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      WML_DISPOSABLE_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, mbstring
+          tools: wp-cli:2.12.0
+          coverage: none
+      - name: v1.1.6 on an unsupported site, updated in place to this version
+        shell: bash
+        run: |
+          set -euo pipefail
+          WP_ROOT="$RUNNER_TEMP/wordpress"
+          w() { wp --path="$WP_ROOT" "$@"; }
+          mkdir -p "$WP_ROOT"
+          w core download --version="${{ matrix.wp }}"
+          w config create --dbname=wordpress --dbuser=root --dbpass=synthetic-root --dbhost=127.0.0.1:3306
+          w core install --url=http://example.test --title='Synthetic WP Mail Log' --admin_user=admin --admin_password=synthetic-test-password --admin_email=admin@example.test --skip-email
+          mkdir -p "$WP_ROOT/wp-content/mu-plugins"
+          printf '%s\n' '<?php add_filter("pre_wp_mail", "__return_true", 1);' > "$WP_ROOT/wp-content/mu-plugins/no-real-mail.php"
+          plugin="$WP_ROOT/wp-content/plugins/wp-mail-log"
+          mkdir -p "$plugin"
+          git archive 2605662bdc90b52e6a2f581e4e34d76078e006d4 | tar -x -C "$plugin"
+          w plugin activate wp-mail-log
+          w eval 'wp_mail( "old@example.test", "Logged by v1.1.6", "Body" );'
+          before=$(w db query "SELECT COUNT(*), MAX(id) FROM wp_wml_entries" --skip-column-names)
+          # The update: new files, plugin still active, no activation hook.
+          rm -rf "$plugin" && mkdir -p "$plugin"
+          git archive HEAD | tar -x -C "$plugin"
+          w plugin is-active wp-mail-log
+          w eval '
+            if ( ! function_exists( "wml_platform_supported" ) || wml_platform_supported() ) { WP_CLI::error( "Guard did not run." ); }
+            if ( class_exists( "WPVibes\\WPMailLog\\Bootstrap\\Plugin", false ) ) { WP_CLI::error( "Runtime loaded on an unsupported site." ); }
+            wp_set_current_user( 1 );
+            ob_start(); do_action( "admin_notices" ); $out = ob_get_clean();
+            if ( false === strpos( $out, "needs PHP 8.1 or later and WordPress 6.9 or later" ) ) { WP_CLI::error( "No admin notice." ); }
+            wp_set_current_user( 0 );
+            ob_start(); do_action( "admin_notices" ); $out = ob_get_clean();
+            if ( false !== strpos( $out, "WP Mail Log" ) ) { WP_CLI::error( "Notice shown to a visitor." ); }
+            if ( true !== wp_mail( "new@example.test", "Sent while unsupported", "Body" ) ) { WP_CLI::error( "Mail result changed." ); }
+            WP_CLI::success( "Guard notice shown; mail unaffected." );
+          '
+          after=$(w db query "SELECT COUNT(*), MAX(id) FROM wp_wml_entries" --skip-column-names)
+          test "$before" = "$after"
+          test -z "$(w db query "SHOW TABLES LIKE 'wp_wml_emails'" --skip-column-names)"
+          echo "Old log unchanged ($after); new table not created."
+
   e2e:
     name: Admin end-to-end and accessibility (WP 6.9, PHP 8.1)
     runs-on: ubuntu-latest
@@ -63,6 +136,8 @@ jobs:
       WML_E2E_URL: http://127.0.0.1:8889
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -83,7 +158,8 @@ jobs:
       - name: Build the disposable site (synthetic data, no mail leaves it)
         run: |
           echo "WP_ROOT=$RUNNER_TEMP/wordpress" >> "$GITHUB_ENV"
-          WP_ROOT="$RUNNER_TEMP/wordpress" DB_HOST=127.0.0.1:3306 DB_NAME=wordpress DB_USER=root DB_PASSWORD=synthetic-root WP_VERSION=6.9 bash tests/e2e/site/setup.sh
+          git archive 2605662bdc90b52e6a2f581e4e34d76078e006d4 > "$RUNNER_TEMP/legacy-1.1.6.tar"
+          WML_LEGACY_TAR="$RUNNER_TEMP/legacy-1.1.6.tar" WP_ROOT="$RUNNER_TEMP/wordpress" DB_HOST=127.0.0.1:3306 DB_NAME=wordpress DB_USER=root DB_PASSWORD=synthetic-root WP_VERSION=6.9 bash tests/e2e/site/setup.sh
       - name: Serve the site
         run: PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8889 -t "$WP_ROOT" > "$RUNNER_TEMP/php-server.log" 2>&1 &
       - run: npm run test:e2e
@@ -284,15 +360,24 @@ jobs:
             cp -a "$RUNNER_TEMP/$1" "$plugin"
             wp --path="$WP_ROOT" plugin activate wp-mail-log
           }
-          check() { WML_COMPAT_ACTION="$1" wp --path="$WP_ROOT" eval-file "$fixture"; }
+          # An automatic update replaces the files of the active plugin without running its activation hook.
+          update_in_place() {
+            rm -rf "$plugin"
+            cp -a "$RUNNER_TEMP/$1" "$plugin"
+            wp --path="$WP_ROOT" plugin is-active wp-mail-log
+          }
+          check() { WML_COMPAT_ACTION="$1" WML_COMPAT_RUNTIME="$2" wp --path="$WP_ROOT" eval-file "$fixture"; }
           install_version legacy
-          check seed
-          check check
-          install_version candidate
-          check check
-          check capture
+          check seed legacy
+          check check legacy
+          check capture legacy
+          # Upgrade to 2.0 as an update in place, then downgrade and re-upgrade by reactivation.
+          update_in_place candidate
+          check check candidate
+          check capture candidate
           install_version legacy
-          check check
-          check capture
+          check check legacy
+          check capture legacy
           install_version candidate
-          check check
+          check check candidate
+          check capture candidate

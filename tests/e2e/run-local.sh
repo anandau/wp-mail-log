@@ -20,6 +20,7 @@ cleanup() {
 trap cleanup EXIT
 
 rm -rf .e2e && mkdir -p .e2e
+git archive 2605662bdc90b52e6a2f581e4e34d76078e006d4 > .e2e/legacy-1.1.6.tar
 docker network create "$net" >/dev/null
 docker run -d --name "$db" --network "$net" -e MYSQL_ROOT_PASSWORD=synthetic-root -e MYSQL_DATABASE=wordpress mysql:8.0 >/dev/null
 for _ in $(seq 1 90); do
@@ -31,7 +32,7 @@ sleep 3
 url="http://$web:8889"
 docker run -d --name "$web" --network "$net" -v "$PWD":/w/repo -w /w/repo "$php_image" sleep infinity >/dev/null
 docker exec -e WP_ROOT=/w/site -e WML_E2E_URL="$url" -e DB_HOST="$db" -e DB_NAME=wordpress -e DB_USER=root \
-	-e DB_PASSWORD=synthetic-root -e WP_VERSION="$wp_version" -e WP="php -d memory_limit=1G /usr/local/bin/wp --allow-root" \
+	-e DB_PASSWORD=synthetic-root -e WP_VERSION="$wp_version" -e WML_LEGACY_TAR=/w/repo/.e2e/legacy-1.1.6.tar -e WP="php -d memory_limit=1G /usr/local/bin/wp --allow-root" \
 	"$web" bash tests/e2e/site/setup.sh
 docker exec -d -e PHP_CLI_SERVER_WORKERS=4 "$web" php -S 0.0.0.0:8889 -t /w/site
 
