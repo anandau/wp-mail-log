@@ -11,13 +11,17 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Tests\Integration\Migration;
 
+use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Migration\OldLogOverview;
+use WPVibes\WPMailLog\Domain\Storage\StoreSchema;
+use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
 use WPVibes\WPMailLog\Domain\Migration\MigrationState;
 
 /**
  * Counts, dates, size, the not-copied count and the hourly cache.
  *
  * @covers \WPVibes\WPMailLog\Application\Migration\OldLogOverview
+ * @covers \WPVibes\WPMailLog\Application\Logs\DeleteService
  * @covers \WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository::stats
  * @covers \WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository::size_bytes
  * @group candidate
@@ -63,6 +67,30 @@ final class OldLogOverviewTest extends MigrationTestCase {
 		$fresh = $this->overview->get( self::NOW + 60, true );
 		$this->assertNotNull( $fresh );
 		$this->assertSame( array( '2026-12-20 12:01:00', 7 ), array( $fresh['as_of_gmt'], $fresh['total'] ), 'Recounted on request.' );
+	}
+
+	/**
+	 * After a full copy the cached numbers say nothing is left to copy.
+	 * Deleting a copy from the email log clears them, so the screen counts
+	 * that old email as not copied again instead of claiming all are copied.
+	 */
+	public function test_deleting_a_copy_recounts(): void {
+		global $wpdb;
+		$this->olds( 3 );
+		$this->migration->start( MigrationState::SCOPE_ALL, self::NOW );
+		$this->run_to_end();
+		$numbers = $this->overview->get( self::NOW );
+		$this->assertNotNull( $numbers );
+		$this->assertSame( 0, $numbers['not_copied'] );
+
+		$copy = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT email_id FROM %i WHERE legacy_id IS NOT NULL ORDER BY email_id ASC LIMIT 1', self::table( StoreSchema::EMAILS ) ) );
+		$this->assertGreaterThan( 0, $copy );
+		$this->assertSame( 1, ( new DeleteService( new EmailRepository( $wpdb ) ) )->delete( array( $copy ), PHP_INT_MAX ) );
+
+		$this->assertFalse( get_transient( OldLogOverview::CACHE ), 'The delete clears the cached numbers.' );
+		$after = $this->overview->get( self::NOW + 60 );
+		$this->assertNotNull( $after );
+		$this->assertSame( array( 3, 1 ), array( $after['total'], $after['not_copied'] ) );
 	}
 
 	/**

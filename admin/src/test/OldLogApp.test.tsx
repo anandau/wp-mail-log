@@ -183,6 +183,22 @@ describe( 'OldLogApp', () => {
 		expect( button( 'Delete old log' ) ).not.toBeNull();
 	} );
 
+	it( 'keeps the copy controls while a copy is paused, even at zero', async () => {
+		mockApi.mockResolvedValueOnce(
+			state( {
+				old_log: numbers( { not_copied: 0 } ),
+				migration: migration( { status: 'paused', handled: 120 } ),
+			} )
+		);
+		await render();
+
+		expect( container.textContent ).not.toContain(
+			'now in the new log, so you no longer need the old log'
+		);
+		expect( button( 'Resume' ) ).not.toBeNull();
+		expect( button( 'Cancel copy' ) ).not.toBeNull();
+	} );
+
 	it( 'says when the old log is empty', async () => {
 		mockApi.mockResolvedValueOnce(
 			state( {
