@@ -55,7 +55,7 @@ No. "Logged" means WordPress handed the email to your site's mail system. The pl
 * New: Rebuilt admin screen: filters, newer/older navigation, a safe sandboxed preview, delete, and resend or forward with every recipient confirmed.
 * New: "Old email log" screen: copy all, the last 30 days or the last 7 days of the old log into the new log in the background, download it as CSV, or delete it.
 * Changed: Requires PHP 8.1 and WordPress 6.9. On older sites the plugin shows a notice, stops logging and leaves existing logs untouched.
-* Note: After the old log is deleted, going back to 1.1.6 is not possible.
+* Note: Going back to 1.1.6 still works, but 1.1.6 cannot show emails logged by 2.0. If you deleted the old log, 1.1.6 starts a new, empty log and the deleted emails cannot be recovered.
 
 = 1.1.6 - 2026-06-25 =
 * Fixed: Date Filter broken after last release fixed
