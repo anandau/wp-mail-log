@@ -54,6 +54,12 @@ function row( page: Page, subject: string ): Locator {
  * @param page
  */
 async function expectAccessible( page: Page ): Promise< void > {
+	// A dialog still fading in reads as low contrast: wait for it to settle.
+	await page.waitForFunction( () =>
+		document
+			.getAnimations()
+			.every( ( animation ) => animation.playState !== 'running' )
+	);
 	let builder = new AxeBuilder( { page } )
 		.include( '#wml-admin-root' )
 		.withTags( [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa' ] );
