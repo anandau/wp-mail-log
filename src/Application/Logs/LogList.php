@@ -133,6 +133,103 @@ final class LogList {
 	}
 
 	/**
+	 * Reads every row the query matches, in list order, for the CSV export
+	 * (Phase 2, 2C): new emails, then old rows that were not copied, in
+	 * batches, handing each row to $emit. New emails come with the same
+	 * failure marks the list shows. Emails logged after the export started
+	 * are left out.
+	 *
+	 * @param LogQuery                                     $query   Validated v2 query; paging is ignored.
+	 * @param callable(array<string, mixed>, string): void $emit    Receives each row and its type, `email` or `old`.
+	 * @param int                                          $limit   Most rows to emit.
+	 * @param bool                                         $content Whether rows carry the message.
+	 * @param int                                          $batch   Rows read per query.
+	 * @return array{written: int, complete: bool, more: bool} Rows emitted; false complete when a read failed; true more when rows beyond the limit match.
+	 */
+	public function export( LogQuery $query, callable $emit, int $limit, bool $content, int $batch = 500 ): array {
+		$written  = 0;
+		$batch    = max( 1, $batch );
+		$failures = $this->failures->newest();
+		$requests = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
+		$failed   = in_array( $query->status, array( 'failed', 'logged' ), true ) ? $this->failed_ids( $failures ) : array();
+
+		// Probed for every status: the old-log status still needs to know whether rows were copied.
+		$max_id = $this->emails->max_id();
+		if ( null !== $max_id && $query->includes_new() ) {
+			$after = null;
+			while ( true ) {
+				$rows = $this->emails->export_batch( $query, $max_id, $after, min( $batch, $limit - $written + 1 ), $requests, $failed, $content );
+				if ( null === $rows ) {
+					return array(
+						'written'  => $written,
+						'complete' => false,
+						'more'     => false,
+					);
+				}
+				if ( array() === $rows ) {
+					break;
+				}
+				$marks = $this->marks( $rows, $failures );
+				foreach ( $rows as $row ) {
+					if ( $written >= $limit ) {
+						return array(
+							'written'  => $written,
+							'complete' => true,
+							'more'     => true,
+						);
+					}
+					$email_id     = is_numeric( $row['email_id'] ?? null ) ? (int) $row['email_id'] : 0;
+					$row['marks'] = $marks[ $email_id ] ?? array(
+						'failed'  => null,
+						'request' => null,
+					);
+					$emit( $row, 'email' );
+					++$written;
+					$after = array( (string) ( $row['created_gmt'] ?? '' ), $email_id );
+				}
+			}
+		}
+
+		if ( $query->includes_old_log() && $this->legacy->exists() ) {
+			// As page(): copied rows are excluded whenever the email table can be read.
+			$copied = null === $max_id ? 0 : $this->emails->copied();
+			$copies = null !== $copied && $copied > 0;
+			$before = PHP_INT_MAX;
+			while ( true ) {
+				$rows = $this->legacy->export_batch( $query, $before, min( $batch, $limit - $written + 1 ), $copies, $content );
+				if ( null === $rows ) {
+					return array(
+						'written'  => $written,
+						'complete' => false,
+						'more'     => false,
+					);
+				}
+				if ( array() === $rows ) {
+					break;
+				}
+				foreach ( $rows as $row ) {
+					if ( $written >= $limit ) {
+						return array(
+							'written'  => $written,
+							'complete' => true,
+							'more'     => true,
+						);
+					}
+					$emit( $row, 'old' );
+					++$written;
+					$before = (int) ( $row['id'] ?? 0 );
+				}
+			}
+		}
+
+		return array(
+			'written'  => $written,
+			'complete' => true,
+			'more'     => false,
+		);
+	}
+
+	/**
 	 * One email with its body and failure marks, or null.
 	 *
 	 * @param int $email_id Email ID.

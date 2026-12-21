@@ -294,6 +294,52 @@ final class EmailRepository {
 	}
 
 	/**
+	 * One batch of matching emails for the CSV export (Phase 2, 2C), newest
+	 * first in the list's order (`created_gmt DESC, email_id DESC`), up to a
+	 * fixed highest ID so emails logged during the export are left out.
+	 *
+	 * Keyset paging: each batch continues after the last row of the one
+	 * before, so a deep batch costs the same as the first and a deleted row
+	 * cannot shift later ones.
+	 *
+	 * @param LogQuery                       $query    Validated query (paging is ignored).
+	 * @param int                            $max_id   Highest email ID to include.
+	 * @param array{0: string, 1: int}|null  $after    `created_gmt` and `email_id` of the last row read, or null to start.
+	 * @param int                            $limit    Rows to return.
+	 * @param string[]                       $requests Request IDs with a stored failure.
+	 * @param int[]                          $failed   IDs of emails with the Failed label.
+	 * @param bool                           $content  Whether to read the message too.
+	 * @return list<array<string, mixed>>|null Null on a database error.
+	 *
+	 * @phpstan-param list<string> $requests
+	 */
+	public function export_batch( LogQuery $query, int $max_id, ?array $after, int $limit, array $requests, array $failed, bool $content ): ?array {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed );
+		$columns                          = self::SUMMARY_COLUMNS . ( $content ? ', message' : '' );
+		$after_sql                        = '';
+		$after_values                     = array();
+		if ( null !== $after ) {
+			$after_sql    = ' AND ( created_gmt < %s OR ( created_gmt = %s AND email_id < %d ) )';
+			$after_values = array( $after[0], $after[0], (string) $after[1] );
+		}
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$rows        = $this->db->get_results(
+				$this->db->prepare(
+					"SELECT {$columns} FROM %i WHERE email_id <= %d{$after_sql}{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $columns is a constant list; $after_sql and $where_sql hold only allowlisted columns, operators and placeholders.
+					array_merge( array( $this->table(), $max_id ), $after_values, $where_values, array( max( 0, $limit ) ) )
+				),
+				ARRAY_A
+			);
+			$failed_read = '' !== $this->db->last_error || ! is_array( $rows );
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+
+		return $failed_read ? null : self::rows( $rows );
+	}
+
+	/**
 	 * Number of matching emails, or null on a database error.
 	 *
 	 * @param LogQuery $query    Validated query.

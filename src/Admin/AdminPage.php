@@ -11,6 +11,7 @@ namespace WPVibes\WPMailLog\Admin;
 
 use Closure;
 use InvalidArgumentException;
+use WPVibes\WPMailLog\Infrastructure\WordPress\LogCsv;
 
 /**
  * Registers the v1.1.6 menu, screen ID, `wml/nav_links` top bar and shared
@@ -136,6 +137,7 @@ final class AdminPage {
 					'nonce'     => wp_create_nonce( 'wp_rest' ),
 					'logUrl'    => esc_url_raw( admin_url( 'admin.php?page=' . self::SLUG ) ),
 					'oldLogUrl' => esc_url_raw( self::old_log_url() ),
+					'exportUrl' => esc_url_raw( LogCsv::url() ),
 					'userEmail' => wp_get_current_user()->user_email,
 					'today'     => wp_date( 'Y-m-d' ),
 					'weekStart' => $this->week_start(),

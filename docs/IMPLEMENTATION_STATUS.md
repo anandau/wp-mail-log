@@ -69,7 +69,8 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
 - [x] Private dependency (review-reminder) packaging: D13 A decided 2026-12-20 (pinned version added at release build time); built in 1F-2. Needs Anand's read-only deploy key (docs/RELEASING.md).
 - [ ] Before 2.0.0 final (after Phase 2, D51 C): Anand's beta testing on real sites (`docs/UPGRADE_TEST_PLAN.md`), then the 2.0.0 bump, merge to `main` and WordPress.org upload (Anand).
 - [ ] Phase 2 ([#6](https://github.com/anandau/wp-mail-log/issues/6)): authorized (D50, 2026-12-21); [plan](PHASE_2_PLAN.md) merged (PR #49, `5d4a705`); D51 C (2.0.0 ships after Phase 2), D52–D57 A, D56 DDL amendment approved.
-  - [ ] 2A + 2B: Settings screen with the test email (branch `feature/phase-2a-settings`).
+  - [x] 2A + 2B: Settings screen with the test email (PR #50, `26a553f`).
+  - [ ] 2C: CSV export of the email log (branch `feature/phase-2c-csv`).
 - [ ] Phases 3–4: not begun ([#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 
 Since 1F-1 the plugin loads the rebuilt runtime. Phase 0B-2 proofs were also run locally against a disposable MySQL 8.0.35 (own data directory and port, started from LocalWP binaries, no site touched), which was stopped and deleted afterwards. CI is the reproducible environment. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.

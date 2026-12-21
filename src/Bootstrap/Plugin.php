@@ -22,6 +22,7 @@ use WPVibes\WPMailLog\Application\Replay\ReplayService;
 use WPVibes\WPMailLog\Domain\Migration\LegacyRowMapper;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyTableRemover;
+use WPVibes\WPMailLog\Infrastructure\WordPress\LogCsv;
 use WPVibes\WPMailLog\Infrastructure\WordPress\MigrationLock;
 use WPVibes\WPMailLog\Infrastructure\WordPress\OldLogCsv;
 use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
@@ -105,6 +106,13 @@ final class Plugin {
 	private OldLogNotice $notice;
 
 	/**
+	 * CSV export of the email log (Phase 2, 2C).
+	 *
+	 * @var LogCsv
+	 */
+	private LogCsv $log_csv;
+
+	/**
 	 * Database connection, for the test email's rate-limit lock.
 	 *
 	 * @var wpdb
@@ -142,6 +150,7 @@ final class Plugin {
 		$this->migration = new MigrationService( $this->legacy, $this->store->emails, $lock, $state, $control, new LegacyRowMapper( wp_timezone() ), $this->overview );
 		$this->remover   = new LegacyTableRemover( $db, $this->legacy, $lock, $state, $control, $this->overview );
 		$this->csv       = new OldLogCsv( $this->legacy );
+		$this->log_csv   = new LogCsv( new LogList( $this->store->emails, $this->legacy, $this->store->failures ) );
 		$this->notice    = new OldLogNotice( $this->overview, $this->remover );
 	}
 
@@ -176,6 +185,7 @@ final class Plugin {
 		$this->admin->register();
 		$this->migration->register();
 		$this->csv->register();
+		$this->log_csv->register();
 		$this->notice->register();
 	}
 

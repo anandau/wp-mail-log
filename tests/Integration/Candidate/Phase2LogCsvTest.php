@@ -1,0 +1,348 @@
+<?php
+/**
+ * CSV export of the email log (Phase 2, 2C, D54).
+ *
+ * @package WPVibes\WPMailLog
+ */
+
+declare(strict_types=1);
+
+namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
+
+use WPDieException;
+use WPVibes\WPMailLog\Application\Logs\LogList;
+use WPVibes\WPMailLog\Application\Logs\LogQuery;
+use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\FailureStore;
+use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\LogCsv;
+
+/**
+ * The export writes exactly what the list shows for the same query, details
+ * only unless content is asked for, safe for spreadsheets, and capped.
+ */
+final class Phase2LogCsvTest extends V2TestCase {
+
+	private const R1 = 'c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1';
+
+	/**
+	 * Starts every test with an empty old table.
+	 */
+	public function set_up(): void {
+		parent::set_up();
+		$this->empty_legacy();
+	}
+
+	/**
+	 * The list for the export.
+	 */
+	private function logs(): LogList {
+		global $wpdb;
+
+		return new LogList( new EmailRepository( $wpdb ), new LegacyEntryRepository( $wpdb ), new FailureStore( $wpdb ) );
+	}
+
+	/**
+	 * Writes the CSV and returns its lines, parsed, without the byte order mark.
+	 *
+	 * @param array<string, mixed> $params  v2 list parameters.
+	 * @param bool                 $content Whether to add the message and headers.
+	 * @param int                  $limit   Most rows.
+	 * @return list<list<string>>
+	 */
+	private function csv( array $params = array(), bool $content = false, int $limit = LogCsv::LIMIT ): array {
+		$out = fopen( 'php://memory', 'w+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- In-memory stream.
+		$this->assertIsResource( $out );
+		( new LogCsv( $this->logs() ) )->write( $out, LogQuery::from_v2( $params ), $content, $limit );
+		rewind( $out );
+		$raw = (string) stream_get_contents( $out );
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- In-memory stream.
+
+		$this->assertStringStartsWith( "\xEF\xBB\xBF", $raw );
+		$lines = array();
+		$fp    = fopen( 'php://memory', 'w+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- In-memory stream.
+		$this->assertIsResource( $fp );
+		fwrite( $fp, substr( $raw, 3 ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- In-memory stream.
+		rewind( $fp );
+		while ( false !== ( $line = fgetcsv( $fp, null, ',', '"', '' ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition -- Reading every line.
+			$lines[] = array_map( static fn( mixed $cell ): string => (string) $cell, $line );
+		}
+		fclose( $fp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- In-memory stream.
+
+		return $lines;
+	}
+
+	/**
+	 * Subjects the list shows for the same parameters.
+	 *
+	 * @param array<string, mixed> $params v2 list parameters.
+	 * @return list<string>
+	 */
+	private function listed_subjects( array $params = array() ): array {
+		$items = $this->data( '/wml/v2/logs', $params + array( 'per_page' => 100 ) )['items'];
+		$this->assertIsArray( $items );
+
+		return array_values( array_map( static fn( array $item ): string => (string) $item['subject'], $items ) );
+	}
+
+	/**
+	 * Details only by default: new emails newest first, then old rows not copied.
+	 */
+	public function test_details_of_new_emails_then_old_rows(): void {
+		$this->insert_email(
+			array(
+				'created_gmt' => '2026-12-19 11:00:00',
+				'subject'     => 'Older new',
+				'recipients'  => array( 'a@example.test', 'b@example.test' ),
+			)
+		);
+		$this->insert_email(
+			array(
+				'created_gmt' => '2026-12-19 12:00:00',
+				'subject'     => 'Newest',
+				'origin'      => 'test',
+			)
+		);
+		$this->insert_legacy( array( 'subject' => 'Not copied' ) );
+		$copied = $this->insert_legacy( array( 'subject' => 'Copied old' ) );
+		$this->copy_legacy( $copied );
+
+		$lines = $this->csv();
+
+		$this->assertSame( array( 'Date', 'Recipients', 'Subject', 'Status', 'Source', 'Context', 'Failure' ), $lines[0] );
+		$this->assertSame(
+			array(
+				array( '2026-12-19 12:00:00', 'to@example.test', 'Newest', 'Logged (test email)', 'plugin: synthetic-plugin', 'frontend', '' ),
+				array( '2026-12-19 11:00:00', 'a@example.test, b@example.test', 'Older new', 'Logged', 'plugin: synthetic-plugin', 'frontend', '' ),
+				array( '2026-12-19 09:00:00', 'old@example.test', 'Copied old', 'Logged', 'unknown', 'unknown', '' ),
+				array( '2026-12-19 09:00:00', 'old@example.test', 'Not copied', 'Old table', '', '', '' ),
+			),
+			array_map(
+				static fn( array $line ): array => array_slice( $line, 0, 7 ),
+				array_slice( $lines, 1 )
+			),
+			'Same rows and order as the list; a copied old row appears once, as its copy.'
+		);
+		$this->assertCount( 5, $lines );
+		$this->assertSame( array( 'Newest', 'Older new', 'Copied old', 'Not copied' ), $this->listed_subjects() );
+	}
+
+	/**
+	 * Message and headers only when asked for.
+	 */
+	public function test_content_only_when_asked(): void {
+		$this->insert_email(
+			array(
+				'message' => '<p>New body</p>',
+				'headers' => array( 'From: Shop <shop@example.test>', 'Reply-To: help@example.test' ),
+			)
+		);
+		$this->insert_legacy( array( 'headers' => 'From: old@example.test' ) );
+
+		$details = $this->csv();
+		$this->assertCount( 7, $details[1] );
+		$this->assertStringNotContainsString( 'New body', implode( '|', array_merge( ...$details ) ) );
+
+		$full = $this->csv( array(), true );
+		$this->assertSame( array( 'Message', 'Headers' ), array_slice( $full[0], 7 ) );
+		$this->assertSame( array( '<p>New body</p>', "From: Shop <shop@example.test>\nReply-To: help@example.test" ), array_slice( $full[1], 7 ) );
+		$this->assertSame( array( '<p>Old body</p>', 'From: old@example.test' ), array_slice( $full[2], 7 ) );
+	}
+
+	/**
+	 * The search, status tab and filters apply as in the list.
+	 */
+	public function test_follows_the_list_filters(): void {
+		$this->insert_email( array( 'subject' => 'Order 1001' ) );
+		$this->insert_email( array( 'subject' => 'Welcome' ) );
+		$this->insert_legacy( array( 'subject' => 'Old order' ) );
+
+		$subjects = static fn( array $lines ): array => array_column( array_slice( $lines, 1 ), 2 );
+
+		$this->assertSame( array( 'Order 1001', 'Old order' ), $subjects( $this->csv( array( 'search' => 'order' ) ) ) );
+		$this->assertSame( array( 'Old order' ), $subjects( $this->csv( array( 'status' => 'old' ) ) ) );
+		$this->assertSame(
+			array( 'Welcome' ),
+			$subjects(
+				$this->csv(
+					array(
+						'filter' => array(
+							array(
+								'key'      => 'subject',
+								'operator' => 'NOT LIKE',
+								'value'    => 'order',
+							),
+						),
+					)
+				)
+			)
+		);
+		foreach ( array( array( 'search' => 'order' ), array( 'status' => 'old' ) ) as $params ) {
+			$this->assertSame( $subjects( $this->csv( $params ) ), $this->listed_subjects( $params ) );
+		}
+	}
+
+	/**
+	 * Failed emails carry the list's Failed label and failure; the failed
+	 * tab exports only them.
+	 */
+	public function test_failures_as_the_list_marks_them(): void {
+		$this->insert_email(
+			array(
+				'subject'    => 'Sent',
+				'request_id' => self::R1,
+				'call_no'    => 1,
+			)
+		);
+		$this->insert_email(
+			array(
+				'subject'     => 'Not sent',
+				'request_id'  => self::R1,
+				'call_no'     => 2,
+				'created_gmt' => '2026-12-19 12:00:01',
+			)
+		);
+		$this->insert_failure( self::R1, 2, 'phpmailer_2', '2026-12-19 12:00:02' );
+
+		$lines = $this->csv();
+		$this->assertSame( array( 'Not sent', 'Failed', 'phpmailer_2 at 2026-12-19 12:00:02' ), array( $lines[1][2], $lines[1][3], $lines[1][6] ) );
+		$this->assertSame( array( 'Sent', 'Logged', '' ), array( $lines[2][2], $lines[2][3], $lines[2][6] ) );
+
+		$failed = $this->csv( array( 'status' => 'failed' ) );
+		$this->assertSame( array( 'Not sent' ), array_column( array_slice( $failed, 1 ), 2 ) );
+	}
+
+	/**
+	 * Cells a spreadsheet could run as formulas are made text.
+	 */
+	public function test_cells_are_safe_for_spreadsheets(): void {
+		$this->insert_email( array( 'subject' => '=HYPERLINK("https://example.test","x")' ) );
+		$this->insert_legacy( array( 'subject' => '@SUM(1+1)' ) );
+
+		$lines = $this->csv();
+		$this->assertSame( '\'=HYPERLINK("https://example.test","x")', $lines[1][2] );
+		$this->assertSame( "'@SUM(1+1)", $lines[2][2] );
+	}
+
+	/**
+	 * One file holds at most the limit, and says when it was cut short.
+	 */
+	public function test_cut_short_at_the_limit(): void {
+		for ( $i = 1; $i <= 3; $i++ ) {
+			$this->insert_email( array( 'subject' => 'Email ' . $i ) );
+		}
+		$this->insert_legacy();
+
+		$lines = $this->csv( array(), false, 3 );
+		$this->assertCount( 5, $lines );
+		$this->assertStringStartsWith( 'Cut short: one file holds at most 3 emails.', $lines[4][0] );
+
+		$exact = $this->csv( array(), false, 4 );
+		$this->assertCount( 5, $exact, 'No note when everything fits.' );
+		$this->assertSame( 'Old table', $exact[4][3] );
+	}
+
+	/**
+	 * Batches continue after the last row read: emails with the same time,
+	 * across batch edges, each come out exactly once, in list order.
+	 */
+	public function test_batches_neither_repeat_nor_skip(): void {
+		$ids = array();
+		for ( $i = 0; $i < 7; $i++ ) {
+			$ids[] = $this->insert_email( array( 'created_gmt' => $i < 4 ? '2026-12-19 12:00:00' : '2026-12-19 11:00:00' ) );
+		}
+		$old = array( $this->insert_legacy(), $this->insert_legacy(), $this->insert_legacy() );
+
+		$seen   = array();
+		$result = $this->logs()->export(
+			LogQuery::from_v2( array() ),
+			static function ( array $row, string $type ) use ( &$seen ): void {
+				$seen[] = $type . ':' . (string) ( 'old' === $type ? $row['id'] : $row['email_id'] );
+			},
+			100,
+			false,
+			2
+		);
+
+		$expected = array_merge(
+			array_map( static fn( int $id ): string => 'email:' . $id, array( $ids[3], $ids[2], $ids[1], $ids[0], $ids[6], $ids[5], $ids[4] ) ),
+			array_map( static fn( int $id ): string => 'old:' . $id, array_reverse( $old ) )
+		);
+		$this->assertSame( $expected, $seen );
+		$this->assertSame(
+			array(
+				'written'  => 10,
+				'complete' => true,
+				'more'     => false,
+			),
+			$result
+		);
+	}
+
+	/**
+	 * Emails logged while the export runs are left out.
+	 */
+	public function test_emails_logged_during_the_export_are_left_out(): void {
+		$this->insert_email( array( 'subject' => 'Before' ) );
+		$this->insert_email( array( 'subject' => 'Also before' ) );
+		$seen  = array();
+		$added = false;
+		$this->logs()->export(
+			LogQuery::from_v2( array() ),
+			function ( array $row ) use ( &$seen, &$added ): void {
+				$seen[] = $row['subject'];
+				if ( ! $added ) {
+					$added = true;
+					$this->insert_email(
+						array(
+							'subject'     => 'During',
+							'created_gmt' => '2026-12-18 00:00:00',
+						)
+					);
+				}
+			},
+			100,
+			false,
+			1
+		);
+
+		$this->assertSame( array( 'Also before', 'Before' ), $seen );
+	}
+
+	/**
+	 * Only administrators with a valid nonce get the file.
+	 */
+	public function test_download_needs_the_capability_and_nonce(): void {
+		$csv = new LogCsv( $this->logs() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$_GET['_wpnonce'] = wp_create_nonce( LogCsv::ACTION );
+		try {
+			$csv->download();
+			$this->fail( 'An editor must be refused.' );
+		} catch ( WPDieException $refused ) {
+			$this->assertStringContainsString( 'not allowed', $refused->getMessage() );
+		}
+
+		wp_set_current_user( self::$admin_id );
+		$_GET['_wpnonce'] = 'wrong';
+		$_REQUEST         = $_GET;
+		try {
+			$csv->download();
+			$this->fail( 'A wrong nonce must be refused.' );
+		} catch ( WPDieException $refused ) {
+			$this->assertNotSame( '', $refused->getMessage() );
+		} finally {
+			unset( $_GET['_wpnonce'], $_REQUEST['_wpnonce'] );
+		}
+	}
+
+	/**
+	 * The export address carries its own nonce.
+	 */
+	public function test_url_has_the_action_and_nonce(): void {
+		$url = LogCsv::url();
+		$this->assertStringContainsString( 'admin-post.php?action=wml_log_csv&_wpnonce=', $url );
+		$this->assertStringNotContainsString( '&amp;', $url );
+	}
+}

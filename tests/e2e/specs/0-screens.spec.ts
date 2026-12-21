@@ -623,6 +623,18 @@ test( 'old table migration wizard states (simulated)', async ( { page } ) => {
 	);
 } );
 
+test( 'export dialog (Phase 2, 2C)', async ( { page } ) => {
+	await openLog( page );
+	await page.getByRole( 'button', { name: 'Export', exact: true } ).click();
+	await expect(
+		page.getByRole( 'dialog', { name: 'Export emails' } )
+	).toBeVisible();
+	await shot( page, 'log-export-01-dialog' );
+	await page.getByLabel( 'Include message content' ).check();
+	await shot( page, 'log-export-02-with-content' );
+	await page.keyboard.press( 'Escape' );
+} );
+
 test( 'settings and the test email (Phase 2)', async ( { page } ) => {
 	await page.goto( SETTINGS );
 	await expect(

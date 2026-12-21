@@ -300,6 +300,40 @@ final class LegacyEntryRepository {
 	}
 
 	/**
+	 * One batch of matching rows that were not copied, for the CSV export
+	 * (Phase 2, 2C), newest first by `id`, below the last ID read.
+	 *
+	 * @param LogQuery $query   Validated query (paging is ignored).
+	 * @param int      $before  Only IDs below this one.
+	 * @param int      $limit   Rows to return.
+	 * @param bool     $copies  Whether any old row may have been copied.
+	 * @param bool     $content Whether to read the message too.
+	 * @return list<array<string, string|null>>|null Null on a database error.
+	 */
+	public function export_batch( LogQuery $query, int $before, int $limit, bool $copies, bool $content ): ?array {
+		list( $where_sql, $where_values ) = $this->where( $query, $copies );
+		$columns                          = self::SUMMARY_COLUMNS . ( $content ? ', e.message' : '' );
+		$rows                             = $this->results(
+			$this->db->prepare(
+				"SELECT {$columns} FROM %i e WHERE e.id < %d{$where_sql} ORDER BY e.id DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $columns is a constant list; $where_sql holds only allowlisted columns, operators and placeholders.
+				array_merge( array( $this->table(), $before ), $where_values, array( max( 0, $limit ) ) )
+			)
+		);
+		if ( ! is_array( $rows ) ) {
+			return null;
+		}
+
+		$list = array();
+		foreach ( $rows as $row ) {
+			if ( is_array( $row ) ) {
+				$list[] = self::strings( $row );
+			}
+		}
+
+		return $list;
+	}
+
+	/**
 	 * Conditions after `WHERE 1 = 1`, each starting with ` AND `.
 	 *
 	 * Dates compare `sent_date` as v1.1.6 does. Text filters compare the stored
