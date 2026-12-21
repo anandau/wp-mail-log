@@ -175,14 +175,15 @@ final class LogCsv {
 			$failure = sprintf(
 				/* translators: 1: error code, 2: date and time. */
 				__( '%1$s at %2$s', 'wpv-wml' ),
-				(string) ( $failed['code'] ?? '' ),
-				get_date_from_gmt( (string) ( $failed['failed_gmt'] ?? '' ), 'Y-m-d H:i:s' )
+				is_string( $failed['code'] ?? null ) ? $failed['code'] : '',
+				get_date_from_gmt( is_string( $failed['failed_gmt'] ?? null ) ? $failed['failed_gmt'] : '', 'Y-m-d H:i:s' )
 			);
 		} elseif ( is_array( $marks['request'] ?? null ) ) {
+			$count   = is_numeric( $marks['request']['failures'] ?? null ) ? (int) $marks['request']['failures'] : 0;
 			$failure = sprintf(
 				/* translators: %d: number of failures. */
-				_n( '%d failure in the same request', '%d failures in the same request', (int) $marks['request']['failures'], 'wpv-wml' ),
-				(int) $marks['request']['failures']
+				_n( '%d failure in the same request', '%d failures in the same request', $count, 'wpv-wml' ),
+				$count
 			);
 		}
 

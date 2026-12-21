@@ -187,7 +187,7 @@ final class LogList {
 					);
 					$emit( $row, 'email' );
 					++$written;
-					$after = array( (string) ( $row['created_gmt'] ?? '' ), $email_id );
+					$after = array( is_string( $row['created_gmt'] ?? null ) ? $row['created_gmt'] : '', $email_id );
 				}
 			}
 		}
