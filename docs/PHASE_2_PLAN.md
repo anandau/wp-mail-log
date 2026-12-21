@@ -6,7 +6,7 @@ Status: plan for review ([issue #6](https://github.com/anandau/wp-mail-log/issue
 - **Start (D50).** Anand authorized Phase 2 on 2026-12-21, while 2.0.0 is still in beta. Progression within the phase follows D29: Claude Code works through the checkpoints below in order and merges each into `modernization` after Codex approves the exact head and all CI passes.
 - **Hard stops that apply here** (`.ai/policy.md`):
   - retention and privacy behavior: D52 and D53;
-  - production schema: D56. The table's exact DDL was revised in review (UUID links, 2F) and needs Anand's approval under D20 before 2F is built; any other DDL needs its own approval;
+  - production schema: D56. The table's exact DDL was revised in review (UUID links, 2F) and approved by Anand under D20 (D56 amendment); any other DDL needs its own approval;
   - release, versions and publishing (D51): each beta bump and tag is still Anand's.
 
   D51–D57 are decided (below). A change to what they decide needs Anand again.
@@ -75,7 +75,7 @@ Status: plan for review ([issue #6](https://github.com/anandau/wp-mail-log/issue
 - **In the admin:** an email logged without content shows "Content not logged (privacy rule)", and Resend and Forward are refused for it, with that reason (no silent truncated replay).
 - **Safety:** rule evaluation runs inside capture's existing error handling, so a broken rule can never block sending.
 
-### 2F: Resend history (D56; revised DDL awaits approval)
+### 2F: Resend history (D56; DDL approved)
 - **What it records:** every resend and forward links the original email to the new one, with who did it, when, and the kind (resend or forward).
 - **Where it shows:** the original email's panel lists its resends ("Resent by admin on … → view"), and the new email shows where it came from. Bulk resend is recorded the same way.
 - **Storage:** a new table, `{prefix}wml_replays`, created with `CREATE TABLE IF NOT EXISTS` like the Phase 1 tables (no `ALTER` of `wml_emails`). Revised in review (F1): each end of a link is stored as the email's `attempt_uuid`, never as its numeric ID. `attempt_uuid` is a random UUID v4 with a unique key in `wml_emails`, and a copied old email gets a new one. An email ID reused after a database restore, or after beta.3 deletes an email, can therefore never pick up another email's history.
@@ -118,7 +118,7 @@ Anand 2026-12-21, asked to choose D51–D57: "We will release 2.0 after phase 2 
 | D53 | Privacy controls | **A.** Global "log message content" switch, plus rules (plugin, recipient, subject) with "don't log" or "log without content", future emails only (2E). **B.** Only the global switch. **C.** None in 2.1. | **A** |
 | D54 | Export content | **A.** Metadata by default; message and headers only when ticked; filtered view; 100,000-row cap (2C). **B.** Always the full content. | **A** |
 | D55 | Attachment storage | **A.** Keep references only (no copies); clear "missing" states (2G); closes D09. **B.** Optionally copy attachments into a protected folder, with a size cap, so resend works after the file is gone. | **A** |
-| D56 | Resend history storage | **A.** The new `wml_replays` table above; the revised UUID DDL needs Anand's approval under D20 (D56 amendment). **B.** No history table: show only "Resent" on the new email, inferred from the request. | **A**; revised DDL in 2F awaits approval |
+| D56 | Resend history storage | **A.** The new `wml_replays` table above; the revised UUID DDL was approved by Anand under D20 (D56 amendment). **B.** No history table: show only "Resent" on the new email, inferred from the request. | **A**; revised DDL in 2F approved |
 | D57 | Test email | **A.** As 2B: any address, logged and marked "Test", limited to 5 a minute. **B.** Only the administrator's own address. | **A** |
 
 ## Tests and gates
