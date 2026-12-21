@@ -1,15 +1,17 @@
 # WP Mail Log status
 
-Updated 2026-12-20. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: beta feedback (PR #37, branch feature/old-log-all-copied): the old-log screen says when every old email is in the new log; review round 1 after F1 (deleting a copy clears the cached old-log numbers). `v2.0.0-beta.1` is tagged and released on GitHub as a pre-release (Anand's beta running); fixes go into `2.0.0-beta.2`.
+Updated 2026-12-21. Integration branch modernization, baseline main 2605662 (v1.1.6).
+- Active task: D45 new email list layout, in slices. PR #40 (branch feature/list-search-status): `wml/v2/logs` gains `search` and `status`; review round 1 after F1 (Failed does not force the date index), F2 (Old log skips the new-email count) and F3 (this file). Next slices: the screen (toolbar, status tabs, folded filter builder with date presets and chips, row actions, failure banner, filters in the page address, menu label), then bulk resend, then the side panel. `v2.0.0-beta.1` is released on GitHub as a pre-release; fixes go into `2.0.0-beta.2`.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: merge PR #37 after Codex approval and green CI; more beta feedback from Anand; then the 2.0.0 version bump. Tagging and WordPress.org publishing are Anand's.
+- Next: Codex reviews PR #40 at its new head; merge after approval and green CI; then the screen PR. Tagging and WordPress.org publishing are Anand's.
 - Open: none. D13 A and D14 are decided (everything free; 2.0.0; beta first; GitHub builds the ZIP, Anand publishes to WordPress.org).
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-21: D46 recorded and PR #39 merged (`71fcdbf`): on-screen "Logged" note removed. D45 (new list layout) decided by Anand; PR #40 opened (search and status), round-0 review: F1–F3 addressed.
+- 2026-12-21: PR #37 merged (`a62f26b`, all-copied message); PR #38 merged (`cef8774`, screenshot test of every screen, Codex round 0 approved with two low notes); screen report created for Anand.
 - 2026-12-20: `v2.0.0-beta.1` released on GitHub (pre-release); release build fixed to fetch the reminder over SSH (PR #36, `bcc1e97`); dry run `release-check-3` passed. PR #37 started (all-copied message); round-0 F1 (stale cached numbers after deleting a copy) addressed.
 - 2026-12-20: 1F-2 merged (PR #34, `33d574d`) after Codex approval in round 1 (committed release lock). Phase 1 complete.
 - 2026-12-20: PR #34 round-0 review (changes_required, F1) addressed: committed release/composer.lock; the build validates it, checks the locked and installed review-reminder commit, and clones the reminder with git (deploy key) instead of a GitHub ZIP download.

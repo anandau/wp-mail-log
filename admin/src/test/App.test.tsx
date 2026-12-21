@@ -94,12 +94,12 @@ afterEach( () => {
 } );
 
 describe( 'App', () => {
-	it( 'lists new and old emails with their status and the delivery note', async () => {
+	it( 'lists new and old emails with their status', async () => {
 		fetchMock.mockResolvedValueOnce( page() );
 		await render();
 
 		expect( paths() ).toEqual( [ '/wml/v2/logs?page=1&per_page=20' ] );
-		expect( container.textContent ).toContain(
+		expect( container.textContent ).not.toContain(
 			'does not confirm the email reached the inbox'
 		);
 		const rows = container.querySelectorAll( 'tbody tr' );
