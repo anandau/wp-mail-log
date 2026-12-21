@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
 
-
 /**
  * The list screen's quick search (To or Subject contains the text, AND-ed
  * with every other filter) and its status tabs (All, Logged, Failed, Old log).
