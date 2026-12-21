@@ -9,6 +9,7 @@ import {
 	replayBlocker,
 	type Attachment,
 	type Detail,
+	type HistoryEntry,
 	type Summary,
 } from '../api';
 import { rowContext, rowSource, rowStatus } from '../status';
@@ -22,6 +23,8 @@ interface Props {
 	/** Opens the row above or below in the list; absent at either end. */
 	onPrevious?: () => void;
 	onNext?: () => void;
+	/** Opens another email of the new log by its ID (resend history). */
+	onOpenEmail?: ( id: number ) => void;
 }
 
 export function blockerText( blocker: string ): string {
@@ -70,6 +73,7 @@ export function EmailDetail( {
 	onReplay,
 	onPrevious,
 	onNext,
+	onOpenEmail,
 }: Props ) {
 	const [ detail, setDetail ] = useState< Detail | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
@@ -180,6 +184,13 @@ export function EmailDetail( {
 						<DetailContent detail={ detail } preview={ preview } />
 					) }
 
+					{ detail.history && (
+						<ReplayHistory
+							history={ detail.history }
+							onOpenEmail={ onOpenEmail }
+						/>
+					) }
+
 					{ ! detail.read_only && (
 						<div className="wml-detail-actions">
 							<Button
@@ -212,6 +223,86 @@ export function EmailDetail( {
 			) }
 		</Modal>
 	);
+}
+
+/*
+ * Where this email came from, and its resends and forwards (2F). A link
+ * whose other email was deleted says so instead of pointing anywhere.
+ */
+function ReplayHistory( {
+	history,
+	onOpenEmail,
+}: {
+	history: NonNullable< Detail[ 'history' ] >;
+	onOpenEmail?: ( id: number ) => void;
+} ) {
+	if ( ! history.origin && history.replays.length === 0 ) {
+		return null;
+	}
+	const link = ( entry: HistoryEntry, text: string ) =>
+		entry.state === 'linked' && entry.id !== null && onOpenEmail ? (
+			<Button
+				variant="link"
+				onClick={ () => entry.id !== null && onOpenEmail( entry.id ) }
+			>
+				{ text }
+			</Button>
+		) : null;
+
+	return (
+		<>
+			<h3>{ __( 'Resend history', 'wpv-wml' ) }</h3>
+			{ history.origin && (
+				<p className="wml-history-origin">
+					{ sprintf(
+						/* translators: 1: "Resent" or "Forwarded", 2: user name, 3: date. */
+						__(
+							'%1$s by %2$s on %3$s from another email.',
+							'wpv-wml'
+						),
+						kindText( history.origin.kind ),
+						history.origin.user,
+						history.origin.date
+					) }{ ' ' }
+					{ history.origin.state === 'deleted'
+						? __( 'The original email was deleted.', 'wpv-wml' )
+						: link(
+								history.origin,
+								__( 'View the original', 'wpv-wml' )
+						  ) }
+				</p>
+			) }
+			{ history.replays.length > 0 && (
+				<ul className="wml-history">
+					{ history.replays.map( ( entry, index ) => (
+						<li key={ `r${ index }` }>
+							{ sprintf(
+								/* translators: 1: "Resent" or "Forwarded", 2: user name, 3: date. */
+								__( '%1$s by %2$s on %3$s.', 'wpv-wml' ),
+								kindText( entry.kind ),
+								entry.user,
+								entry.date
+							) }{ ' ' }
+							{ entry.state === 'not_logged' &&
+								__(
+									'The new email was not logged.',
+									'wpv-wml'
+								) }
+							{ entry.state === 'deleted' &&
+								__( 'The new email was deleted.', 'wpv-wml' ) }
+							{ link( entry, __( 'View', 'wpv-wml' ) ) }
+						</li>
+					) ) }
+				</ul>
+			) }
+		</>
+	);
+}
+
+function kindText( kind: string ): string {
+	return kind === 'forward'
+		? __( 'Forwarded', 'wpv-wml' )
+		: __( 'Resent', 'wpv-wml' );
 }
 
 /*

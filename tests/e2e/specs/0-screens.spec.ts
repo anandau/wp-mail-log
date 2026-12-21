@@ -773,7 +773,9 @@ test( 'automatic clean-up (Phase 2, 2D)', async ( { page } ) => {
 	await page.goto( SETTINGS );
 	const privacy = page.locator( '.wml-privacy' );
 	await privacy.scrollIntoViewIfNeeded();
-	await expect( privacy ).toContainText( '14 emails, last on' );
+	await expect( privacy ).toContainText(
+		'At least 14 emails; last recorded on'
+	);
 	await shot( page, 'settings-08-privacy-rules' );
 	await page.unrouteAll();
 } );

@@ -107,7 +107,7 @@ Status: plan for review ([issue #6](https://github.com/anandau/wp-mail-log/issue
   - An email's history is read with `original_uuid = <its attempt_uuid>`. Its origin is read with `new_uuid = <its attempt_uuid>`.
   - A history row whose other end no longer exists in `wml_emails` shows as "the other email was deleted", never as a link to a different email.
   - Deleting an email (by hand or by retention) deletes the history rows that name its UUID.
-  - A daily clean-up removes rows whose two ends are both gone, which covers deletions made by beta.3.
+  - A clean-up removes rows whose two ends are both gone, which covers deletions made by beta.3. It runs in the existing hourly store maintenance, at most 500 rows a run, so no new scheduled event is added.
 - **Downgrade:** v1.1.6 and 2.0.0-beta.3 ignore this table. Deleting the old table (D36) doesn't affect it.
 
 ### 2G: Attachments (D55)

@@ -305,7 +305,7 @@ final class LegacyTableRemoverTest extends MigrationTestCase {
 		$site_id = self::factory()->blog->create();
 
 		switch_to_blog( $site_id );
-		$site_tables = array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::legacy_table() );
+		$site_tables = array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::table( StoreSchema::REPLAYS ), self::legacy_table() );
 		try {
 			delete_option( 'wml_db_version' );
 			\WML\Classes\DbTable::wml_plugin_activated();

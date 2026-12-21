@@ -18,6 +18,7 @@ use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogList;
 use WPVibes\WPMailLog\Application\Migration\MigrationService;
 use WPVibes\WPMailLog\Application\Migration\OldLogOverview;
+use WPVibes\WPMailLog\Application\Replay\ReplayHistory;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
 use WPVibes\WPMailLog\Application\Retention\RetentionService;
 use WPVibes\WPMailLog\Domain\Migration\LegacyRowMapper;
@@ -27,6 +28,7 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\LogCsv;
 use WPVibes\WPMailLog\Infrastructure\WordPress\MigrationLock;
 use WPVibes\WPMailLog\Infrastructure\WordPress\OldLogCsv;
 use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
+use WPVibes\WPMailLog\Infrastructure\WordPress\ReplayStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SettingsStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 use WPVibes\WPMailLog\Rest\V1\LegacyRoutes;
@@ -170,7 +172,7 @@ final class Plugin {
 		$this->log_csv   = new LogCsv( new LogList( $this->store->emails, $this->legacy, $this->store->failures ) );
 		$this->notice    = new OldLogNotice( $this->overview, $this->remover );
 		$this->settings  = new SettingsStore( $db );
-		$this->retention = new RetentionService( $this->settings, $this->store->emails, new DeleteService( $this->store->emails ), $db );
+		$this->retention = new RetentionService( $this->settings, $this->store->emails, new DeleteService( $this->store->emails, new ReplayStore( $db ) ), $db );
 	}
 
 	/**
@@ -185,10 +187,11 @@ final class Plugin {
 	 */
 	public function register_rest_routes(): void {
 		$mover   = is_callable( $this->upload_mover ) ? $this->upload_mover : null;
-		$deleter = new DeleteService( $this->store->emails );
-		$replay  = new ReplayService( $this->uploads, $mover );
+		$replays = new ReplayStore( $this->db );
+		$deleter = new DeleteService( $this->store->emails, $replays );
+		$replay  = new ReplayService( $this->uploads, $mover, new ReplayHistory( $this->store->tag, $this->store->emails, $replays ) );
 		( new LegacyRoutes( $this->store->emails, $deleter, $replay, $this->uploads, $this->int_size ) )->register();
-		$logs = new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads, $replay );
+		$logs = new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads, $replay, new ReplayHistory( $this->store->tag, $this->store->emails, $replays ) );
 		$logs->register();
 		( new MigrationRoutes( $this->migration, $this->overview, $this->remover, $logs ) )->register();
 		( new TestEmailRoutes( new TestEmailService( $this->store->tag, $this->store->emails, $this->db ), $logs ) )->register();

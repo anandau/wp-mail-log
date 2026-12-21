@@ -112,7 +112,7 @@ final class OldLogScreenTest extends MigrationTestCase {
 		$other = self::factory()->user->create( array( 'role' => 'administrator' ) );
 
 		switch_to_blog( $site_id );
-		$site_tables = array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::legacy_table() );
+		$site_tables = array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::table( StoreSchema::REPLAYS ), self::legacy_table() );
 		try {
 			delete_option( 'wml_db_version' );
 			\WML\Classes\DbTable::wml_plugin_activated();

@@ -357,8 +357,8 @@ function skippedText( rule: PrivacyRule ): string {
 	return sprintf(
 		/* translators: 1: number of emails, 2: date and time. */
 		_n(
-			'%1$s email, last on %2$s',
-			'%1$s emails, last on %2$s',
+			'At least %1$s email; last recorded on %2$s',
+			'At least %1$s emails; last recorded on %2$s',
 			count,
 			'wpv-wml'
 		),

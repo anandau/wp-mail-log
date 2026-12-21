@@ -64,11 +64,23 @@ export interface Attachment {
 	outside_uploads: boolean;
 }
 
+/** One resend or forward, or where an email came from (2F). */
+export interface HistoryEntry {
+	kind: 'resend' | 'forward' | string;
+	user: string;
+	date: string;
+	/** linked: the other email is in the log; deleted: it was deleted; not_logged: the new email was not logged. */
+	state: 'linked' | 'deleted' | 'not_logged';
+	id: number | null;
+}
+
 export interface Detail extends Summary {
 	message: string;
 	headers: string[];
 	attachments: Attachment[];
 	embeds: { cid: string; name: string }[];
+	/** Absent from old-table emails and older servers. */
+	history?: { replays: HistoryEntry[]; origin: HistoryEntry | null };
 }
 
 export interface ListPage {

@@ -1,15 +1,16 @@
 # WP Mail Log status
 
 Updated 2026-12-22. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: Phase 2 checkpoint 2E, privacy rules (branch `feature/phase-2e-privacy`, D53 A). 2A–2D merged (PRs #50–#52).
+- Active task: Phase 2 checkpoint 2F, resend history (branch `feature/phase-2f-replay-history`, D56 A with the approved UUID amendment). 2A–2E merged (PRs #50–#53).
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3, D50 Phase 2 start (D05, D25 superseded; D30 withdrawn).
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: CI and Codex review of the 2E PR, then 2F (resend history, D56). 2.0.0 is released only after Phase 2 (D51 C).
+- Next: CI and Codex review of the 2F PR, then 2G (attachments, D55). 2.0.0 is released only after Phase 2 (D51 C).
 - Open: none. D51 C (2.0.0 ships after Phase 2) and D52–D57 A decided 2026-12-21.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-22: Phase 2 2E merged (PR #53, `c5f2c94`): privacy rules; Codex approved in round 1 (F1 uncached policy reads, F2 locked settings saves, F3 beta.3 round trip); F4 wording follows in 2F.
 - 2026-12-22: Phase 2 2D merged (PR #52, `d302930`): automatic clean-up; Codex approved in round 1 (F1 uncached setting reads during a run).
 - 2026-12-22: Phase 2 2C merged (PR #51, `aaab8b0`): CSV export of the email log; Codex approved in round 1 (F1 checked probes, F2 bounded copy exclusion, F3 one email's content at a time).
 - 2026-12-22: Phase 2 2A+2B merged (PR #50, `26a553f`): Settings screen with a test email; Codex approved in round 3.

@@ -261,7 +261,7 @@ abstract class StoreTestCase extends WP_UnitTestCase {
 	 */
 	protected function drop_tables(): void {
 		global $wpdb;
-		foreach ( array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::legacy_table() ) as $table ) {
+		foreach ( array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::table( StoreSchema::REPLAYS ), self::legacy_table() ) as $table ) {
 			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 		}
 	}

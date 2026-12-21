@@ -72,7 +72,8 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [x] 2A + 2B: Settings screen with the test email (PR #50, `26a553f`).
   - [x] 2C: CSV export of the email log (PR #51, `aaab8b0`).
   - [x] 2D: automatic clean-up (PR #52, `d302930`).
-  - [ ] 2E: privacy rules for future emails (branch `feature/phase-2e-privacy`).
+  - [x] 2E: privacy rules for future emails (PR #53, `c5f2c94`).
+  - [ ] 2F: resend history (branch `feature/phase-2f-replay-history`).
 - [ ] Phases 3–4: not begun ([#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 
 Since 1F-1 the plugin loads the rebuilt runtime. Phase 0B-2 proofs were also run locally against a disposable MySQL 8.0.35 (own data directory and port, started from LocalWP binaries, no site touched), which was stopped and deleted afterwards. CI is the reproducible environment. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.

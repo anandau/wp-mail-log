@@ -43,7 +43,7 @@ w plugin install "$WML_ZIP" --activate
 WML_EXPECT_REMINDER=${WML_EXPECT_REMINDER:-0} w eval '
 	global $wpdb;
 	$fail = static function ( $m ) { WP_CLI::error( $m ); };
-	foreach ( array( "wml_emails", "wml_mail_failures" ) as $t ) {
+	foreach ( array( "wml_emails", "wml_mail_failures", "wml_replays" ) as $t ) {
 		if ( $wpdb->prefix . $t !== $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $wpdb->prefix . $t ) ) ) { $fail( "Table $t not created." ); }
 	}
 	if ( null !== $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $wpdb->prefix . "wml_entries" ) ) ) { $fail( "The old table was created." ); }
