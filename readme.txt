@@ -3,7 +3,7 @@ Contributors: wpvibes , anandau14, hardiksharma
 Tags: email, email log, mail, email logger, mail log
 Requires at least: 6.9
 Tested up to: 7.0
-Stable tag: 2.0.0-beta.1
+Stable tag: 2.0.0-beta.2
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,6 +48,16 @@ No. "Logged" means WordPress handed the email to your site's mail system. The pl
 
 
 == Changelog ==
+
+= 2.0.0-beta.2 - beta =
+* New: Email Logs screen redesigned: a search box for To and Subject, status tabs (All, Logged, Failed, Old log), and a Filters panel that stays out of the way until you need it.
+* New: Filters have every date range from 1.1.6 plus Last 7 days, Last year and a custom range, conditions matched with AND or OR, and removable chips for each active filter. Filters are kept in the page address, so a filtered view can be bookmarked.
+* New: View, Resend, Forward and Delete right on each row.
+* New: Bulk resend from the Bulk actions menu, up to 50 emails at once, with every recipient confirmed and a result for each email.
+* New: A red banner when mail failures were recorded, linking to the failed emails.
+* Changed: The menu item is now "Email Logs".
+* Changed: The note explaining that "Logged" does not confirm inbox delivery is removed from the screen; the readme still explains it.
+* Fixed: Once every old email has been copied, the Old email log screen says so and offers only the CSV download and delete.
 
 = 2.0.0-beta.1 - beta =
 * New: Every email is logged, in a new table without the old size limits. The old log becomes read-only.
