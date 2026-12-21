@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import type { Summary } from '../api';
 import { App } from '../App';
 import { detail, oldRow, summary } from '../testing/fixtures';
 
@@ -1109,7 +1110,7 @@ describe( 'App', () => {
 				const match = /\/wml\/v2\/logs\/(\d)$/.exec( options.path );
 				return Promise.resolve(
 					match
-						? detail( rows[ Number( match[ 1 ] ) - 1 ] )
+						? detail( rows[ Number( match[ 1 ] ) - 1 ] as Summary )
 						: page( rows )
 				);
 			}
