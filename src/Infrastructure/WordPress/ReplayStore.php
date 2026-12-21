@@ -20,9 +20,14 @@ use wpdb;
 final class ReplayStore {
 
 	/**
-	 * Rows removed per maintenance run.
+	 * History rows examined per maintenance run.
 	 */
 	public const PRUNE_BATCH = 500;
+
+	/**
+	 * Where the next maintenance run starts (a replay ID), per site.
+	 */
+	public const PRUNE_CURSOR = 'wml_replay_prune_cursor';
 
 	/**
 	 * Creates the store.
@@ -119,38 +124,93 @@ final class ReplayStore {
 	}
 
 	/**
-	 * Deletes up to PRUNE_BATCH rows whose two ends no longer exist (such
-	 * as emails deleted by 2.0.0-beta.3, which does not know this table); the
-	 * number deleted, or null on a database error.
+	 * Examines the next PRUNE_BATCH history rows after a per-site cursor
+	 * (by primary key, wrapping to the start after the last row) and
+	 * deletes those whose two ends no longer exist, such as emails deleted by
+	 * 2.0.0-beta.3, which does not know this table. Each run reads at most
+	 * PRUNE_BATCH history rows and looks up at most twice that many UUIDs by
+	 * their unique key, however large the table; successive runs visit every
+	 * row. Rows with one end still logged are kept: they read as "deleted".
+	 *
+	 * @return array{examined: int, deleted: int}|null Null on a database error (the cursor stays).
 	 */
-	public function prune(): ?int {
-		$emails   = $this->db->prefix . StoreSchema::EMAILS;
+	public function prune(): ?array {
+		$after    = get_option( self::PRUNE_CURSOR, 0 );
+		$after    = is_numeric( $after ) ? max( 0, (int) $after ) : 0;
 		$suppress = $this->db->suppress_errors( true );
 		try {
-			$ids = $this->db->get_col(
-				$this->db->prepare(
-					'SELECT r.replay_id FROM %i r WHERE NOT EXISTS ( SELECT 1 FROM %i o WHERE o.attempt_uuid = r.original_uuid ) AND ( r.new_uuid IS NULL OR NOT EXISTS ( SELECT 1 FROM %i n WHERE n.attempt_uuid = r.new_uuid ) ) ORDER BY r.replay_id LIMIT %d',
-					$this->table(),
-					$emails,
-					$emails,
-					self::PRUNE_BATCH
-				)
-			);
-			if ( '' !== $this->db->last_error ) {
+			$rows = $this->db->get_results( $this->db->prepare( 'SELECT replay_id, original_uuid, new_uuid FROM %i WHERE replay_id > %d ORDER BY replay_id LIMIT %d', $this->table(), $after, self::PRUNE_BATCH ), ARRAY_A );
+			if ( '' !== $this->db->last_error || ! is_array( $rows ) ) {
 				return null;
 			}
-			$ids = array_values( array_map( 'intval', array_filter( $ids, 'is_numeric' ) ) );
-			if ( array() === $ids ) {
-				return 0;
+			$uuids = array();
+			foreach ( $rows as $row ) {
+				foreach ( array( $row['original_uuid'] ?? null, $row['new_uuid'] ?? null ) as $uuid ) {
+					if ( is_string( $uuid ) ) {
+						$uuids[ $uuid ] = true;
+					}
+				}
 			}
-			$in     = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
-			$sql    = $this->db->prepare( "DELETE FROM %i WHERE replay_id IN ({$in})", array_merge( array( $this->table() ), $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
-			$result = is_string( $sql ) ? $this->db->query( $sql ) : false; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
+			$live = $this->live( array_keys( $uuids ) );
+			if ( null === $live ) {
+				return null;
+			}
+			$ids  = array();
+			$last = $after;
+			foreach ( $rows as $row ) {
+				$last     = max( $last, is_numeric( $row['replay_id'] ?? null ) ? (int) $row['replay_id'] : 0 );
+				$original = $row['original_uuid'] ?? null;
+				$copy     = $row['new_uuid'] ?? null;
+				if ( ! isset( $live[ (string) $original ] ) && ( ! is_string( $copy ) || ! isset( $live[ $copy ] ) ) ) {
+					$ids[] = (int) $row['replay_id'];
+				}
+			}
+			$deleted = 0;
+			if ( array() !== $ids ) {
+				$in     = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+				$sql    = $this->db->prepare( "DELETE FROM %i WHERE replay_id IN ({$in})", array_merge( array( $this->table() ), $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
+				$result = is_string( $sql ) ? $this->db->query( $sql ) : false; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
+				if ( false === $result ) {
+					return null;
+				}
+				$deleted = (int) $result;
+			}
 		} finally {
 			$this->db->suppress_errors( $suppress );
 		}
+		// A short window reached the end: start again from the beginning next time.
+		update_option( self::PRUNE_CURSOR, count( $rows ) < self::PRUNE_BATCH ? 0 : $last, false );
 
-		return false === $result ? null : (int) $result;
+		return array(
+			'examined' => count( $rows ),
+			'deleted'  => $deleted,
+		);
+	}
+
+	/**
+	 * Which of these UUIDs belong to a logged email, as a set; null on error.
+	 *
+	 * @param array<int|string> $uuids UUIDs.
+	 * @return array<string, true>|null
+	 */
+	private function live( array $uuids ): ?array {
+		if ( array() === $uuids ) {
+			return array();
+		}
+		$uuids = array_map( 'strval', $uuids );
+		$in    = implode( ', ', array_fill( 0, count( $uuids ), '%s' ) );
+		$found = $this->db->get_col( $this->db->prepare( "SELECT attempt_uuid FROM %i WHERE attempt_uuid IN ({$in})", array_merge( array( $this->db->prefix . StoreSchema::EMAILS ), $uuids ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s placeholders.
+		if ( '' !== $this->db->last_error ) {
+			return null;
+		}
+		$out = array();
+		foreach ( $found as $uuid ) {
+			if ( is_string( $uuid ) ) {
+				$out[ $uuid ] = true;
+			}
+		}
+
+		return $out;
 	}
 
 	/**

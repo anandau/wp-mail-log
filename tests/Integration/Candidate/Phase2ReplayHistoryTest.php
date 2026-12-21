@@ -339,6 +339,7 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 	 */
 	public function test_maintenance_prunes_rows_with_both_ends_gone(): void {
 		global $wpdb;
+		delete_option( ReplayStore::PRUNE_CURSOR );
 		$kept_original = $this->insert_email();
 		$store         = new ReplayStore( $wpdb );
 		$this->assertTrue( $store->record( self::uuid( $kept_original ), wp_generate_uuid4(), 'resend', 1, '2026-12-22 10:00:00' ) );
@@ -352,6 +353,99 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 		foreach ( self::history_rows() as $row ) {
 			$this->assertContains( self::uuid( $kept_original ), array( $row['original_uuid'], $row['new_uuid'] ) );
 		}
+	}
+
+	/**
+	 * Each run examines at most PRUNE_BATCH rows after its cursor, however
+	 * many live rows come first, and later runs reach orphans past them,
+	 * then wrap to the start (PR #54 review F2).
+	 */
+	public function test_pruning_examines_a_bounded_window_and_reaches_later_rows(): void {
+		global $wpdb;
+		delete_option( ReplayStore::PRUNE_CURSOR );
+		$live   = self::uuid( $this->insert_email() );
+		$values = array();
+		for ( $i = 0; $i < ReplayStore::PRUNE_BATCH + 100; $i++ ) {
+			$values[] = $wpdb->prepare( '(%s, %s, %s, %d, %s)', $live, wp_generate_uuid4(), 'resend', 1, '2026-12-22 10:00:00' );
+		}
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (original_uuid, new_uuid, kind, user_id, replayed_gmt) VALUES ', self::replays() ) . implode( ', ', $values ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Each tuple is prepared.
+		$store = new ReplayStore( $wpdb );
+		for ( $i = 0; $i < 3; $i++ ) {
+			$this->assertTrue( $store->record( wp_generate_uuid4(), wp_generate_uuid4(), 'forward', 1, '2026-12-22 10:00:00' ) );
+		}
+		$total = ReplayStore::PRUNE_BATCH + 103;
+		$this->assertCount( $total, self::history_rows() );
+
+		$this->assertSame(
+			array(
+				'examined' => ReplayStore::PRUNE_BATCH,
+				'deleted'  => 0,
+			),
+			$store->prune(),
+			'The first window holds only live rows.'
+		);
+		$this->assertSame(
+			array(
+				'examined' => 103,
+				'deleted'  => 3,
+			),
+			$store->prune(),
+			'The next window reaches the orphans.'
+		);
+		$this->assertSame( 0, (int) get_option( ReplayStore::PRUNE_CURSOR ), 'A short window wraps to the start.' );
+		$this->assertSame( ReplayStore::PRUNE_BATCH, $store->prune()['examined'] ?? null );
+		$this->assertCount( $total - 3, self::history_rows() );
+	}
+
+	/**
+	 * When the UUIDs of the emails to delete cannot be read, nothing is
+	 * deleted and the delete reports an error; a retry then removes the
+	 * email and every row naming it, and keeps unrelated and one-ended
+	 * history (PR #54 review F1).
+	 */
+	public function test_a_failed_uuid_read_deletes_nothing(): void {
+		$this->assert_failed_history_step_deletes_nothing( 'SELECT email_id, attempt_uuid FROM' );
+	}
+
+	/**
+	 * When the history rows cannot be deleted, the email is not deleted
+	 * either (PR #54 review F1).
+	 */
+	public function test_a_failed_history_delete_deletes_nothing(): void {
+		$this->assert_failed_history_step_deletes_nothing( 'DELETE FROM `' . self::replays() . '`' );
+	}
+
+	/**
+	 * Deletes the copy of a resend while queries starting with $prefix fail,
+	 * then again without the fault.
+	 *
+	 * @param string $prefix Start of the query to break.
+	 */
+	private function assert_failed_history_step_deletes_nothing( string $prefix ): void {
+		global $wpdb;
+		$original = $this->insert_email();
+		$this->post( "/wml/v2/logs/{$original}/resend", array( 'recipients' => array( 'to@example.test' ) ) );
+		$copy  = self::newest();
+		$other = $this->insert_email();
+		$store = new ReplayStore( $wpdb );
+		$this->assertTrue( $store->record( self::uuid( $other ), wp_generate_uuid4(), 'forward', 1, '2026-12-22 10:00:00' ), 'One-ended, as after a beta.3 delete.' );
+		$this->assertCount( 2, self::history_rows() );
+
+		$break = static fn( string $query ): string => str_starts_with( ltrim( $query ), $prefix ) ? 'SELECT * FROM `wml_missing_table`' : $query;
+		add_filter( 'query', $break );
+		try {
+			$this->assertSame( 500, $this->delete( "/wml/v2/logs/{$copy}" )->get_status() );
+		} finally {
+			remove_filter( 'query', $break );
+		}
+		$this->assertSame( self::uuid( $copy ), self::history_rows()[0]['new_uuid'], 'The history row is kept.' );
+		$this->assertNotSame( '', self::uuid( $copy ), 'The email is kept.' );
+
+		$this->assertSame( 200, $this->delete( "/wml/v2/logs/{$copy}" )->get_status() );
+		$rows = self::history_rows();
+		$this->assertCount( 1, $rows, 'Only the unrelated row is left.' );
+		$this->assertSame( self::uuid( $other ), $rows[0]['original_uuid'] );
+		$this->assertSame( array(), $this->history( $original )['replays'] );
 	}
 
 	/**
