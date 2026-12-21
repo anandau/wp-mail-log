@@ -268,7 +268,11 @@ test( 'bulk resend (D45)', async ( { page } ) => {
 	await expect( dialog ).toContainText( 'could not be confirmed' );
 	await shot( page, 'replay-08-bulk-results' );
 	await page.unrouteAll();
-	await page.keyboard.press( 'Escape' );
+	// The footer Close; the header also has a Close (×) button.
+	await dialog
+		.getByRole( 'button', { name: 'Close', exact: true } )
+		.last()
+		.click();
 	await expect( dialog ).toHaveCount( 0 );
 } );
 
