@@ -4,11 +4,24 @@ import { createRoot, type Root } from 'react-dom/client';
 import { SettingsApp } from '../settings/SettingsApp';
 
 const mockApi = jest.fn();
+// The clean-up section's routes, kept apart so test-email tests see only their own calls.
+const mockSettings = jest.fn();
 
 jest.mock( '@wordpress/api-fetch', () => ( {
 	__esModule: true,
-	default: ( options: unknown ) => mockApi( options ),
+	default: ( options: { path: string } ) =>
+		options.path.startsWith( '/wml/v2/settings' )
+			? mockSettings( options )
+			: mockApi( options ),
 } ) );
+
+const OFF = {
+	retention_days: 0,
+	retention_choices: [ 7, 14, 30, 60, 90, 180, 365 ],
+	retention_max: 3650,
+	last_run: null,
+	next_run: null,
+};
 
 declare global {
 	// eslint-disable-next-line no-var
@@ -78,6 +91,8 @@ beforeAll( () => {
 
 beforeEach( () => {
 	mockApi.mockReset();
+	mockSettings.mockReset();
+	mockSettings.mockResolvedValue( OFF );
 	window.wmlAdmin = {
 		restRoot: 'https://site.example.test/wp-json/wml/v2/',
 		nonce: 'n1',
@@ -197,5 +212,183 @@ describe( 'SettingsApp: test email (Phase 2, D57)', () => {
 		expect( sendButton().getAttribute( 'aria-disabled' ) ).toBe( 'true' );
 		await send();
 		expect( mockApi ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'SettingsApp: automatic clean-up (Phase 2, D52)', () => {
+	function button( label: string ): HTMLButtonElement {
+		const found = [ ...document.querySelectorAll( 'button' ) ].find(
+			( element ) => element.textContent === label
+		);
+		if ( ! found ) {
+			throw new Error( `No button "${ label }"` );
+		}
+		return found;
+	}
+
+	function retention(): HTMLSelectElement {
+		const found = container.querySelector< HTMLSelectElement >(
+			'.wml-retention-form select'
+		);
+		if ( ! found ) {
+			throw new Error( 'No retention select' );
+		}
+		return found;
+	}
+
+	async function choose( value: string ) {
+		const select = retention();
+		await act( async () => {
+			Object.getOwnPropertyDescriptor(
+				HTMLSelectElement.prototype,
+				'value'
+			)?.set?.call( select, value );
+			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+	}
+
+	async function click( element: HTMLElement ) {
+		await act( async () => {
+			element.click();
+		} );
+	}
+
+	it( 'is off until an administrator turns it on', async () => {
+		await render();
+
+		expect( retention().value ).toBe( '0' );
+		expect( container.textContent ).toContain(
+			'Automatic clean-up is off. Emails are kept until you delete them.'
+		);
+		expect( button( 'Save' ).getAttribute( 'aria-disabled' ) ).toBe(
+			'true'
+		);
+	} );
+
+	it( 'shows how many emails would go and saves only after confirmation', async () => {
+		await render();
+		mockSettings.mockResolvedValueOnce( { count: 1234 } );
+		await choose( '30' );
+		await click( button( 'Save' ) );
+
+		expect( mockSettings ).toHaveBeenLastCalledWith( {
+			path: '/wml/v2/settings/retention-preview?days=30',
+		} );
+		const dialog = document.querySelector( '[role="dialog"]' );
+		expect( dialog?.textContent ).toContain(
+			'1,234 emails are older than 30 days and will be deleted at the next clean-up.'
+		);
+		expect( dialog?.textContent ).toContain(
+			'Deleted emails cannot be recovered.'
+		);
+
+		mockSettings.mockResolvedValueOnce( {
+			...OFF,
+			retention_days: 30,
+			next_run: 'December 23, 2026 9:00 am',
+		} );
+		await click( button( 'Turn on clean-up' ) );
+
+		expect( mockSettings ).toHaveBeenLastCalledWith( {
+			path: '/wml/v2/settings',
+			method: 'POST',
+			data: { retention_days: 30 },
+		} );
+		expect( document.querySelector( '[role="dialog"]' ) ).toBeNull();
+		expect( container.textContent ).toContain( 'Saved.' );
+		expect( container.textContent ).toContain(
+			'Next clean-up: December 23, 2026 9:00 am.'
+		);
+	} );
+
+	it( 'saves nothing when the confirmation is cancelled', async () => {
+		await render();
+		mockSettings.mockResolvedValueOnce( { count: 0 } );
+		await choose( '7' );
+		await click( button( 'Save' ) );
+
+		expect(
+			document.querySelector( '[role="dialog"]' )?.textContent
+		).toContain( 'No emails are older than 7 days yet.' );
+		await click( button( 'Cancel' ) );
+
+		expect( document.querySelector( '[role="dialog"]' ) ).toBeNull();
+		expect(
+			mockSettings.mock.calls.some(
+				( [ options ] ) => 'POST' === options.method
+			)
+		).toBe( false );
+	} );
+
+	it( 'turns off, or keeps emails longer, without asking', async () => {
+		mockSettings.mockResolvedValueOnce( {
+			...OFF,
+			retention_days: 30,
+			last_run: {
+				at: 'December 22, 2026 9:00 am',
+				deleted: 12,
+				complete: true,
+				error: false,
+			},
+			next_run: 'December 23, 2026 9:00 am',
+		} );
+		await render();
+		expect( container.textContent ).toContain(
+			'Last clean-up: December 22, 2026 9:00 am, 12 emails deleted.'
+		);
+
+		mockSettings.mockResolvedValueOnce( { ...OFF, retention_days: 90 } );
+		await choose( '90' );
+		await click( button( 'Save' ) );
+		expect( mockSettings ).toHaveBeenLastCalledWith( {
+			path: '/wml/v2/settings',
+			method: 'POST',
+			data: { retention_days: 90 },
+		} );
+
+		mockSettings.mockResolvedValueOnce( OFF );
+		await choose( '0' );
+		await click( button( 'Save' ) );
+		expect( mockSettings ).toHaveBeenLastCalledWith( {
+			path: '/wml/v2/settings',
+			method: 'POST',
+			data: { retention_days: 0 },
+		} );
+		expect( document.querySelector( '[role="dialog"]' ) ).toBeNull();
+		expect( container.textContent ).toContain(
+			'Automatic clean-up is off.'
+		);
+	} );
+
+	it( 'accepts a custom number of days within the limit', async () => {
+		await render();
+		await choose( 'custom' );
+		await type( field( 'Number of days' ), '4000' );
+		expect( button( 'Save' ).getAttribute( 'aria-disabled' ) ).toBe(
+			'true'
+		);
+
+		await type( field( 'Number of days' ), '400' );
+		mockSettings.mockResolvedValueOnce( { count: 5 } );
+		await click( button( 'Save' ) );
+		expect( mockSettings ).toHaveBeenLastCalledWith( {
+			path: '/wml/v2/settings/retention-preview?days=400',
+		} );
+	} );
+
+	it( 'shows a load error with a retry', async () => {
+		mockSettings.mockReset();
+		mockSettings.mockRejectedValueOnce( {
+			code: 'rest_forbidden',
+			message: 'Sorry, you are not allowed to do that.',
+		} );
+		await render();
+		expect( container.textContent ).toContain(
+			'Sorry, you are not allowed to do that.'
+		);
+
+		mockSettings.mockResolvedValueOnce( OFF );
+		await click( button( 'Try again' ) );
+		expect( retention().value ).toBe( '0' );
 	} );
 } );

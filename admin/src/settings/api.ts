@@ -29,3 +29,46 @@ export function sendTestEmail( fields: {
 		data: fields,
 	} );
 }
+
+export interface RetentionRun {
+	/** When it ran, in the site's date and time format. */
+	at: string;
+	deleted: number;
+	/** No emails older than the limit remained. */
+	complete: boolean;
+	/** The email log could not be read or written. */
+	error: boolean;
+}
+
+export interface Settings {
+	/** 0 when automatic clean-up is off. */
+	retention_days: number;
+	retention_choices: number[];
+	retention_max: number;
+	last_run: RetentionRun | null;
+	/** When the next clean-up is due, in the site's format, or null. */
+	next_run: string | null;
+}
+
+export function getSettings(): Promise< Settings > {
+	return apiFetch< Settings >( { path: '/wml/v2/settings' } );
+}
+
+export function saveRetention( days: number ): Promise< Settings > {
+	return apiFetch< Settings >( {
+		path: '/wml/v2/settings',
+		method: 'POST',
+		data: { retention_days: days },
+	} );
+}
+
+/**
+ * How many emails a retention would delete now.
+ *
+ * @param days Number of days.
+ */
+export function retentionPreview( days: number ): Promise< number > {
+	return apiFetch< { count: number } >( {
+		path: `/wml/v2/settings/retention-preview?days=${ days }`,
+	} ).then( ( result ) => result.count );
+}

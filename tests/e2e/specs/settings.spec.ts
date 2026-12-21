@@ -1,6 +1,6 @@
 /**
  * The Settings screen (Phase 2) in a real browser, with an axe check: the
- * test email (2B, D57). No email leaves the site: the must-use plugin in
+ * test email (2B, D57) and automatic clean-up (2D, D52). No email leaves the site: the must-use plugin in
  * tests/e2e/site answers every wp_mail() call, and fails any whose subject
  * contains "[fail]" with "Synthetic failure".
  *
@@ -118,6 +118,62 @@ test( 'shows the error when the test email fails', async ( { page } ) => {
 		'Reported error (wp_mail_failed): Synthetic failure'
 	);
 	await expectAccessible( page );
+} );
+
+test( 'automatic clean-up asks before turning on, and turns off', async ( {
+	page,
+} ) => {
+	await login( page );
+	await page.goto( SETTINGS );
+	const section = page.locator( '.wml-settings-section' ).filter( {
+		has: page.getByRole( 'heading', { name: 'Automatic clean-up' } ),
+	} );
+	await expect( section ).toContainText( 'Automatic clean-up is off.' );
+	const select = section.getByLabel( 'Delete emails older than' );
+	await expect( select ).toHaveValue( '0' );
+	await expectAccessible( page );
+
+	await select.selectOption( '365' );
+	await section.getByRole( 'button', { name: 'Save' } ).click();
+	const dialog = page.getByRole( 'dialog', {
+		name: 'Delete old emails automatically?',
+	} );
+	await expect( dialog ).toContainText( 'older than 365 days' );
+	await expect( dialog ).toContainText(
+		'Deleted emails cannot be recovered.'
+	);
+	const results = await new AxeBuilder( { page } )
+		.include( '[role="dialog"]' )
+		.withTags( [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa' ] )
+		.analyze();
+	expect( results.violations.map( ( violation ) => violation.id ) ).toEqual(
+		[]
+	);
+
+	await dialog.getByRole( 'button', { name: 'Cancel' } ).click();
+	await page.reload();
+	await expect(
+		section.getByLabel( 'Delete emails older than' )
+	).toHaveValue( '0' );
+
+	// 365 days keeps every seeded email; the first run is an hour away.
+	await section
+		.getByLabel( 'Delete emails older than' )
+		.selectOption( '365' );
+	await section.getByRole( 'button', { name: 'Save' } ).click();
+	await dialog.getByRole( 'button', { name: 'Turn on clean-up' } ).click();
+	await expect( notice( page, 'Saved.' ).first() ).toBeVisible();
+	await expect( section ).toContainText( 'Next clean-up:' );
+	await page.reload();
+	await expect(
+		section.getByLabel( 'Delete emails older than' )
+	).toHaveValue( '365' );
+	await expectAccessible( page );
+
+	await section.getByLabel( 'Delete emails older than' ).selectOption( '0' );
+	await section.getByRole( 'button', { name: 'Save' } ).click();
+	await expect( section ).toContainText( 'Automatic clean-up is off.' );
+	await expect( dialog ).toHaveCount( 0 );
 } );
 
 test( 'an editor cannot open Settings', async ( { page } ) => {
