@@ -80,7 +80,7 @@ final class PrivacyRules {
 		$rules = array();
 		foreach ( is_array( $settings['privacy_rules'] ?? null ) ? $settings['privacy_rules'] : array() as $rule ) {
 			$valid = self::rule( $rule );
-			if ( is_array( $valid ) && is_string( $rule['id'] ?? null ) && 1 === preg_match( '/^[a-z0-9]{1,32}$/', $rule['id'] ) ) {
+			if ( is_array( $valid ) && is_array( $rule ) && is_string( $rule['id'] ?? null ) && 1 === preg_match( '/^[a-z0-9]{1,32}$/', $rule['id'] ) ) {
 				$rules[] = array( 'id' => $rule['id'] ) + $valid;
 			}
 		}

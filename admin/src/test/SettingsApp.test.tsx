@@ -381,6 +381,7 @@ describe( 'SettingsApp: automatic clean-up (Phase 2, D52)', () => {
 
 	it( 'shows a load error with a retry', async () => {
 		mockSettings.mockReset();
+		mockSettings.mockResolvedValue( OFF ); // Privacy section.
 		mockSettings.mockRejectedValueOnce( {
 			code: 'rest_forbidden',
 			message: 'Sorry, you are not allowed to do that.',
