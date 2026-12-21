@@ -469,7 +469,7 @@ async function oldLogAs(
 	await shot( page, name );
 }
 
-test( 'old email log (real)', async ( { page } ) => {
+test( 'old table migration wizard (real)', async ( { page } ) => {
 	await page.goto( '/wp-admin/index.php' );
 	await expect( page.locator( '.wml-old-log-notice' ) ).toBeVisible();
 	await shot( page, 'notice-01-old-log' );
@@ -478,18 +478,32 @@ test( 'old email log (real)', async ( { page } ) => {
 	await expect( page.locator( '.wml-old-log-numbers' ) ).toBeVisible();
 	await shot( page, 'old-01-start' );
 
+	// Step 2's choices, then back; nothing is started.
+	await page
+		.getByRole( 'button', { name: 'Migrate to the new table' } )
+		.click();
+	await expect( page.getByLabel( 'All emails (2)' ) ).toBeVisible();
+	await shot( page, 'old-01b-choose' );
+	await page.getByRole( 'button', { name: 'Back', exact: true } ).click();
+
+	// "I don't need them": Clean up, then the delete warning, cancelled.
+	await page.getByRole( 'button', { name: "I don't need them" } ).click();
+	await expect(
+		page.getByRole( 'heading', { name: 'Step 3 of 4: Clean up' } )
+	).toBeVisible();
+	await shot( page, 'old-01c-skip-cleanup' );
 	await page
 		.locator( '.wml-old-log-section' )
-		.getByRole( 'button', { name: 'Delete old log' } )
+		.getByRole( 'button', { name: 'Delete old table' } )
 		.click();
 	await expect(
-		page.getByRole( 'dialog', { name: 'Delete the old email log?' } )
+		page.getByRole( 'dialog', { name: 'Delete the old table?' } )
 	).toBeVisible();
 	await shot( page, 'old-09-delete-confirm' );
 	await page.keyboard.press( 'Escape' );
 } );
 
-test( 'old email log states (simulated)', async ( { page } ) => {
+test( 'old table migration wizard states (simulated)', async ( { page } ) => {
 	await oldLogAs(
 		page,
 		'old-02-large',

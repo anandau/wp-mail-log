@@ -187,7 +187,7 @@ final class OldLogScreenTest extends MigrationTestCase {
 		$this->olds( 3 );
 
 		$html = $this->notice();
-		$this->assertStringContainsString( 'has 3 emails that are not in the new log yet', $html );
+		$this->assertStringContainsString( 'has 3 emails that are not in the new table yet', $html );
 		$this->assertStringContainsString( 'page=wp-mail-log-old-log', $html );
 		$this->assertStringContainsString( 'action=' . OldLogNotice::DISMISS_ACTION, $html );
 		$this->assertStringContainsString( '_wpnonce=', $html );
@@ -236,7 +236,7 @@ final class OldLogScreenTest extends MigrationTestCase {
 		$html = $this->notice();
 
 		$this->assertStringContainsString( 'notice-warning', $html );
-		$this->assertStringContainsString( 'could not finish deleting the old email log', $html );
+		$this->assertStringContainsString( 'could not finish deleting the old table', $html );
 		$this->assertStringContainsString( 'page=wp-mail-log-old-log', $html );
 	}
 }

@@ -10,14 +10,15 @@ interface Props {
 }
 
 /*
- * The D36 confirmation: the warning, and a box to tick before Delete works.
+ * The D36 confirmation (worded for the old table, D48): the warning, and a
+ * box to tick before Delete works.
  */
 export function DeleteOldLog( { total, busy, onConfirm, onCancel }: Props ) {
 	const [ understood, setUnderstood ] = useState( false );
 
 	return (
 		<Modal
-			title={ __( 'Delete the old email log?', 'wpv-wml' ) }
+			title={ __( 'Delete the old table?', 'wpv-wml' ) }
 			onRequestClose={ busy ? () => undefined : onCancel }
 			size="medium"
 		>
@@ -25,8 +26,8 @@ export function DeleteOldLog( { total, busy, onConfirm, onCancel }: Props ) {
 				{ sprintf(
 					/* translators: %s: number of emails. */
 					_n(
-						'This permanently deletes %s old email from version 1.1.6. You will not be able to go back to version 1.1.6 with this old log. Emails already copied stay in the new log. Take a backup first if you are unsure.',
-						'This permanently deletes %s old emails from version 1.1.6. You will not be able to go back to version 1.1.6 with this old log. Emails already copied stay in the new log. Take a backup first if you are unsure.',
+						'This permanently deletes the old table and its %s email from version 1.1.6. You will not be able to go back to version 1.1.6 with it. Emails already migrated stay in the new table. Take a backup first if you are unsure.',
+						'This permanently deletes the old table and its %s emails from version 1.1.6. You will not be able to go back to version 1.1.6 with them. Emails already migrated stay in the new table. Take a backup first if you are unsure.',
 						total,
 						'wpv-wml'
 					),
@@ -36,7 +37,7 @@ export function DeleteOldLog( { total, busy, onConfirm, onCancel }: Props ) {
 			<CheckboxControl
 				__nextHasNoMarginBottom
 				label={ __(
-					'I understand that the old log will be permanently deleted.',
+					'I understand that the old table will be permanently deleted.',
 					'wpv-wml'
 				) }
 				checked={ understood }
@@ -61,7 +62,7 @@ export function DeleteOldLog( { total, busy, onConfirm, onCancel }: Props ) {
 					accessibleWhenDisabled
 					onClick={ onConfirm }
 				>
-					{ __( 'Delete old log', 'wpv-wml' ) }
+					{ __( 'Delete old table', 'wpv-wml' ) }
 				</Button>
 			</Flex>
 		</Modal>

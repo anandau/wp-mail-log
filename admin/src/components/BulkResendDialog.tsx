@@ -93,7 +93,7 @@ export function BulkResendDialog( { rows, onDone, onCancel }: Props ) {
 						row,
 						email: null,
 						skip: __(
-							'Entries in the old log are read-only.',
+							'Emails in the old table are read-only.',
 							'wpv-wml'
 						),
 					};

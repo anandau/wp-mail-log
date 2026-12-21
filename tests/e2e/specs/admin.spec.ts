@@ -94,7 +94,7 @@ test( 'lists new and old emails with their status', async ( { page } ) => {
 
 	for ( const subject of [ 'Old welcome', 'Old receipt' ] ) {
 		const old = row( page, subject );
-		await expect( old.locator( '.wml-old-tag' ) ).toHaveText( 'Old log' );
+		await expect( old.locator( '.wml-old-tag' ) ).toHaveText( 'Old table' );
 		await expect( old.locator( 'input[type=checkbox]' ) ).toHaveCount( 0 );
 	}
 	await expectAccessible( page );
@@ -306,7 +306,9 @@ test( 'status tabs, quick search and row actions (D45)', async ( { page } ) => {
 		0
 	);
 	await expect( rows.filter( { hasText: 'Old welcome' } ) ).toHaveCount( 0 );
-	await page.getByRole( 'button', { name: 'Old log', exact: true } ).click();
+	await page
+		.getByRole( 'button', { name: 'Old table', exact: true } )
+		.click();
 	await expect( rows ).toHaveCount( 2 );
 	await expect( rows.filter( { hasText: 'Old welcome' } ) ).toHaveCount( 1 );
 	await expect( rows.filter( { hasText: 'Monthly report' } ) ).toHaveCount(

@@ -60,7 +60,7 @@ describe( 'mount', () => {
 
 		expect( mounted ).toBe( true );
 		expect( container.querySelector( 'h1' )?.textContent ).toBe(
-			'Old email log'
+			'Migrate the old table'
 		);
 		expect( apiFetch ).toHaveBeenCalledWith( {
 			path: '/wml/v2/old-log/overview',

@@ -53,7 +53,7 @@ async function expectAccessible( page: Page, root: string ): Promise< void > {
 }
 
 /*
- * The "Old email log" submenu link, visible or not.
+ * The "Migrate old table" submenu link, visible or not.
  */
 function menuLink( page: Page ) {
 	return page.locator( '#adminmenu a[href$="page=wp-mail-log-old-log"]' );
@@ -80,7 +80,7 @@ test( 'the notice links to the screen and can be dismissed', async ( {
 	await page.goto( '/wp-admin/' );
 	const notice = page.locator( '.wml-old-log-notice' );
 	await expect( notice ).toContainText(
-		'Your old log from version 1.1.6 has 2 emails that are not in the new log yet.'
+		'The old table from version 1.1.6 has 2 emails that are not in the new table yet.'
 	);
 	await expectAccessible( page, '.wml-old-log-notice' );
 
@@ -92,24 +92,31 @@ test( 'the notice links to the screen and can be dismissed', async ( {
 	await expect( menuLink( page ) ).toHaveCount( 1 );
 	await page.goto( OLD_LOG );
 	await expect(
-		page.getByRole( 'heading', { name: 'Old email log', level: 1 } )
+		page.getByRole( 'heading', { name: 'Migrate the old table', level: 1 } )
 	).toBeVisible();
 } );
 
-test( 'shows the numbers and downloads the old log as CSV', async ( {
+test( 'opens on Review with the numbers and downloads the old table as CSV', async ( {
 	page,
 } ) => {
 	await login( page );
 	await page.goto( OLD_LOG );
-	await expect( value( page, 'Old emails' ) ).toHaveText( '2' );
-	await expect( value( page, 'Not in the new log yet' ) ).toHaveText( '2' );
-	await expect( page.getByLabel( 'All old emails (2)' ) ).toBeChecked();
+	await expect(
+		page.getByRole( 'heading', {
+			name: 'Step 1 of 4: Review the old table',
+		} )
+	).toBeVisible();
+	await expect( page.locator( '[aria-current=step]' ) ).toContainText(
+		'Review'
+	);
+	await expect( value( page, 'Emails in the old table' ) ).toHaveText( '2' );
+	await expect( value( page, 'Not in the new table yet' ) ).toHaveText( '2' );
 	await expectAccessible( page, '#wml-old-log-root' );
 
 	const [ download ] = await Promise.all( [
 		page.waitForEvent( 'download' ),
 		page
-			.getByRole( 'link', { name: 'Download the old log as CSV' } )
+			.getByRole( 'link', { name: 'Download the old table as CSV' } )
 			.click(),
 	] );
 	expect( download.suggestedFilename() ).toMatch( /\.csv$/ );
@@ -119,30 +126,42 @@ test( 'shows the numbers and downloads the old log as CSV', async ( {
 	expect( csv ).toContain( 'Old receipt' );
 } );
 
-test( 'copies all old emails into the new log', async ( { page } ) => {
+test( 'migrates all emails from the old table into the new table', async ( {
+	page,
+} ) => {
 	await login( page );
 	await page.goto( OLD_LOG );
-	await page.getByRole( 'button', { name: 'Copy to the new log' } ).click();
+	await page
+		.getByRole( 'button', { name: 'Migrate to the new table' } )
+		.click();
+	await expect( page.getByLabel( 'All emails (2)' ) ).toBeChecked();
+	await expectAccessible( page, '#wml-old-log-root' );
+	await page.getByRole( 'button', { name: 'Start migration' } ).click();
 
-	await expect( page.getByText( 'Copy finished' ) ).toBeVisible( {
-		timeout: 30_000,
-	} );
-	await expect( page.locator( '.wml-old-log-progress' ) ).toContainText(
-		'2 copied, 0 already in the new log, 0 skipped.'
-	);
-	await expect( page.locator( '.wml-old-log-progress' ) ).toContainText(
-		'All 2 emails in the chosen range are accounted for.'
-	);
-	// Nothing is left to copy: the screen says so and stops offering a copy.
+	// The wizard moves on to Clean up by itself when the migration ends.
+	await expect(
+		page.getByRole( 'heading', {
+			name: 'Step 3 of 4: Migration finished',
+		} )
+	).toBeVisible( { timeout: 30_000 } );
 	await expect(
 		page.locator( '#wml-old-log-root .components-notice.is-success' )
-	).toContainText(
-		'All 2 old emails are now in the new log, so you no longer need the old log.'
+	).toContainText( '2 emails migrated.' );
+	await expect( page.locator( '#wml-old-log-root' ) ).not.toContainText(
+		'skipped'
 	);
 	await expect(
-		page.getByRole( 'button', { name: 'Copy to the new log' } )
+		page.getByRole( 'button', { name: 'Migrate to the new table' } )
 	).toHaveCount( 0 );
-	await expect( value( page, 'Not in the new log yet' ) ).toHaveText( '0' );
+	await expect(
+		page.getByRole( 'button', { name: 'Delete old table' } )
+	).toBeVisible();
+
+	// A reload opens on the same step: it comes from the site, not the browser.
+	await page.reload();
+	await expect( page.locator( '[aria-current=step]' ) ).toContainText(
+		'Clean up'
+	);
 	// Kept as a CI artifact (e2e-screenshots) so the screen can be reviewed.
 	await page.screenshot( {
 		path: '.e2e/screenshots/old-log-all-copied.png',
@@ -159,37 +178,42 @@ test( 'copies all old emails into the new log', async ( { page } ) => {
 	await expect( welcome.locator( '.wml-old-tag' ) ).toHaveCount( 0 );
 } );
 
-test( 'deletes the old log only after the warning is confirmed', async ( {
+test( 'deletes the old table only after the warning is confirmed', async ( {
 	page,
 } ) => {
 	await login( page );
 	await page.goto( OLD_LOG );
 	await page
 		.locator( '.wml-old-log-section' )
-		.getByRole( 'button', { name: 'Delete old log' } )
+		.getByRole( 'button', { name: 'Delete old table' } )
 		.click();
 	const dialog = page.getByRole( 'dialog', {
-		name: 'Delete the old email log?',
+		name: 'Delete the old table?',
 	} );
 	await expect( dialog ).toContainText(
-		'This permanently deletes 2 old emails from version 1.1.6. You will not be able to go back to version 1.1.6 with this old log. Emails already copied stay in the new log. Take a backup first if you are unsure.'
+		'This permanently deletes the old table and its 2 emails from version 1.1.6. You will not be able to go back to version 1.1.6 with them. Emails already migrated stay in the new table. Take a backup first if you are unsure.'
 	);
-	const confirm = dialog.getByRole( 'button', { name: 'Delete old log' } );
+	const confirm = dialog.getByRole( 'button', { name: 'Delete old table' } );
 	await expect( confirm ).toHaveAttribute( 'aria-disabled', 'true' );
 	await expectAccessible( page, '#wml-old-log-root' );
 
 	await dialog
 		.getByLabel(
-			'I understand that the old log will be permanently deleted.'
+			'I understand that the old table will be permanently deleted.'
 		)
 		.check();
 	await confirm.click();
 
 	await expect(
-		page.getByText( 'The old email log was deleted.' ).first()
+		page.getByRole( 'heading', { name: 'Step 4 of 4: Done' } )
 	).toBeVisible();
 	await expect(
-		page.getByText( 'There is no old email log on this site.' )
+		// The notice text is also in the screen-reader announcement region.
+		page
+			.getByText(
+				'The old table was deleted. Every email is logged in the new table.'
+			)
+			.first()
 	).toBeVisible();
 	await expectAccessible( page, '#wml-old-log-root' );
 

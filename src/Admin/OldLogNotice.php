@@ -66,7 +66,7 @@ final class OldLogNotice {
 		if ( null === $numbers && $this->remover->cleanup_pending() ) {
 			printf(
 				'<div class="notice notice-warning wml-old-log-notice"><p>%1$s</p><p><a class="button button-primary" href="%2$s">%3$s</a></p></div>',
-				esc_html__( 'WP Mail Log could not finish deleting the old email log. Until this is finished, going back to version 1.1.6 would not log emails.', 'wpv-wml' ),
+				esc_html__( 'WP Mail Log could not finish deleting the old table. Until this is finished, going back to version 1.1.6 would not log emails.', 'wpv-wml' ),
 				esc_url( AdminPage::old_log_url() ),
 				esc_html__( 'Finish deleting', 'wpv-wml' )
 			);
@@ -85,8 +85,8 @@ final class OldLogNotice {
 				sprintf(
 					/* translators: %s: number of emails. */
 					_n(
-						'WP Mail Log now keeps new emails in a new log. Your old log from version 1.1.6 has %s email that is not in the new log yet. You can copy it, download it, or delete the old log.',
-						'WP Mail Log now keeps new emails in a new log. Your old log from version 1.1.6 has %s emails that are not in the new log yet. You can copy them, download them, or delete the old log.',
+						'WP Mail Log 2.0 stores emails in a new database table. The old table from version 1.1.6 has %s email that is not in the new table yet. You can migrate it, download it, or delete the old table.',
+						'WP Mail Log 2.0 stores emails in a new database table. The old table from version 1.1.6 has %s emails that are not in the new table yet. You can migrate them, download them, or delete the old table.',
 						$numbers['not_copied'],
 						'wpv-wml'
 					),
@@ -94,7 +94,7 @@ final class OldLogNotice {
 				)
 			),
 			esc_url( AdminPage::old_log_url() ),
-			esc_html__( 'Review the old email log', 'wpv-wml' ),
+			esc_html__( 'Migrate the old table', 'wpv-wml' ),
 			esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::DISMISS_ACTION ), self::DISMISS_ACTION ) ),
 			esc_html__( 'Dismiss', 'wpv-wml' )
 		);

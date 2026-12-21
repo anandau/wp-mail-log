@@ -67,11 +67,11 @@ final class OldLogCsv {
 	 */
 	public function download(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to download the old log.', 'wpv-wml' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Sorry, you are not allowed to download the old table.', 'wpv-wml' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( self::ACTION );
 		if ( ! $this->legacy->exists() ) {
-			wp_die( esc_html__( 'The old log does not exist.', 'wpv-wml' ), '', array( 'response' => 404 ) );
+			wp_die( esc_html__( 'The old table does not exist.', 'wpv-wml' ), '', array( 'response' => 404 ) );
 		}
 		if ( function_exists( 'set_time_limit' ) ) {
 			set_time_limit( 0 );
@@ -107,7 +107,7 @@ final class OldLogCsv {
 		while ( true ) {
 			$rows = $this->legacy->rows_after( $after, self::BATCH );
 			if ( null === $rows ) {
-				fputcsv( $out, array( self::cell( __( 'Incomplete: the old log could not be read completely.', 'wpv-wml' ) ) ), ',', '"', '', "\r\n" );
+				fputcsv( $out, array( self::cell( __( 'Incomplete: the old table could not be read completely.', 'wpv-wml' ) ) ), ',', '"', '', "\r\n" );
 				break;
 			}
 			if ( array() === $rows ) {
