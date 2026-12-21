@@ -13,6 +13,7 @@ use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WPVibes\WPMailLog\Application\Diagnostics\TestEmailService;
+use WPVibes\WPMailLog\Infrastructure\WordPress\MigrationLock;
 
 /**
  * `POST wml/v2/test-email` (Phase 2, 2B, D57 A).
@@ -171,6 +172,63 @@ final class Phase2TestEmailTest extends V2TestCase {
 	}
 
 	/**
+	 * Review F1: a nested email to the same recipient, with identical
+	 * content, is not marked; only the test's own copy is, and its ID is
+	 * the one returned.
+	 */
+	public function test_a_nested_email_to_the_same_recipient_is_not_marked(): void {
+		$nested = static function ( array $atts ): array {
+			static $done = false;
+			if ( ! $done ) {
+				$done = true;
+				wp_mail( $atts['to'], $atts['subject'], $atts['message'], $atts['headers'] );
+			}
+
+			return $atts;
+		};
+		add_filter( 'wp_mail', $nested, 5 );
+		try {
+			$data = $this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
+		} finally {
+			remove_filter( 'wp_mail', $nested, 5 );
+		}
+
+		$stored = $this->stored();
+		$this->assertCount( 2, $stored );
+		$this->assertSame( array( $stored[0]['subject'], $stored[0]['message'] ), array( $stored[1]['subject'], $stored[1]['message'] ), 'Identical content.' );
+		// The nested email is logged first, inside the test's own call.
+		$this->assertSame( array( 'captured', 'test' ), array_column( $stored, 'origin' ) );
+		$this->assertSame( (int) $stored[1]['email_id'], $data['email_id'] );
+	}
+
+	/**
+	 * When two emails to the recipient both look like the test (one sent
+	 * from a filter that runs before the tag's), neither is marked and no ID
+	 * is returned: the result fails closed.
+	 */
+	public function test_an_ambiguous_test_is_not_marked(): void {
+		$early = static function ( array $atts ): array {
+			static $done = false;
+			if ( ! $done ) {
+				$done = true;
+				wp_mail( 'admin@example.test', 'Sent before the tag', 'Body' );
+			}
+
+			return $atts;
+		};
+		add_filter( 'wp_mail', $early, PHP_INT_MIN );
+		try {
+			$data = $this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
+		} finally {
+			remove_filter( 'wp_mail', $early, PHP_INT_MIN );
+		}
+
+		$this->assertTrue( $data['sent'] );
+		$this->assertNull( $data['email_id'] );
+		$this->assertSame( array( 'captured', 'captured' ), array_column( $this->stored(), 'origin' ) );
+	}
+
+	/**
 	 * The tag is one-shot.
 	 */
 	public function test_later_emails_are_not_marked(): void {
@@ -213,6 +271,52 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertSame( 429, $response->get_status() );
 		$this->assertSame( TestEmailService::RATE_LIMITED, $response->get_data()['code'] );
 		$this->assertCount( TestEmailService::LIMIT, $this->sent );
+	}
+
+	/**
+	 * Review F2: while another request holds the administrator's
+	 * reservation lock, the test is refused and nothing is sent or counted.
+	 */
+	public function test_refused_while_another_request_reserves(): void {
+		global $wpdb;
+		$name = ( new MigrationLock( $wpdb, 'tst' . self::$admin_id ) )->name();
+		$this->assertIsString( $name );
+		$other = new \wpdb( (string) DB_USER, (string) DB_PASSWORD, (string) DB_NAME, (string) DB_HOST );
+		$other->suppress_errors( true );
+		$this->assertSame( '1', (string) $other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $name ) ) );
+		try {
+			$response = $this->send( array( 'to' => 'admin@example.test' ) );
+		} finally {
+			$other->get_var( $other->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
+			$other->close();
+		}
+
+		$this->assertSame( 503, $response->get_status() );
+		$this->assertSame( TestEmailService::BUSY, $response->get_data()['code'] );
+		$this->assertSame( array(), $this->sent );
+		$this->assertFalse( get_transient( 'wml_test_email_' . self::$admin_id ) );
+
+		$this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
+		$this->assertCount( 1, $this->sent, 'Once the lock is free the test is sent.' );
+	}
+
+	/**
+	 * Review F2: when the reservation cannot be saved, nothing is sent.
+	 */
+	public function test_not_sent_when_the_reservation_cannot_be_saved(): void {
+		$key = 'wml_test_email_' . self::$admin_id;
+		set_transient( $key, array( time() - 10 ), TestEmailService::WINDOW );
+		$keep = static fn( mixed $value, mixed $old ): mixed => $old;
+		add_filter( 'pre_update_option__transient_' . $key, $keep, 10, 2 );
+		try {
+			$response = $this->send( array( 'to' => 'admin@example.test' ) );
+		} finally {
+			remove_filter( 'pre_update_option__transient_' . $key, $keep, 10 );
+		}
+
+		$this->assertSame( 503, $response->get_status() );
+		$this->assertSame( TestEmailService::BUSY, $response->get_data()['code'] );
+		$this->assertSame( array(), $this->sent );
 	}
 
 	/**

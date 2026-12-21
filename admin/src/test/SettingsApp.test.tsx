@@ -132,7 +132,10 @@ describe( 'SettingsApp: test email (Phase 2, D57)', () => {
 			'this does not confirm delivery'
 		);
 		expect( notice?.querySelector( 'a' )?.getAttribute( 'href' ) ).toBe(
-			'https://site.example.test/wp-admin/admin.php?page=wp-mail-log'
+			'https://site.example.test/wp-admin/admin.php?page=wp-mail-log&wml_email=42'
+		);
+		expect( notice?.querySelector( 'a' )?.textContent ).toBe(
+			'View this email in Email Logs'
 		);
 	} );
 
@@ -155,6 +158,22 @@ describe( 'SettingsApp: test email (Phase 2, D57)', () => {
 		);
 		expect( notice?.textContent ).toContain(
 			'Reported error (wp_mail_failed): SMTP Error: Could not connect to SMTP host.'
+		);
+	} );
+
+	it( 'says so when the test was not logged as one', async () => {
+		mockApi.mockResolvedValueOnce( {
+			sent: true,
+			email_id: null,
+			error: null,
+		} );
+		await render();
+		await send();
+
+		const notice = container.querySelector( '.components-notice' );
+		expect( notice?.querySelector( 'a' ) ).toBeNull();
+		expect( notice?.textContent ).toContain(
+			'This test was not logged as a test email, so it has no Test mark in Email Logs.'
 		);
 	} );
 

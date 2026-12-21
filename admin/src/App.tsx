@@ -165,6 +165,28 @@ export function App() {
 		);
 	}, [ filters, page, perPage, reload ] );
 
+	// A link such as the test email's (Phase 2, 2B) opens one email by its ID.
+	useEffect( () => {
+		const url = new URL( window.location.href );
+		const linked = url.searchParams.get( 'wml_email' ) ?? '';
+		if ( ! /^[1-9][0-9]*$/.test( linked ) ) {
+			return;
+		}
+		url.searchParams.delete( 'wml_email' );
+		window.history.replaceState( window.history.state, '', url.toString() );
+		fetchDetail( { type: 'email', id: Number( linked ) } ).then(
+			( loaded ) => setOpen( loaded ),
+			( failure: unknown ) =>
+				setMessage( {
+					status: 'error',
+					text: errorMessage(
+						failure,
+						__( 'The email could not be loaded.', 'wpv-wml' )
+					),
+				} )
+		);
+	}, [] );
+
 	// Keep the applied filters in the page address (D45).
 	useEffect( () => {
 		const next = toUrl( window.location.href, filters );

@@ -142,11 +142,37 @@ export function SettingsApp() {
 	);
 }
 
+/*
+ * A link that opens the logged test email in Email Logs. When the test was
+ * not logged as one (capture unavailable, or its copy could not be told apart
+ * from another email), the notice says so instead of pointing at the log.
+ */
+function emailLink( logUrl: string, id: number | null ) {
+	if ( null === id ) {
+		return (
+			<span className="wml-test-unlogged">
+				{ __(
+					'This test was not logged as a test email, so it has no Test mark in Email Logs.',
+					'wpv-wml'
+				) }
+			</span>
+		);
+	}
+	if ( ! logUrl ) {
+		return null;
+	}
+	const url = new URL( logUrl, window.location.href );
+	url.searchParams.set( 'wml_email', String( id ) );
+	return (
+		<a href={ url.toString() }>
+			{ __( 'View this email in Email Logs', 'wpv-wml' ) }
+		</a>
+	);
+}
+
 function Result( { sent, logUrl }: { sent: Sent; logUrl: string } ) {
 	const { result } = sent;
-	const logLink = logUrl ? (
-		<a href={ logUrl }>{ __( 'View it in Email Logs', 'wpv-wml' ) }</a>
-	) : null;
+	const logLink = emailLink( logUrl, result.email_id );
 
 	if ( result.sent ) {
 		return (

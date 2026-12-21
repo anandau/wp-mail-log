@@ -105,6 +105,13 @@ final class Plugin {
 	private OldLogNotice $notice;
 
 	/**
+	 * Database connection, for the test email's rate-limit lock.
+	 *
+	 * @var wpdb
+	 */
+	private wpdb $db;
+
+	/**
 	 * Creates the runtime.
 	 *
 	 * @param wpdb                                  $db           Database connection; its prefix follows switch_to_blog().
@@ -122,6 +129,7 @@ final class Plugin {
 		?SiteUploads $uploads = null,
 		private readonly int $int_size = PHP_INT_SIZE,
 	) {
+		$this->db      = $db;
 		$this->uploads = $uploads ?? new SiteUploads();
 		$this->store   = new StoreRuntime( $db, $plugin_dir, null, $omissions );
 		$this->legacy  = new LegacyEntryRepository( $db );
@@ -155,7 +163,7 @@ final class Plugin {
 		$logs = new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads, $replay );
 		$logs->register();
 		( new MigrationRoutes( $this->migration, $this->overview, $this->remover, $logs ) )->register();
-		( new TestEmailRoutes( new TestEmailService( $this->store->tag ), $logs ) )->register();
+		( new TestEmailRoutes( new TestEmailService( $this->store->tag, $this->store->emails, $this->db ), $logs ) )->register();
 	}
 
 	/**

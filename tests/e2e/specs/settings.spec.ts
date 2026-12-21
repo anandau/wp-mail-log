@@ -89,8 +89,13 @@ test( 'sends a test email and logs it marked Test', async ( { page } ) => {
 	await expectAccessible( page );
 
 	await success
-		.getByRole( 'link', { name: 'View it in Email Logs' } )
+		.getByRole( 'link', { name: 'View this email in Email Logs' } )
 		.click();
+	// The link opens that email's details over the log.
+	await expect( page.locator( '.wml-detail' ) ).toContainText(
+		'E2E test email'
+	);
+	await page.keyboard.press( 'Escape' );
 	const row = page
 		.locator( '.wml-log-table tbody tr' )
 		.filter( { hasText: 'E2E test email' } );

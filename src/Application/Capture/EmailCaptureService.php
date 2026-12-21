@@ -45,7 +45,7 @@ final class EmailCaptureService {
 	 * @param RequestContext     $request     Request ID and call numbers.
 	 * @param SourceResolver     $sources     Origin of the call.
 	 * @param OmissionRecorder   $omissions   Counts of emails not logged.
-	 * @param CaptureTag         $tag         One-shot origin for a test email (D57).
+	 * @param CaptureTag         $tag         Finds the test email's logged copy (D57).
 	 */
 	public function __construct(
 		private readonly EmailRecordBuilder $builder,
@@ -91,7 +91,6 @@ final class EmailCaptureService {
 			return;
 		}
 
-		$origin  = $this->tag->take( $atts['to'] ?? null ) ?? 'captured';
 		$content = $this->builder->build( $atts );
 		if ( null === $content ) {
 			$this->record( Omission::ENCODING_UNSUPPORTED );
@@ -104,16 +103,13 @@ final class EmailCaptureService {
 			SourceResolver::context(),
 			$this->request->request_id(),
 			$call,
-			gmdate( 'Y-m-d H:i:s' ),
-			$origin
+			gmdate( 'Y-m-d H:i:s' )
 		);
 		if ( null === $id ) {
 			$this->record( Omission::INSERT_FAILED );
 			return;
 		}
-		if ( CaptureTag::TEST === $origin ) {
-			$this->tag->logged( $id );
-		}
+		$this->tag->logged( $id, $atts['to'] ?? null );
 
 		$increment = array( self::REVIEW_REMINDER, 'increment' );
 		if ( class_exists( self::REVIEW_REMINDER ) && is_callable( $increment ) ) {

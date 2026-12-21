@@ -62,19 +62,16 @@ final class EmailRepository {
 	 * @param string                                                                                                            $request Request ID.
 	 * @param int                                                                                                               $call    Call number, 0 beyond the range.
 	 * @param string                                                                                                            $gmt     Capture time, `Y-m-d H:i:s` UTC.
-	 * @param string                                                                                                            $origin  `captured`, or `test` for a test email (D57).
 	 * @return int|null New email_id, or null when the database refused the row.
 	 */
-	public function insert_captured( array $content, array $source, string $context, string $request, int $call, string $gmt, string $origin = 'captured' ): ?int {
-		$origin = 'test' === $origin ? 'test' : 'captured';
-
+	public function insert_captured( array $content, array $source, string $context, string $request, int $call, string $gmt ): ?int {
 		$suppress = $this->db->suppress_errors( true );
 		try {
 			$inserted = $this->db->insert(
 				$this->table(),
 				array(
 					'attempt_uuid'      => wp_generate_uuid4(),
-					'origin'            => $origin,
+					'origin'            => 'captured',
 					'created_gmt'       => $gmt,
 					'recipients'        => $content['recipients'],
 					'subject'           => $content['subject'],
@@ -96,6 +93,33 @@ final class EmailRepository {
 		}
 
 		return 1 === $inserted && $this->db->insert_id > 0 ? (int) $this->db->insert_id : null;
+	}
+
+	/**
+	 * Marks a captured email as the test email (Phase 2, D57): `captured`
+	 * becomes `test`. Any other row is left as it is.
+	 *
+	 * @param int $email_id Email ID.
+	 * @return bool Whether the row is now marked.
+	 */
+	public function mark_test( int $email_id ): bool {
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$updated = $this->db->update(
+				$this->table(),
+				array( 'origin' => 'test' ),
+				array(
+					'email_id' => $email_id,
+					'origin'   => 'captured',
+				),
+				array( '%s' ),
+				array( '%d', '%s' )
+			);
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+
+		return 1 === $updated;
 	}
 
 	/**
