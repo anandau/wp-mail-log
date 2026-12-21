@@ -19,6 +19,9 @@ interface Props {
 	onClose: () => void;
 	onDelete: ( item: Summary ) => void;
 	onReplay: ( mode: 'resend' | 'forward', email: Detail ) => void;
+	/** Opens the row above or below in the list; absent at either end. */
+	onPrevious?: () => void;
+	onNext?: () => void;
 }
 
 export function blockerText( blocker: string ): string {
@@ -55,7 +58,14 @@ function attachmentNote( attachment: Attachment ): string {
  * server's preview document in a sandboxed frame with no scripts, forms or
  * remote loading (1D-2).
  */
-export function EmailDetail( { item, onClose, onDelete, onReplay }: Props ) {
+export function EmailDetail( {
+	item,
+	onClose,
+	onDelete,
+	onReplay,
+	onPrevious,
+	onNext,
+}: Props ) {
 	const [ detail, setDetail ] = useState< Detail | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
 
@@ -84,11 +94,33 @@ export function EmailDetail( { item, onClose, onDelete, onReplay }: Props ) {
 		item.subject === '' ? __( '(no subject)', 'wpv-wml' ) : item.subject;
 
 	return (
+		// A side panel (D45): the list stays visible beside it, and Previous
+		// and Next move through the rows without closing it.
 		<Modal
 			title={ title }
 			onRequestClose={ onClose }
-			size="large"
-			className="wml-detail"
+			className="wml-detail wml-detail-panel"
+			overlayClassName="wml-detail-overlay"
+			headerActions={
+				<>
+					<Button
+						size="compact"
+						icon="arrow-up-alt2"
+						label={ __( 'Previous email', 'wpv-wml' ) }
+						disabled={ ! onPrevious }
+						accessibleWhenDisabled
+						onClick={ () => onPrevious?.() }
+					/>
+					<Button
+						size="compact"
+						icon="arrow-down-alt2"
+						label={ __( 'Next email', 'wpv-wml' ) }
+						disabled={ ! onNext }
+						accessibleWhenDisabled
+						onClick={ () => onNext?.() }
+					/>
+				</>
+			}
 		>
 			{ error && (
 				<Notice status="error" isDismissible={ false }>

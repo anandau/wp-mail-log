@@ -204,6 +204,45 @@ describe( 'App', () => {
 		);
 	} );
 
+	it( 'moves through the list in the side panel (D45)', async () => {
+		const first = summary( { id: 1, subject: 'First' } );
+		const second = summary( { id: 2, subject: 'Second' } );
+		fetchMock.mockResolvedValueOnce( page( [ first, second ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( first ) );
+		await click( button( 'First' ) );
+
+		const frame = () =>
+			document.querySelector( '.wml-detail-panel' ) as HTMLElement;
+		expect( frame() ).not.toBeNull();
+		expect(
+			document.querySelector( '.wml-detail-overlay' )
+		).not.toBeNull();
+		expect(
+			labelled( 'Previous email' ).getAttribute( 'aria-disabled' )
+		).toBe( 'true' );
+		const rows = () => [
+			...container.querySelectorAll< HTMLTableRowElement >( 'tbody tr' ),
+		];
+		expect( rows()[ 0 ]?.className ).toContain( 'wml-open' );
+		expect( rows()[ 0 ]?.getAttribute( 'aria-current' ) ).toBe( 'true' );
+
+		fetchMock.mockResolvedValueOnce( detail( second ) );
+		await click( labelled( 'Next email' ) );
+		expect( lastPath() ).toBe( '/wml/v2/logs/2' );
+		expect( frame().textContent ).toContain( 'Second' );
+		expect( rows()[ 1 ]?.className ).toContain( 'wml-open' );
+		expect( rows()[ 0 ]?.className ?? '' ).not.toContain( 'wml-open' );
+		expect( labelled( 'Next email' ).getAttribute( 'aria-disabled' ) ).toBe(
+			'true'
+		);
+
+		fetchMock.mockResolvedValueOnce( detail( first ) );
+		await click( labelled( 'Previous email' ) );
+		expect( lastPath() ).toBe( '/wml/v2/logs/1' );
+		expect( frame().textContent ).toContain( 'First' );
+	} );
+
 	it( 'opens an old entry read-only, with no delete action', async () => {
 		const item = oldRow();
 		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
