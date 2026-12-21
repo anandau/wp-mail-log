@@ -29,8 +29,9 @@ final class MigrationLock {
 	 *
 	 * @param wpdb   $db    Connection; its prefix follows switch_to_blog().
 	 * @param string $scope What the lock guards: `mig` for the migration, or
-	 *                      `tst` plus a user ID for that user's test emails.
-	 *                      Letters and digits, at most 16.
+	 *                      `tst` plus a user ID for that user's test emails,
+	 *                      `ret` for the automatic clean-up. Letters and
+	 *                      digits, at most 16.
 	 * @param int    $wait  Seconds to wait for another holder; 0 never waits.
 	 */
 	public function __construct(

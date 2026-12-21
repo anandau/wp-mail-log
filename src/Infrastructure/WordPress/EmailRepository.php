@@ -398,6 +398,37 @@ final class EmailRepository {
 	}
 
 	/**
+	 * IDs of the oldest emails logged before a time, oldest first, for the
+	 * automatic clean-up (Phase 2, 2D). Read through the `created_gmt` index.
+	 *
+	 * @param string $cutoff_gmt Only emails with `created_gmt` before this, `Y-m-d H:i:s` UTC.
+	 * @param int    $limit      Most IDs.
+	 * @return list<int>|null Null on a database error.
+	 */
+	public function ids_before( string $cutoff_gmt, int $limit ): ?array {
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$ids   = $this->db->get_col( $this->db->prepare( 'SELECT email_id FROM %i WHERE created_gmt < %s ORDER BY created_gmt ASC, email_id ASC LIMIT %d', $this->table(), $cutoff_gmt, max( 0, $limit ) ) );
+			$error = '' !== $this->db->last_error;
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+
+		return $error ? null : array_values( array_map( 'intval', array_filter( $ids, 'is_numeric' ) ) );
+	}
+
+	/**
+	 * Number of emails logged before a time, or null on a database error.
+	 *
+	 * @param string $cutoff_gmt `Y-m-d H:i:s` UTC.
+	 */
+	public function count_before( string $cutoff_gmt ): ?int {
+		$count = self::quietly( $this->db, fn() => $this->db->get_var( $this->db->prepare( 'SELECT COUNT(email_id) FROM %i WHERE created_gmt < %s', $this->table(), $cutoff_gmt ) ) );
+
+		return is_numeric( $count ) ? (int) $count : null;
+	}
+
+	/**
 	 * Number of matching emails, or null on a database error.
 	 *
 	 * @param LogQuery $query    Validated query.

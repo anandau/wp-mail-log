@@ -19,6 +19,7 @@ use WPVibes\WPMailLog\Application\Logs\LogList;
 use WPVibes\WPMailLog\Application\Migration\MigrationService;
 use WPVibes\WPMailLog\Application\Migration\OldLogOverview;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
+use WPVibes\WPMailLog\Application\Retention\RetentionService;
 use WPVibes\WPMailLog\Domain\Migration\LegacyRowMapper;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyTableRemover;
@@ -26,10 +27,12 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\LogCsv;
 use WPVibes\WPMailLog\Infrastructure\WordPress\MigrationLock;
 use WPVibes\WPMailLog\Infrastructure\WordPress\OldLogCsv;
 use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SettingsStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 use WPVibes\WPMailLog\Rest\V1\LegacyRoutes;
 use WPVibes\WPMailLog\Rest\V2\LogRoutes;
 use WPVibes\WPMailLog\Rest\V2\MigrationRoutes;
+use WPVibes\WPMailLog\Rest\V2\SettingsRoutes;
 use WPVibes\WPMailLog\Rest\V2\TestEmailRoutes;
 
 /**
@@ -113,6 +116,20 @@ final class Plugin {
 	private LogCsv $log_csv;
 
 	/**
+	 * Stored settings (Phase 2).
+	 *
+	 * @var SettingsStore
+	 */
+	private SettingsStore $settings;
+
+	/**
+	 * Automatic clean-up (Phase 2, 2D).
+	 *
+	 * @var RetentionService
+	 */
+	private RetentionService $retention;
+
+	/**
 	 * Database connection, for the test email's rate-limit lock.
 	 *
 	 * @var wpdb
@@ -152,6 +169,8 @@ final class Plugin {
 		$this->csv       = new OldLogCsv( $this->legacy );
 		$this->log_csv   = new LogCsv( new LogList( $this->store->emails, $this->legacy, $this->store->failures ) );
 		$this->notice    = new OldLogNotice( $this->overview, $this->remover );
+		$this->settings  = new SettingsStore();
+		$this->retention = new RetentionService( $this->settings, $this->store->emails, new DeleteService( $this->store->emails ), $db );
 	}
 
 	/**
@@ -173,6 +192,7 @@ final class Plugin {
 		$logs->register();
 		( new MigrationRoutes( $this->migration, $this->overview, $this->remover, $logs ) )->register();
 		( new TestEmailRoutes( new TestEmailService( $this->store->tag, $this->store->emails, $this->db ), $logs ) )->register();
+		( new SettingsRoutes( $this->settings, $this->retention, $logs ) )->register();
 	}
 
 	/**
@@ -187,6 +207,7 @@ final class Plugin {
 		$this->csv->register();
 		$this->log_csv->register();
 		$this->notice->register();
+		$this->retention->register();
 	}
 
 	/**
@@ -198,13 +219,15 @@ final class Plugin {
 		$this->overview->forget();
 		$this->store->maintenance->activate();
 		$this->migration->reschedule();
+		$this->retention->schedule(); // A re-activated site with retention on resumes its daily clean-up.
 	}
 
 	/**
-	 * Plugin deactivation: stop the hourly maintenance event.
+	 * Plugin deactivation: stop the hourly maintenance, migration and clean-up events.
 	 */
 	public function deactivate(): void {
 		$this->store->maintenance->deactivate();
 		wp_clear_scheduled_hook( MigrationService::CRON_HOOK );
+		$this->retention->unschedule();
 	}
 }

@@ -58,7 +58,7 @@ export function ExportDialog( { base, query, total, onClose }: Props ) {
 				__nextHasNoMarginBottom
 				label={ __( 'Include message content', 'wpv-wml' ) }
 				help={ __(
-					'Adds each email’s message and headers. These often contain personal data: store and share the file with care.',
+					'Adds each email’s message and headers; a message or header block over 16 MB is replaced by a note with its size. These often contain personal data: store and share the file with care.',
 					'wpv-wml'
 				) }
 				checked={ content }
