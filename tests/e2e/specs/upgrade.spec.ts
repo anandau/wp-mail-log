@@ -146,7 +146,10 @@ test( 'migrates all emails from the old table into the new table', async ( {
 	).toBeVisible( { timeout: 30_000 } );
 	await expect(
 		page.locator( '#wml-old-log-root .components-notice.is-success' )
-	).toHaveText( '2 emails migrated.' );
+	).toContainText( '2 emails migrated.' );
+	await expect( page.locator( '#wml-old-log-root' ) ).not.toContainText(
+		'skipped'
+	);
 	await expect(
 		page.getByRole( 'button', { name: 'Migrate to the new table' } )
 	).toHaveCount( 0 );
