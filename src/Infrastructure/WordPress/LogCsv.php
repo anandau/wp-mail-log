@@ -151,40 +151,43 @@ final class LogCsv {
 	}
 
 	/**
-	 * Cells of a new email.
+	 * Cells of a new email, in the words the Email Logs screen uses.
 	 *
 	 * @param array<string, mixed> $row     Row with its `marks`.
 	 * @param bool                 $content Whether to add the message and headers.
 	 * @return list<string>
 	 */
 	private static function email_cells( array $row, bool $content ): array {
-		$email  = StoredEmail::from_row( $row );
-		$marks  = is_array( $row['marks'] ?? null ) ? $row['marks'] : array();
-		$failed = is_array( $marks['failed'] ?? null ) ? $marks['failed'] : null;
-		$type   = is_string( $row['source_type'] ?? null ) ? $row['source_type'] : '';
-		$slug   = is_string( $row['source_slug'] ?? null ) ? $row['source_slug'] : '';
-
-		$status = null === $failed ? __( 'Logged', 'wpv-wml' ) : __( 'Failed', 'wpv-wml' );
-		if ( 'test' === ( $row['origin'] ?? null ) ) {
-			/* translators: %s: Logged or Failed. */
-			$status = sprintf( __( '%s (test email)', 'wpv-wml' ), $status );
-		}
+		$email   = StoredEmail::from_row( $row );
+		$marks   = is_array( $row['marks'] ?? null ) ? $row['marks'] : array();
+		$failed  = is_array( $marks['failed'] ?? null ) ? $marks['failed'] : null;
+		$request = is_array( $marks['request'] ?? null ) ? $marks['request'] : null;
+		$count   = is_numeric( $request['failures'] ?? null ) ? (int) $request['failures'] : 0;
 
 		$failure = '';
 		if ( null !== $failed ) {
+			$status  = __( 'Failed', 'wpv-wml' );
+			$code    = is_string( $failed['code'] ?? null ) ? $failed['code'] : '';
 			$failure = sprintf(
-				/* translators: 1: error code, 2: date and time. */
-				__( '%1$s at %2$s', 'wpv-wml' ),
-				is_string( $failed['code'] ?? null ) ? $failed['code'] : '',
+				/* translators: 1: failure description, 2: failure code, 3: date and time. */
+				__( '%1$s (%2$s) at %3$s', 'wpv-wml' ),
+				self::failure_label( $code ),
+				$code,
 				get_date_from_gmt( is_string( $failed['failed_gmt'] ?? null ) ? $failed['failed_gmt'] : '', 'Y-m-d H:i:s' )
 			);
-		} elseif ( is_array( $marks['request'] ?? null ) ) {
-			$count   = is_numeric( $marks['request']['failures'] ?? null ) ? (int) $marks['request']['failures'] : 0;
+		} elseif ( null !== $request ) {
+			$status  = __( 'Failure in request', 'wpv-wml' );
 			$failure = sprintf(
 				/* translators: %d: number of failures. */
-				_n( '%d failure in the same request', '%d failures in the same request', $count, 'wpv-wml' ),
+				_n( '%d mail failure in the same request; it cannot be tied to this email.', '%d mail failures in the same request; they cannot be tied to this email.', $count, 'wpv-wml' ),
 				$count
 			);
+		} else {
+			$status = __( 'Logged', 'wpv-wml' );
+		}
+		if ( 'test' === ( $row['origin'] ?? null ) ) {
+			/* translators: %s: the email's status, such as Logged. */
+			$status = sprintf( __( '%s (test email)', 'wpv-wml' ), $status );
 		}
 
 		$cells = array(
@@ -192,8 +195,8 @@ final class LogCsv {
 			implode( ', ', $email->recipients ),
 			$email->subject,
 			$status,
-			trim( $type . ( '' !== $slug ? ': ' . $slug : '' ) ),
-			is_string( $row['context'] ?? null ) ? $row['context'] : '',
+			self::source( is_string( $row['source_type'] ?? null ) ? $row['source_type'] : '', is_string( $row['source_slug'] ?? null ) ? $row['source_slug'] : '' ),
+			self::context( is_string( $row['context'] ?? null ) ? $row['context'] : '' ),
 			$failure,
 		);
 		if ( $content ) {
@@ -205,7 +208,8 @@ final class LogCsv {
 	}
 
 	/**
-	 * Cells of an old row, as stored by v1.1.6.
+	 * Cells of an old row, as stored by v1.1.6, which recorded no status,
+	 * source or context.
 	 *
 	 * @param array<string, mixed> $row     Old row.
 	 * @param bool                 $content Whether to add the message and headers.
@@ -216,9 +220,9 @@ final class LogCsv {
 			is_scalar( $row['sent_date'] ?? null ) ? (string) $row['sent_date'] : '',
 			is_scalar( $row['to_email'] ?? null ) ? (string) $row['to_email'] : '',
 			is_scalar( $row['subject'] ?? null ) ? (string) $row['subject'] : '',
-			__( 'Old table', 'wpv-wml' ),
-			'',
-			'',
+			__( 'Not tracked (old table)', 'wpv-wml' ),
+			__( 'Not tracked', 'wpv-wml' ),
+			__( 'Not tracked', 'wpv-wml' ),
 			'',
 		);
 		if ( $content ) {
@@ -227,6 +231,64 @@ final class LogCsv {
 		}
 
 		return $cells;
+	}
+
+	/**
+	 * The sender as the screen names it.
+	 *
+	 * @param string $type Source type.
+	 * @param string $slug Source slug.
+	 */
+	private static function source( string $type, string $slug ): string {
+		if ( 'core' === $type ) {
+			return __( 'WordPress core', 'wpv-wml' );
+		}
+		if ( '' === $slug ) {
+			return __( 'Unknown', 'wpv-wml' );
+		}
+
+		return match ( $type ) {
+			/* translators: %s: plugin folder name. */
+			'plugin'    => sprintf( __( 'Plugin: %s', 'wpv-wml' ), $slug ),
+			/* translators: %s: must-use plugin file or folder name. */
+			'mu-plugin' => sprintf( __( 'Must-use plugin: %s', 'wpv-wml' ), $slug ),
+			/* translators: %s: theme folder name. */
+			'theme'     => sprintf( __( 'Theme: %s', 'wpv-wml' ), $slug ),
+			default     => $slug,
+		};
+	}
+
+	/**
+	 * Where the sending request ran, as the screen names it.
+	 *
+	 * @param string $context Stored context.
+	 */
+	private static function context( string $context ): string {
+		return match ( $context ) {
+			''         => __( 'Not tracked', 'wpv-wml' ),
+			'cli'      => __( 'WP-CLI', 'wpv-wml' ),
+			'cron'     => __( 'Scheduled task (cron)', 'wpv-wml' ),
+			'rest'     => __( 'REST API', 'wpv-wml' ),
+			'ajax'     => __( 'Ajax', 'wpv-wml' ),
+			'admin'    => __( 'Admin screen', 'wpv-wml' ),
+			'frontend' => __( 'Site front end', 'wpv-wml' ),
+			default    => $context,
+		};
+	}
+
+	/**
+	 * A readable name for a stored failure code, as the screen shows it.
+	 *
+	 * @param string $code Stored code.
+	 */
+	private static function failure_label( string $code ): string {
+		return match ( $code ) {
+			'phpmailer_0'    => __( 'Mail library error', 'wpv-wml' ),
+			'phpmailer_1'    => __( 'Mail library error, sending continued', 'wpv-wml' ),
+			'phpmailer_2'    => __( 'Critical mail library error', 'wpv-wml' ),
+			'wp_mail_failed' => __( 'WordPress mail failure', 'wpv-wml' ),
+			default          => __( 'Mail failure reported by another plugin', 'wpv-wml' ),
+		};
 	}
 
 	/**

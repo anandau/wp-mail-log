@@ -112,10 +112,10 @@ final class Phase2LogCsvTest extends V2TestCase {
 		$this->assertSame( array( 'Date', 'Recipients', 'Subject', 'Status', 'Source', 'Context', 'Failure' ), $lines[0] );
 		$this->assertSame(
 			array(
-				array( '2026-12-19 12:00:00', 'to@example.test', 'Newest', 'Logged (test email)', 'plugin: synthetic-plugin', 'frontend', '' ),
-				array( '2026-12-19 11:00:00', 'a@example.test, b@example.test', 'Older new', 'Logged', 'plugin: synthetic-plugin', 'frontend', '' ),
-				array( '2026-12-19 09:00:00', 'old@example.test', 'Copied old', 'Logged', 'unknown', 'unknown', '' ),
-				array( '2026-12-19 09:00:00', 'old@example.test', 'Not copied', 'Old table', '', '', '' ),
+				array( '2026-12-19 12:00:00', 'to@example.test', 'Newest', 'Logged (test email)', 'Plugin: synthetic-plugin', 'Site front end', '' ),
+				array( '2026-12-19 11:00:00', 'a@example.test, b@example.test', 'Older new', 'Logged', 'Plugin: synthetic-plugin', 'Site front end', '' ),
+				array( '2026-12-19 09:00:00', 'old@example.test', 'Copied old', 'Logged', 'Unknown', 'unknown', '' ),
+				array( '2026-12-19 09:00:00', 'old@example.test', 'Not copied', 'Not tracked (old table)', 'Not tracked', 'Not tracked', '' ),
 			),
 			array_map(
 				static fn( array $line ): array => array_slice( $line, 0, 7 ),
@@ -205,11 +205,34 @@ final class Phase2LogCsvTest extends V2TestCase {
 		$this->insert_failure( self::R1, 2, 'phpmailer_2', '2026-12-19 12:00:02' );
 
 		$lines = $this->csv();
-		$this->assertSame( array( 'Not sent', 'Failed', 'phpmailer_2 at 2026-12-19 12:00:02' ), array( $lines[1][2], $lines[1][3], $lines[1][6] ) );
+		$this->assertSame( array( 'Not sent', 'Failed', 'Critical mail library error (phpmailer_2) at 2026-12-19 12:00:02' ), array( $lines[1][2], $lines[1][3], $lines[1][6] ) );
 		$this->assertSame( array( 'Sent', 'Logged', '' ), array( $lines[2][2], $lines[2][3], $lines[2][6] ) );
 
 		$failed = $this->csv( array( 'status' => 'failed' ) );
 		$this->assertSame( array( 'Not sent' ), array_column( array_slice( $failed, 1 ), 2 ) );
+	}
+
+	/**
+	 * A failure the request recorded but could not tie to one email is
+	 * reported as the list reports it.
+	 */
+	public function test_failure_in_the_request(): void {
+		$this->insert_email(
+			array(
+				'subject'     => 'Same request',
+				'request_id'  => self::R1,
+				'call_no'     => 1,
+				'source_type' => 'core',
+				'context'     => 'cron',
+			)
+		);
+		$this->insert_failure( self::R1, 0 );
+
+		$line = $this->csv()[1];
+		$this->assertSame(
+			array( 'Failure in request', 'WordPress core', 'Scheduled task (cron)', '1 mail failure in the same request; it cannot be tied to this email.' ),
+			array_slice( $line, 3, 4 )
+		);
 	}
 
 	/**
@@ -239,7 +262,7 @@ final class Phase2LogCsvTest extends V2TestCase {
 
 		$exact = $this->csv( array(), false, 4 );
 		$this->assertCount( 5, $exact, 'No note when everything fits.' );
-		$this->assertSame( 'Old table', $exact[4][3] );
+		$this->assertSame( 'Not tracked (old table)', $exact[4][3] );
 	}
 
 	/**

@@ -1,7 +1,7 @@
 /**
  * The CSV export of Email Logs (Phase 2, 2C) in a real browser: the dialog,
  * the download and what the file holds. PHP quotes every cell with a space,
- * so "Old table" appears in quotes. Runs after admin.spec.ts, which
+ * so "Not tracked (old table)" appears in quotes. Runs after admin.spec.ts, which
  * resends and deletes some seeded emails, so it checks rows by subject.
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -81,7 +81,7 @@ test( 'downloads the log details, then with content', async ( { page } ) => {
 		line.includes( 'Order confirmation [fail]' )
 	);
 	expect( failed ).toContain( ',Failed,' );
-	expect( lines.some( ( line ) => line.includes( ',"Old table",' ) ) ).toBe(
+	expect( lines.some( ( line ) => line.includes( ',"Not tracked (old table)",' ) ) ).toBe(
 		true
 	);
 	expect( details ).not.toContain( 'Welcome from the old log.' );
@@ -106,6 +106,6 @@ test( 'exports only what the current tab shows', async ( { page } ) => {
 		.filter( ( line ) => line !== '' );
 	expect( rows.length ).toBeGreaterThan( 0 );
 	for ( const row of rows ) {
-		expect( row ).toContain( ',"Old table",' );
+		expect( row ).toContain( ',"Not tracked (old table)",' );
 	}
 } );
