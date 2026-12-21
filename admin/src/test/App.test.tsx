@@ -1083,6 +1083,83 @@ describe( 'App', () => {
 		expect( dialog.textContent ).toContain( 'WordPress could not send it' );
 	} );
 
+	it( 'a lost response is reported as unconfirmed, a refusal as not sent (F1)', async () => {
+		const make = ( id: number, subject: string ) =>
+			summary( { id, subject, recipients: [ `${ id }@example.test` ] } );
+		const rows = [ make( 1, 'One' ), make( 2, 'Two' ), make( 3, 'Three' ) ];
+		const posts: string[] = [];
+		fetchMock.mockImplementation(
+			( options: { path: string; method?: string } ) => {
+				if ( options.method === 'POST' ) {
+					posts.push( options.path );
+					if ( options.path === '/wml/v2/logs/1/resend' ) {
+						return Promise.reject( {
+							code: 'fetch_error',
+							message: 'You are probably offline.',
+						} );
+					}
+					if ( options.path === '/wml/v2/logs/2/resend' ) {
+						return Promise.reject( {
+							code: 'wml_replay_incomplete',
+							message: 'This email cannot be resent.',
+						} );
+					}
+					return Promise.resolve( { type: 'resend', sent: true } );
+				}
+				const match = /\/wml\/v2\/logs\/(\d)$/.exec( options.path );
+				return Promise.resolve(
+					match
+						? detail( rows[ Number( match[ 1 ] ) - 1 ] )
+						: page( rows )
+				);
+			}
+		);
+		await render();
+		const select = container.querySelector< HTMLSelectElement >(
+			'.wml-toolbar select'
+		) as HTMLSelectElement;
+		await act( async () => {
+			select.value = 'resend';
+			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+		for ( const box of container.querySelectorAll< HTMLInputElement >(
+			'tbody input[type=checkbox]'
+		) ) {
+			await click( box );
+		}
+		await click( bulkApply() );
+		await click(
+			document.querySelector< HTMLInputElement >(
+				'.wml-bulk-all input'
+			) as HTMLInputElement
+		);
+		await click( button( 'Send 3 emails' ) );
+
+		// One attempt each, in order, no retry after the lost response.
+		expect( posts ).toEqual( [
+			'/wml/v2/logs/1/resend',
+			'/wml/v2/logs/2/resend',
+			'/wml/v2/logs/3/resend',
+		] );
+		const dialog = document.querySelector(
+			'.wml-bulk-resend'
+		) as HTMLElement;
+		const lines = [ ...dialog.querySelectorAll( '.wml-bulk-list li' ) ].map(
+			( line ) => line.textContent
+		);
+		expect( lines ).toEqual( [
+			'One: Could not confirm the result; this email may have been sent',
+			'Two: Refused, not sent',
+			'Three: Accepted for sending',
+		] );
+		expect( dialog.textContent ).toContain(
+			'WordPress accepted 1 of 3 emails for sending.'
+		);
+		expect( dialog.textContent ).toContain(
+			'1 result could not be confirmed'
+		);
+	} );
+
 	it( 'shows a load error', async () => {
 		fetchMock.mockRejectedValueOnce( {
 			code: 'rest_forbidden',

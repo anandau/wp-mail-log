@@ -34,7 +34,36 @@ interface Entry {
 	skip: string | null;
 }
 
-type Outcome = 'sent' | 'not_sent' | 'error';
+type Outcome = 'sent' | 'not_sent' | 'refused' | 'unknown';
+
+/*
+ * Errors the server returns before it calls wp_mail() (route checks, REST
+ * permission and argument checks, ReplayService refusals): nothing was sent.
+ * Any other failure (a dropped connection, a gateway or fatal error page, an
+ * unexpected code) may have come after WordPress sent the email, so the
+ * dialog says it could not confirm the result instead of calling it failed.
+ */
+const REFUSED_BEFORE_SENDING = new Set( [
+	'wml_not_found',
+	'wml_replay_incomplete',
+	'wml_no_recipients',
+	'wml_unknown_recipient',
+	'wml_unknown_attachment',
+	'invalid_email',
+	'invalid_type',
+	'rest_forbidden',
+	'rest_cookie_invalid_nonce',
+	'rest_invalid_param',
+	'rest_missing_callback_param',
+] );
+
+function refusedBeforeSending( failure: unknown ): boolean {
+	const code =
+		failure && typeof failure === 'object' && 'code' in failure
+			? ( failure as { code: unknown } ).code
+			: null;
+	return typeof code === 'string' && REFUSED_BEFORE_SENDING.has( code );
+}
 
 /*
  * Resends several emails (D45). Every recipient starts unticked and only
@@ -150,8 +179,10 @@ export function BulkResendDialog( { rows, onDone, onCancel }: Props ) {
 					)
 				);
 				done[ entry.row.id ] = result.sent ? 'sent' : 'not_sent';
-			} catch {
-				done[ entry.row.id ] = 'error';
+			} catch ( failure ) {
+				done[ entry.row.id ] = refusedBeforeSending( failure )
+					? 'refused'
+					: 'unknown';
 			}
 			count++;
 			setProgress( count );
@@ -166,17 +197,26 @@ export function BulkResendDialog( { rows, onDone, onCancel }: Props ) {
 				return __( 'Accepted for sending', 'wpv-wml' );
 			case 'not_sent':
 				return __( 'WordPress could not send it', 'wpv-wml' );
-			case 'error':
-				return __( 'Refused or failed to send', 'wpv-wml' );
+			case 'refused':
+				return __( 'Refused, not sent', 'wpv-wml' );
+			case 'unknown':
+				return __(
+					'Could not confirm the result; this email may have been sent',
+					'wpv-wml'
+				);
 			default:
 				return __( 'Not sent: no recipient ticked', 'wpv-wml' );
 		}
 	};
 
-	const sentCount = outcomes
-		? Object.values( outcomes ).filter( ( outcome ) => outcome === 'sent' )
-				.length
-		: 0;
+	const count = ( wanted: Outcome ) =>
+		outcomes
+			? Object.values( outcomes ).filter(
+					( outcome ) => outcome === wanted
+			  ).length
+			: 0;
+	const sentCount = count( 'sent' );
+	const unknownCount = count( 'unknown' );
 
 	return (
 		<Modal
@@ -340,6 +380,18 @@ export function BulkResendDialog( { rows, onDone, onCancel }: Props ) {
 							sentCount,
 							chosen.length
 						) }
+						{ unknownCount > 0 &&
+							' ' +
+								sprintf(
+									/* translators: %d: emails with an unconfirmed result. */
+									_n(
+										'%d result could not be confirmed: that email may have been sent, so check before resending it.',
+										'%d results could not be confirmed: those emails may have been sent, so check before resending them.',
+										unknownCount,
+										'wpv-wml'
+									),
+									unknownCount
+								) }
 					</Notice>
 					<ul className="wml-bulk-list">
 						{ entries.map( ( entry ) => (
