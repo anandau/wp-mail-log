@@ -34,6 +34,12 @@ function notice( page: Page, text: string ): Locator {
 }
 
 async function expectAccessible( page: Page ): Promise< void > {
+	// A notice still fading in reads as low contrast: wait for it to settle.
+	await page.waitForFunction( () =>
+		document
+			.getAnimations()
+			.every( ( animation ) => animation.playState !== 'running' )
+	);
 	const results = await new AxeBuilder( { page } )
 		.include( '#wml-settings-root' )
 		.withTags( [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa' ] )

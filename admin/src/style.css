@@ -438,6 +438,8 @@
 	background: #f0f6fc;
 	color: #2271b1;
 }
+/* Notice backgrounds (the error one is pink) are too light for blue links. */
 .wml-admin.wml-settings .components-notice a {
-	color: #135e96;
+	color: inherit;
+	text-decoration: underline;
 }

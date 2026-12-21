@@ -105,7 +105,7 @@ final class Phase2TestEmailTest extends V2TestCase {
 	public function test_reports_the_failure_wordpress_reported(): void {
 		$this->transport_result = false;
 		$fail                   = static function ( $short_circuit ) {
-			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'SMTP Error: Could not connect to <b>SMTP host</b>.' ) ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
+			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'SMTP Error: Could not connect to <b>SMTP host</b>.' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
 
 			return $short_circuit;
 		};
