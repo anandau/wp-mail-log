@@ -38,6 +38,7 @@ import {
 	chips,
 	fromUrl,
 	panelCount,
+	panelOf,
 	toQuery,
 	toUrl,
 	withoutChip,
@@ -95,7 +96,18 @@ export function App() {
 	const [ replay, setReplay ] = useState< {
 		mode: 'resend' | 'forward';
 		email: Detail;
+		token: number;
 	} | null >( null );
+	// Every replay entry point takes a new token; a detail load that finishes
+	// after a newer one started (or after Cancel) is dropped, and the dialog is
+	// keyed by the token so no confirmation state carries over between emails.
+	const replayToken = useRef( 0 );
+	const openReplay = (
+		next: { mode: 'resend' | 'forward'; email: Detail } | null
+	) => {
+		replayToken.current++;
+		setReplay( next ? { ...next, token: replayToken.current } : null );
+	};
 	const [ page, setPage ] = useState( 1 );
 	const [ perPage, setPerPage ] = useState< number >( PAGE_SIZES[ 0 ] );
 	const [ reload, setReload ] = useState( 0 );
@@ -193,7 +205,7 @@ export function App() {
 		applied.length > 0 || filters.status !== 'all' || !! filters.requestId;
 
 	const applyPanel = ( panel: PanelFilters ) => {
-		applyFilters( { ...filters, ...panel } );
+		applyFilters( { ...filters, ...panelOf( panel ) } );
 		setPanelOpen( false );
 	};
 
@@ -235,8 +247,13 @@ export function App() {
 	// Resend or forward straight from a row: the email is loaded first, and
 	// one that cannot be replayed says why instead of opening the dialog.
 	const replayRow = async ( item: Summary, mode: 'resend' | 'forward' ) => {
+		const token = ++replayToken.current;
+		setReplay( null );
 		try {
 			const email = await fetchDetail( item );
+			if ( token !== replayToken.current ) {
+				return;
+			}
 			const blocker = replayBlocker( email );
 			if ( blocker ) {
 				setMessage( {
@@ -251,8 +268,11 @@ export function App() {
 				} );
 				return;
 			}
-			setReplay( { mode, email } );
+			setReplay( { mode, email, token } );
 		} catch ( failure ) {
+			if ( token !== replayToken.current ) {
+				return;
+			}
 			setMessage( {
 				status: 'error',
 				text: errorMessage(
@@ -265,7 +285,7 @@ export function App() {
 
 	const replayDone = ( result: ReplayResult ) => {
 		const mode = result.type;
-		setReplay( null );
+		openReplay( null );
 		setOpen( null );
 		if ( result.sent ) {
 			setMessage( {
@@ -700,16 +720,19 @@ export function App() {
 					item={ open }
 					onClose={ () => setOpen( null ) }
 					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
-					onReplay={ ( mode, email ) => setReplay( { mode, email } ) }
+					onReplay={ ( mode, email ) =>
+						openReplay( { mode, email } )
+					}
 				/>
 			) }
 
 			{ replay && (
 				<ReplayDialog
+					key={ replay.token }
 					mode={ replay.mode }
 					email={ replay.email }
 					onDone={ replayDone }
-					onCancel={ () => setReplay( null ) }
+					onCancel={ () => openReplay( null ) }
 				/>
 			) }
 

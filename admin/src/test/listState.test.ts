@@ -2,6 +2,7 @@ import {
 	EMPTY_FILTERS,
 	chips,
 	fromUrl,
+	panelOf,
 	rangeDates,
 	toUrl,
 	withoutChip,
@@ -113,5 +114,23 @@ describe( 'chips and the page address (D45)', () => {
 				'?wml_status=bounced&wml_range=forever&wml_from=21-12-2026&wml_cond=body%7CLIKE%7Cx&wml_cond=subject%7CREGEXP%7Cx'
 			)
 		).toEqual( EMPTY_FILTERS );
+	} );
+
+	it( 'panelOf keeps only the panel fields (F1)', () => {
+		const full: ListFilters = {
+			...EMPTY_FILTERS,
+			search: 'order',
+			status: 'failed',
+			requestId: 'abc',
+			range: 'last7',
+		};
+		expect( panelOf( full ) ).toEqual( {
+			range: 'last7',
+			startDate: '',
+			endDate: '',
+			conditions: [],
+			relation: 'AND',
+			withFailure: false,
+		} );
 	} );
 } );

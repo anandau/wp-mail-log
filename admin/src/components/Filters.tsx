@@ -20,6 +20,7 @@ import {
 	RANGE_KEYS,
 	keyLabel,
 	operatorLabel,
+	panelOf,
 	rangeLabel,
 	type PanelFilters,
 	type RangeKey,
@@ -42,7 +43,7 @@ const OPERATORS: FilterOperator[] = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
  */
 export function Filters( { applied, onApply, onClose }: Props ) {
 	const [ values, setValues ] = useState< PanelFilters >( () => ( {
-		...applied,
+		...panelOf( applied ),
 		conditions:
 			applied.conditions.length > 0
 				? applied.conditions
@@ -70,7 +71,7 @@ export function Filters( { applied, onApply, onClose }: Props ) {
 			onSubmit={ ( event ) => {
 				event.preventDefault();
 				onApply( {
-					...values,
+					...panelOf( values ),
 					conditions: values.conditions
 						.map( ( condition ) => ( {
 							...condition,

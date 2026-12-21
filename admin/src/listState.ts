@@ -74,6 +74,24 @@ export const EMPTY_PANEL: PanelFilters = {
 	withFailure: false,
 };
 
+/**
+ * Only the fields the filter panel owns. A ListFilters object also carries
+ * search, status and request, which the panel must never hand back: they may
+ * have changed while it was open.
+ *
+ * @param filters Panel or full list filters.
+ */
+export function panelOf( filters: PanelFilters ): PanelFilters {
+	return {
+		range: filters.range,
+		startDate: filters.startDate,
+		endDate: filters.endDate,
+		conditions: filters.conditions,
+		relation: filters.relation,
+		withFailure: filters.withFailure,
+	};
+}
+
 export const EMPTY_FILTERS: ListFilters = {
 	...EMPTY_PANEL,
 	search: '',
