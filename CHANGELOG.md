@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- The email opens in a side panel with Previous and Next (D45, PR #43).
+- The old-table screen is a step-by-step wizard: Review, Migrate, Clean up, Done. The step follows the site's state, so a reload opens on the same step (D48).
+
+### Changed
+- Wording: version 1.1.6's emails are in the "old table" and 2.0's in the "new table"; the screen migrates between them. Menu "Migrate old table", tag and tab "Old table", button "Delete old table" (D48).
+- A finished migration reports emails migrated and, if any, skipped; emails the new table already had count as migrated (D48).
+
+### Fixed
+- Status tab separators and row checkbox alignment on the Email Logs screen (PR #46).
+
 ## [2.0.0-beta.2] - beta
 
 ### Added

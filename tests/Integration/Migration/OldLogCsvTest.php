@@ -128,7 +128,7 @@ final class OldLogCsvTest extends MigrationTestCase {
 		list( $written, $text ) = $this->csv();
 
 		$this->assertSame( OldLogCsv::BATCH, $written );
-		$this->assertStringEndsWith( "\"Incomplete: the old log could not be read completely.\"\r\n", $text );
+		$this->assertStringEndsWith( "\"Incomplete: the old table could not be read completely.\"\r\n", $text );
 	}
 
 	/**

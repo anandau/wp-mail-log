@@ -133,7 +133,7 @@ export function EmailDetail( {
 					{ detail.read_only && (
 						<Notice status="info" isDismissible={ false }>
 							{ __(
-								'This email is in the old log, which is read-only. It was logged by an earlier version that did not record its source or failures.',
+								'This email is in the old table, which is read-only. It was logged by an earlier version that did not record its source or failures.',
 								'wpv-wml'
 							) }
 						</Notice>

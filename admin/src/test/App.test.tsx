@@ -154,7 +154,7 @@ describe( 'App', () => {
 			rows[ 0 ]?.querySelector( 'input[type=checkbox]' )
 		).not.toBeNull();
 		expect( rows[ 1 ]?.textContent ).toContain( 'Not tracked' );
-		expect( rows[ 1 ]?.textContent ).toContain( 'Old log' );
+		expect( rows[ 1 ]?.textContent ).toContain( 'Old table' );
 		expect( rows[ 1 ]?.querySelector( 'input[type=checkbox]' ) ).toBeNull();
 		expect( container.textContent ).toContain( '1–2 of 2' );
 	} );
@@ -252,7 +252,7 @@ describe( 'App', () => {
 
 		expect( lastPath() ).toBe( '/wml/v2/old-log/5' );
 		expect( document.body.textContent ).toContain(
-			'the old log, which is read-only'
+			'the old table, which is read-only'
 		);
 		expect( document.querySelector( '.wml-detail-actions' ) ).toBeNull();
 	} );
@@ -926,7 +926,7 @@ describe( 'App', () => {
 			'true'
 		);
 		expect( window.location.search ).toContain( 'wml_status=failed' );
-		await click( button( 'Old log' ) );
+		await click( button( 'Old table' ) );
 		expect( lastPath() ).toBe(
 			'/wml/v2/logs?page=1&per_page=20&status=old'
 		);

@@ -94,7 +94,7 @@ final class AdminPage {
 		);
 		add_submenu_page( self::SLUG, __( 'WP Mail Logs', 'wpv-wml' ), __( 'Email Logs', 'wpv-wml' ), self::CAPABILITY, self::SLUG, array( $this, 'render' ), 1 );
 		if ( current_user_can( self::CAPABILITY ) && ( $this->old_log_exists )() ) {
-			add_submenu_page( self::SLUG, __( 'Old email log', 'wpv-wml' ), __( 'Old email log', 'wpv-wml' ), self::CAPABILITY, self::OLD_LOG_SLUG, array( $this, 'render_old_log' ), 2 );
+			add_submenu_page( self::SLUG, __( 'Migrate old table', 'wpv-wml' ), __( 'Migrate old table', 'wpv-wml' ), self::CAPABILITY, self::OLD_LOG_SLUG, array( $this, 'render_old_log' ), 2 );
 		}
 	}
 

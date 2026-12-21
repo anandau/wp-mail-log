@@ -113,7 +113,7 @@ export function LogTable( {
 								{ item.read_only ? (
 									<span className="screen-reader-text">
 										{ __(
-											'Read-only entry from the old log',
+											'Read-only email from the old table',
 											'wpv-wml'
 										) }
 									</span>
@@ -146,7 +146,7 @@ export function LogTable( {
 								</Button>
 								{ item.read_only && (
 									<span className="wml-old-tag">
-										{ __( 'Old log', 'wpv-wml' ) }
+										{ __( 'Old table', 'wpv-wml' ) }
 									</span>
 								) }
 								<div className="wml-row-actions">

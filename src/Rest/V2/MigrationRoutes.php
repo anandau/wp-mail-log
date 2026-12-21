@@ -151,7 +151,7 @@ final class MigrationRoutes {
 	 */
 	public function delete_old_log( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		if ( true !== $request->get_param( 'confirm' ) ) {
-			return new WP_Error( 'wml_confirm_required', esc_html__( 'Confirm that the old log will be permanently deleted.', 'wpv-wml' ), array( 'status' => 400 ) );
+			return new WP_Error( 'wml_confirm_required', esc_html__( 'Confirm that the old table will be permanently deleted.', 'wpv-wml' ), array( 'status' => 400 ) );
 		}
 		try {
 			$this->remover->remove();
@@ -279,13 +279,13 @@ final class MigrationRoutes {
 	private static function error( MigrationRefused $refused ): WP_Error {
 		$messages = array(
 			MigrationRefused::INVALID_SCOPE     => __( 'Choose all, the last 30 days or the last 7 days.', 'wpv-wml' ),
-			MigrationRefused::OLD_LOG_MISSING   => __( 'The old log does not exist.', 'wpv-wml' ),
-			MigrationRefused::MIGRATION_EXISTS  => __( 'A copy of the old log is already running or paused. Cancel it first.', 'wpv-wml' ),
-			MigrationRefused::MIGRATION_RUNNING => __( 'A copy of the old log is running. Pause or cancel it first.', 'wpv-wml' ),
-			MigrationRefused::NO_MIGRATION      => __( 'No copy of the old log is running or paused.', 'wpv-wml' ),
-			MigrationRefused::INVALID_PREFIX    => __( 'The database table prefix is empty, so the old log is not deleted.', 'wpv-wml' ),
-			MigrationRefused::DROP_FAILED       => __( 'The old log could not be deleted. The database user may not be allowed to drop tables. Nothing was changed.', 'wpv-wml' ),
-			MigrationRefused::CLEANUP_FAILED    => __( 'The old log was deleted, but the plugin could not finish cleaning up after it. Delete it again to finish; until then, going back to version 1.1.6 would not log emails.', 'wpv-wml' ),
+			MigrationRefused::OLD_LOG_MISSING   => __( 'The old table does not exist.', 'wpv-wml' ),
+			MigrationRefused::MIGRATION_EXISTS  => __( 'A migration of the old table is already running or paused. Cancel it first.', 'wpv-wml' ),
+			MigrationRefused::MIGRATION_RUNNING => __( 'A migration of the old table is running. Pause or cancel it first.', 'wpv-wml' ),
+			MigrationRefused::NO_MIGRATION      => __( 'No migration of the old table is running or paused.', 'wpv-wml' ),
+			MigrationRefused::INVALID_PREFIX    => __( 'The database table prefix is empty, so the old table is not deleted.', 'wpv-wml' ),
+			MigrationRefused::DROP_FAILED       => __( 'The old table could not be deleted. The database user may not be allowed to drop tables. Nothing was changed.', 'wpv-wml' ),
+			MigrationRefused::CLEANUP_FAILED    => __( 'The old table was deleted, but the plugin could not finish cleaning up after it. Delete it again to finish; until then, going back to version 1.1.6 would not log emails.', 'wpv-wml' ),
 			MigrationRefused::DATABASE_ERROR    => __( 'The database could not be read or written. Try again.', 'wpv-wml' ),
 		);
 

@@ -60,7 +60,7 @@ function statusLabel( status: ListStatus ): string {
 		case 'failed':
 			return __( 'Failed', 'wpv-wml' );
 		case 'old':
-			return __( 'Old log', 'wpv-wml' );
+			return __( 'Old table', 'wpv-wml' );
 		default:
 			return __( 'All', 'wpv-wml' );
 	}
@@ -264,7 +264,7 @@ export function App() {
 					text:
 						blocker === 'read_only'
 							? __(
-									'Entries in the old log are read-only.',
+									'Emails in the old table are read-only.',
 									'wpv-wml'
 							  )
 							: blockerText( blocker ),
