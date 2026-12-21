@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-beta.2] - beta
+
+### Added
+- Email Logs screen redesign (D45): search box (To or Subject), status tabs (All, Logged, Failed, Old log), a folded Filters panel with every 1.1.6 date preset plus Last 7 days, Last year and custom, AND/OR conditions, removable chips, and filters kept in the page address.
+- Row actions View, Resend, Forward and Delete.
+- Bulk resend (Bulk actions menu, up to 50 emails): every recipient starts unticked, one "Send to all original recipients" box, a result per email, and unconfirmed results reported as possibly sent.
+- Failure banner linking to the Failed tab.
+- `wml/v2/logs` `search` and `status` parameters.
+
+### Changed
+- Menu label "Email Logs" (was "Emails Logs").
+- The on-screen "Logged" delivery note is removed (D46).
+
+### Fixed
+- The Old email log screen shows a completed state once every old email is copied.
+
 ## [2.0.0-beta.1] - beta
 
 Rebuild of the plugin (Phase 1). Everything stays free.
