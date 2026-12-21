@@ -23,6 +23,10 @@ import {
 	type ReplayResult,
 	type Summary,
 } from './api';
+import {
+	BULK_RESEND_LIMIT,
+	BulkResendDialog,
+} from './components/BulkResendDialog';
 import { ConfirmDelete } from './components/ConfirmDelete';
 import { EmailDetail, blockerText } from './components/EmailDetail';
 import { FailurePanel } from './components/FailurePanel';
@@ -103,6 +107,7 @@ export function App() {
 		null
 	);
 	const [ deleting, setDeleting ] = useState( false );
+	const [ bulkResend, setBulkResend ] = useState< Summary[] | null >( null );
 	const [ message, setMessage ] = useState< Message | null >( null );
 	const request = useRef( 0 );
 
@@ -292,8 +297,28 @@ export function App() {
 	};
 
 	const runBulk = () => {
-		if ( bulk === 'delete' && picked.length > 0 ) {
+		if ( picked.length === 0 ) {
+			return;
+		}
+		if ( bulk === 'delete' ) {
 			setPendingDelete( picked );
+		}
+		if ( bulk === 'resend' ) {
+			if ( picked.length > BULK_RESEND_LIMIT ) {
+				setMessage( {
+					status: 'error',
+					text: sprintf(
+						/* translators: %d: most emails resent at once. */
+						__(
+							'Select at most %d emails to resend at once.',
+							'wpv-wml'
+						),
+						BULK_RESEND_LIMIT
+					),
+				} );
+				return;
+			}
+			setBulkResend( picked );
 		}
 	};
 
@@ -514,6 +539,10 @@ export function App() {
 									value: '',
 								},
 								{
+									label: __( 'Resend', 'wpv-wml' ),
+									value: 'resend',
+								},
+								{
 									label: __( 'Delete', 'wpv-wml' ),
 									value: 'delete',
 								},
@@ -675,6 +704,19 @@ export function App() {
 					email={ replay.email }
 					onDone={ replayDone }
 					onCancel={ () => setReplay( null ) }
+				/>
+			) }
+
+			{ bulkResend && (
+				<BulkResendDialog
+					rows={ bulkResend }
+					onCancel={ () => setBulkResend( null ) }
+					onDone={ () => {
+						setBulkResend( null );
+						setSelected( new Set() );
+						setBulk( '' );
+						setReload( ( current ) => current + 1 );
+					} }
 				/>
 			) }
 
