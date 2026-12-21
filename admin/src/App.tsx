@@ -242,17 +242,6 @@ export function App() {
 			<h1 className="wp-heading-inline">
 				{ __( 'Email Logs', 'wpv-wml' ) }
 			</h1>
-			<Notice
-				status="info"
-				isDismissible={ false }
-				className="wml-delivery-note"
-			>
-				{ __(
-					'“Logged” means WordPress handed the email to your site’s mail system. It does not confirm the email reached the inbox: the mail server or the recipient’s provider can still reject it or mark it as spam.',
-					'wpv-wml'
-				) }
-			</Notice>
-
 			<FailurePanel reload={ reload } onShowRequest={ showRequest } />
 
 			<Filters applied={ filters } onApply={ applyFilters } />
