@@ -326,7 +326,7 @@ final class Phase2LogCsvTest extends V2TestCase {
 
 		wp_set_current_user( self::$admin_id );
 		$_GET['_wpnonce'] = 'wrong';
-		$_REQUEST         = $_GET;
+		$_REQUEST         = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The nonce check is what this test exercises.
 		try {
 			$csv->download();
 			$this->fail( 'A wrong nonce must be refused.' );

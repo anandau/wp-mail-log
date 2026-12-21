@@ -139,12 +139,14 @@ final class LogList {
 	 * failure marks the list shows. Emails logged after the export started
 	 * are left out.
 	 *
-	 * @param LogQuery                                     $query   Validated v2 query; paging is ignored.
-	 * @param callable(array<string, mixed>, string): void $emit    Receives each row and its type, `email` or `old`.
-	 * @param int                                          $limit   Most rows to emit.
-	 * @param bool                                         $content Whether rows carry the message.
-	 * @param int                                          $batch   Rows read per query.
+	 * @param LogQuery $query   Validated v2 query; paging is ignored.
+	 * @param callable $emit    Receives each row and its type, `email` or `old`.
+	 * @param int      $limit   Most rows to emit.
+	 * @param bool     $content Whether rows carry the message.
+	 * @param int      $batch   Rows read per query.
 	 * @return array{written: int, complete: bool, more: bool} Rows emitted; false complete when a read failed; true more when rows beyond the limit match.
+	 *
+	 * @phpstan-param callable(array<string, mixed>, string): void $emit
 	 */
 	public function export( LogQuery $query, callable $emit, int $limit, bool $content, int $batch = 500 ): array {
 		$written  = 0;

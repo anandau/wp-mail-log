@@ -302,13 +302,13 @@ final class EmailRepository {
 	 * before, so a deep batch costs the same as the first and a deleted row
 	 * cannot shift later ones.
 	 *
-	 * @param LogQuery                       $query    Validated query (paging is ignored).
-	 * @param int                            $max_id   Highest email ID to include.
-	 * @param array{0: string, 1: int}|null  $after    `created_gmt` and `email_id` of the last row read, or null to start.
-	 * @param int                            $limit    Rows to return.
-	 * @param string[]                       $requests Request IDs with a stored failure.
-	 * @param int[]                          $failed   IDs of emails with the Failed label.
-	 * @param bool                           $content  Whether to read the message too.
+	 * @param LogQuery                      $query    Validated query (paging is ignored).
+	 * @param int                           $max_id   Highest email ID to include.
+	 * @param array{0: string, 1: int}|null $after    `created_gmt` and `email_id` of the last row read, or null to start.
+	 * @param int                           $limit    Rows to return.
+	 * @param string[]                      $requests Request IDs with a stored failure.
+	 * @param int[]                         $failed   IDs of emails with the Failed label.
+	 * @param bool                          $content  Whether to read the message too.
 	 * @return list<array<string, mixed>>|null Null on a database error.
 	 *
 	 * @phpstan-param list<string> $requests

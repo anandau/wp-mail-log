@@ -231,8 +231,8 @@ final class LogCsv {
 	/**
 	 * Writes one CSV line with every cell made safe for spreadsheets.
 	 *
-	 * @param resource     $out   Writable stream.
-	 * @param list<string> $cells Cells.
+	 * @param resource $out   Writable stream.
+	 * @param string[] $cells Cells.
 	 */
 	private static function line( $out, array $cells ): void {
 		fputcsv( $out, array_map( array( OldLogCsv::class, 'cell' ), $cells ), ',', '"', '', "\r\n" );
