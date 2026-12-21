@@ -692,6 +692,54 @@ test( 'settings and the test email (Phase 2)', async ( { page } ) => {
 	await page.unrouteAll();
 } );
 
+test( 'automatic clean-up (Phase 2, 2D)', async ( { page } ) => {
+	const off = {
+		retention_days: 0,
+		retention_choices: [ 7, 14, 30, 60, 90, 180, 365 ],
+		retention_max: 3650,
+		last_run: null,
+		next_run: null,
+	};
+	// Every settings call is simulated, so nothing is saved or deleted.
+	await fake( page, '/wml/v2/settings', off, { method: 'GET' } );
+	await fake( page, '/wml/v2/settings/retention-preview', { count: 1284 } );
+	await page.goto( SETTINGS );
+	const section = page.locator( '.wml-settings-section' ).filter( {
+		has: page.getByRole( 'heading', { name: 'Automatic clean-up' } ),
+	} );
+	await section.scrollIntoViewIfNeeded();
+	await expect( section ).toContainText( 'Automatic clean-up is off.' );
+	await shot( page, 'settings-05-cleanup-off' );
+
+	await section.getByLabel( 'Delete emails older than' ).selectOption( '30' );
+	await section.getByRole( 'button', { name: 'Save' } ).click();
+	await expect(
+		page.getByRole( 'dialog', { name: 'Delete old emails automatically?' } )
+	).toContainText( '1,284 emails are older than 30 days' );
+	await shot( page, 'settings-06-cleanup-confirm' );
+
+	await fake(
+		page,
+		'/wml/v2/settings',
+		{
+			...off,
+			retention_days: 30,
+			last_run: {
+				at: 'December 22, 2026 3:12 am',
+				deleted: 1284,
+				complete: true,
+				error: false,
+			},
+			next_run: 'December 23, 2026 3:12 am',
+		},
+		{ method: 'POST' }
+	);
+	await page.getByRole( 'button', { name: 'Turn on clean-up' } ).click();
+	await expect( section ).toContainText( 'Next clean-up:' );
+	await shot( page, 'settings-07-cleanup-on' );
+	await page.unrouteAll();
+} );
+
 test( 'the screenshots changed nothing on the site', async ( { page } ) => {
 	await openLog( page );
 	await expect( page.locator( '.wml-log-table tbody tr' ) ).toHaveCount( 6 );
