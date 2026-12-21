@@ -67,6 +67,7 @@ final class EmailRepository {
 	 */
 	public function insert_captured( array $content, array $source, string $context, string $request, int $call, string $gmt, string $origin = 'captured' ): ?int {
 		$origin = 'test' === $origin ? 'test' : 'captured';
+
 		$suppress = $this->db->suppress_errors( true );
 		try {
 			$inserted = $this->db->insert(

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Sends a test email through the site's mail setup (Phase 2, 2B).
+ *
+ * @package WPVibes\WPMailLog
+ */
 
 declare(strict_types=1);
 

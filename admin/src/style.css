@@ -438,3 +438,6 @@
 	background: #f0f6fc;
 	color: #2271b1;
 }
+.wml-admin.wml-settings .components-notice a {
+	color: #135e96;
+}

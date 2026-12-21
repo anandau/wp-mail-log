@@ -1,4 +1,9 @@
 <?php
+/**
+ * Marks the next captured email with a non-default origin (Phase 2, D57).
+ *
+ * @package WPVibes\WPMailLog
+ */
 
 declare(strict_types=1);
 

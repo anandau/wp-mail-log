@@ -82,23 +82,14 @@ final class D04AdminScreenTest extends CandidateTestCase {
 	}
 
 	/**
-	 * A user without manage_options gets neither the app nor its config.
-	 */
-	/**
 	 * Phase 2: the Settings screen loads the same bundle with the
 	 * administrator's address for the test email, and renders its own root.
 	 */
 	public function test_settings_screen(): void {
-		wp_update_user(
-			array(
-				'ID'         => self::$admin_id,
-				'user_email' => 'site-admin@example.test',
-			)
-		);
 		$this->enqueue( AdminPage::SETTINGS_SCREEN, AdminPage::SETTINGS_SCREEN );
 		$this->assertTrue( wp_script_is( AdminPage::SCRIPT, 'enqueued' ) );
 		$before = implode( "\n", (array) wp_scripts()->get_data( AdminPage::SCRIPT, 'before' ) );
-		$this->assertStringContainsString( '"userEmail":"site-admin@example.test"', $before );
+		$this->assertStringContainsString( '"userEmail":' . wp_json_encode( wp_get_current_user()->user_email ), $before );
 
 		$page = new AdminPage( dirname( __DIR__, 3 ), 'http://example.org/wp-content/plugins/wp-mail-log/' );
 		ob_start();
@@ -111,6 +102,9 @@ final class D04AdminScreenTest extends CandidateTestCase {
 		$this->assertSame( '', ob_get_clean() );
 	}
 
+	/**
+	 * A user without manage_options gets neither the app nor its config.
+	 */
 	public function test_app_needs_manage_options(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->enqueue( AdminPage::SCREEN, AdminPage::SCREEN );

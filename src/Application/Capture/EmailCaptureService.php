@@ -45,6 +45,7 @@ final class EmailCaptureService {
 	 * @param RequestContext     $request     Request ID and call numbers.
 	 * @param SourceResolver     $sources     Origin of the call.
 	 * @param OmissionRecorder   $omissions   Counts of emails not logged.
+	 * @param CaptureTag         $tag         One-shot origin for a test email (D57).
 	 */
 	public function __construct(
 		private readonly EmailRecordBuilder $builder,

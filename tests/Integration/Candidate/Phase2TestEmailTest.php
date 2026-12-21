@@ -1,4 +1,9 @@
 <?php
+/**
+ * The wml/v2 test email route (Phase 2, 2B, D57).
+ *
+ * @package WPVibes\WPMailLog
+ */
 
 declare(strict_types=1);
 
@@ -17,12 +22,20 @@ use WPVibes\WPMailLog\Application\Diagnostics\TestEmailService;
  */
 final class Phase2TestEmailTest extends V2TestCase {
 
+	/**
+	 * Clears the administrator's rate limit and boots capture.
+	 */
 	public function set_up(): void {
 		parent::set_up();
 		delete_transient( 'wml_test_email_' . self::$admin_id );
 		$this->runtime->boot_capture();
 	}
 
+	/**
+	 * POSTs the test email form.
+	 *
+	 * @param array<string, mixed> $body Form fields.
+	 */
 	private function send( array $body ): WP_REST_Response {
 		$request = new WP_REST_Request( 'POST', '/wml/v2/test-email' );
 		$request->set_header( 'Content-Type', 'application/json' );
@@ -31,6 +44,12 @@ final class Phase2TestEmailTest extends V2TestCase {
 		return rest_do_request( $request );
 	}
 
+	/**
+	 * The 200 response's data.
+	 *
+	 * @param WP_REST_Response $response Response.
+	 * @return array<string, mixed>
+	 */
 	private function result( WP_REST_Response $response ): array {
 		$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
 		$data = $response->get_data();
@@ -39,6 +58,9 @@ final class Phase2TestEmailTest extends V2TestCase {
 		return $data;
 	}
 
+	/**
+	 * The default subject and message go through wp_mail(); the copy is logged as `test`.
+	 */
 	public function test_sends_through_wp_mail_and_logs_it_as_a_test(): void {
 		$data = $this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
 
@@ -58,6 +80,9 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertSame( 'test', $items[0]['origin'] );
 	}
 
+	/**
+	 * The given subject and message are sanitized and sent as plain text.
+	 */
 	public function test_uses_the_given_subject_and_plain_text_message(): void {
 		$this->result(
 			$this->send(
@@ -74,10 +99,13 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertContains( 'Content-Type: text/plain; charset=UTF-8', (array) $this->sent[0]['headers'] );
 	}
 
+	/**
+	 * The first wp_mail_failed error is reported without markup.
+	 */
 	public function test_reports_the_failure_wordpress_reported(): void {
 		$this->transport_result = false;
 		$fail                   = static function ( $short_circuit ) {
-			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'SMTP Error: Could not connect to <b>SMTP host</b>.' ) );
+			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'SMTP Error: Could not connect to <b>SMTP host</b>.' ) ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
 
 			return $short_circuit;
 		};
@@ -99,6 +127,9 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertSame( 'test', $this->stored()[0]['origin'], 'A failed test is still logged.' );
 	}
 
+	/**
+	 * A false wp_mail() result without an error says so.
+	 */
 	public function test_not_sent_without_a_reason(): void {
 		$this->transport_result = false;
 		$data                   = $this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
@@ -107,6 +138,9 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertSame( 'not_sent', $data['error']['code'] );
 	}
 
+	/**
+	 * Only the email to the test recipient is marked.
+	 */
 	public function test_an_email_another_plugin_sends_during_the_test_is_not_marked(): void {
 		$nested = static function ( array $atts ): array {
 			static $done = false;
@@ -136,6 +170,9 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertSame( (int) $test[0]['email_id'], $data['email_id'] );
 	}
 
+	/**
+	 * The tag is one-shot.
+	 */
 	public function test_later_emails_are_not_marked(): void {
 		$this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
 		wp_mail( 'admin@example.test', 'Ordinary', 'Body' );
@@ -143,6 +180,9 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertSame( array( 'test', 'captured' ), array_column( $this->stored(), 'origin' ) );
 	}
 
+	/**
+	 * Invalid addresses and over-long fields are refused before sending.
+	 */
 	public function test_refuses_invalid_input_without_sending(): void {
 		foreach ( array( '', 'not an address', 'a@example.test, b@example.test' ) as $to ) {
 			$response = $this->send( array( 'to' => $to ) );
@@ -161,6 +201,9 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertSame( array(), $this->stored() );
 	}
 
+	/**
+	 * The sixth test within a minute is refused.
+	 */
 	public function test_at_most_five_a_minute_per_administrator(): void {
 		for ( $i = 0; $i < TestEmailService::LIMIT; $i++ ) {
 			$this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
@@ -172,6 +215,9 @@ final class Phase2TestEmailTest extends V2TestCase {
 		$this->assertCount( TestEmailService::LIMIT, $this->sent );
 	}
 
+	/**
+	 * Editors are refused.
+	 */
 	public function test_only_administrators(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$response = $this->send( array( 'to' => 'admin@example.test' ) );
