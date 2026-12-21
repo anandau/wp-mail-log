@@ -281,8 +281,8 @@ test( 'status tabs, quick search and row actions (D45)', async ( { page } ) => {
 	await page.getByRole( 'button', { name: 'Failed', exact: true } ).click();
 	// Earlier tests may add failed resends: every row shown is Failed.
 	await expect(
-		rows.filter( { hasText: 'Order confirmation [fail]' } )
-	).toHaveCount( 1 );
+		rows.filter( { hasText: 'Order confirmation [fail]' } ).first()
+	).toBeVisible();
 	for ( const status of await rows.locator( '.wml-status' ).all() ) {
 		await expect( status ).toContainText( 'Failed' );
 	}
