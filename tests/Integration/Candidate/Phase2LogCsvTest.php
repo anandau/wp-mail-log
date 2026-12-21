@@ -333,7 +333,7 @@ final class Phase2LogCsvTest extends V2TestCase {
 	}
 
 	/**
-	 * Runs the export with queries matching $break made to fail.
+	 * Runs the export with queries matching $fails made to fail.
 	 *
 	 * @param callable $fails Whether a query must fail.
 	 * @param int      $batch Rows per batch.
