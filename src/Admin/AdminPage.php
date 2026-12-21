@@ -127,7 +127,7 @@ final class AdminPage {
 					'logUrl'    => esc_url_raw( admin_url( 'admin.php?page=' . self::SLUG ) ),
 					'oldLogUrl' => esc_url_raw( self::old_log_url() ),
 					'today'     => wp_date( 'Y-m-d' ),
-					'weekStart' => (int) get_option( 'start_of_week', 1 ),
+					'weekStart' => absint( get_option( 'start_of_week', 1 ) ),
 				)
 			) . ';',
 			'before'

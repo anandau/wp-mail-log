@@ -56,7 +56,7 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
       - [x] PR #38 (`cef8774`): a browser test screenshots every screen and state (37) as a CI artifact; two of the 17 test-only states use a cookie that pretends the site runs WordPress 6.8.3.
       - [x] D46, PR #39 (`71fcdbf`): the on-screen "Logged" delivery note is removed; the readme FAQ keeps the explanation.
       - [ ] D45 new email list layout, in slices:
-        - [ ] PR #40: `wml/v2/logs` `search` (To or Subject contains, AND-ed with the rest) and `status` (`all`, `logged`, `failed`, `old`); in review.
+        - [x] PR #40 (`917d35c`): `wml/v2/logs` `search` (To or Subject contains, AND-ed with the rest) and `status` (`all`, `logged`, `failed`, `old`); Codex approved in round 1.
         - [ ] The screen (branch `feature/list-layout`): search box, status tabs, folded filter builder with every 1.1.6 date preset and chips, row actions, Bulk actions menu, failure banner, filters in the page address, menu label "Email Logs"; in review.
         - [ ] Bulk resend (one "Send to all original recipients" box; D27 still applies).
         - [ ] The email in a side panel.

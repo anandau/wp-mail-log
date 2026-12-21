@@ -67,6 +67,8 @@ function statusLabel( status: ListStatus ): string {
 
 const TABS: ListStatus[] = [ 'all', 'logged', 'failed', 'old' ];
 
+type BulkAction = '' | 'resend' | 'delete';
+
 function initialFilters(): ListFilters {
 	return typeof window === 'undefined'
 		? EMPTY_FILTERS
@@ -101,7 +103,7 @@ export function App() {
 	const [ loading, setLoading ] = useState( true );
 	const [ loadError, setLoadError ] = useState< string | null >( null );
 	const [ selected, setSelected ] = useState< Set< number > >( new Set() );
-	const [ bulk, setBulk ] = useState( '' );
+	const [ bulk, setBulk ] = useState< BulkAction >( '' );
 	const [ open, setOpen ] = useState< Summary | null >( null );
 	const [ pendingDelete, setPendingDelete ] = useState< Summary[] | null >(
 		null
@@ -533,21 +535,25 @@ export function App() {
 							label={ __( 'Bulk actions', 'wpv-wml' ) }
 							hideLabelFromVision
 							value={ bulk }
-							options={ [
-								{
-									label: __( 'Bulk actions', 'wpv-wml' ),
-									value: '',
-								},
-								{
-									label: __( 'Resend', 'wpv-wml' ),
-									value: 'resend',
-								},
-								{
-									label: __( 'Delete', 'wpv-wml' ),
-									value: 'delete',
-								},
-							] }
-							onChange={ setBulk }
+							options={
+								[
+									{
+										label: __( 'Bulk actions', 'wpv-wml' ),
+										value: '',
+									},
+									{
+										label: __( 'Resend', 'wpv-wml' ),
+										value: 'resend',
+									},
+									{
+										label: __( 'Delete', 'wpv-wml' ),
+										value: 'delete',
+									},
+								] as { label: string; value: string }[]
+							}
+							onChange={ ( value: string ) =>
+								setBulk( value as BulkAction )
+							}
 						/>
 						<Button
 							__next40pxDefaultSize
