@@ -13,7 +13,9 @@ namespace WPVibes\WPMailLog\Infrastructure\WordPress;
  * Per rule, how many emails "Don't log" skipped and when last: a rule ID, a
  * number and a time only, never recipients, subjects or bodies (as D31).
  * One option, not autoloaded. Counts of removed rules are dropped when the
- * rules are saved.
+ * rules are saved. Like D31 the count is a lower bound: two emails skipped at
+ * the same moment, or a failed write, can each lose an increment, so the
+ * screen says "at least".
  */
 final class PrivacySkipCounter {
 

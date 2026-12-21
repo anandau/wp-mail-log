@@ -11,6 +11,7 @@ namespace WPVibes\WPMailLog\Application\Logs;
 
 use WPVibes\WPMailLog\Application\Migration\OldLogOverview;
 use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\ReplayStore;
 
 /**
  * The one delete path of both APIs. Only `wml_emails` rows are deleted; the
@@ -19,15 +20,25 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
  * total notices that through its fingerprint ({@see LogList}), and the
  * old-log screen's cached numbers are cleared so it does not keep saying
  * every old email is in the new log.
+ *
+ * Resend history (2F, D56) is deleted first: the emails' UUIDs are read, the
+ * history rows naming them are deleted, and only then the emails. When
+ * either history step fails nothing is deleted and the caller gets an error,
+ * so a plugin-requested delete never leaves history naming a deleted email.
+ * If the email delete then fails, those emails merely lose their history.
  */
 final class DeleteService {
 
 	/**
 	 * Creates the service.
 	 *
-	 * @param EmailRepository $emails Email table.
+	 * @param EmailRepository  $emails  Email table.
+	 * @param ReplayStore|null $replays Resend history.
 	 */
-	public function __construct( private readonly EmailRepository $emails ) {}
+	public function __construct(
+		private readonly EmailRepository $emails,
+		private readonly ?ReplayStore $replays = null,
+	) {}
 
 	/**
 	 * Deletes the emails with these IDs, all at most $max.
@@ -43,6 +54,12 @@ final class DeleteService {
 			return 0;
 		}
 
+		if ( null !== $this->replays ) {
+			$uuids = $this->emails->uuids( array_values( array_filter( $ids, static fn( int $id ): bool => $id <= $max ) ) );
+			if ( null === $uuids || null === $this->replays->forget( array_values( $uuids ) ) ) {
+				return null; // History could not be cleared: delete nothing.
+			}
+		}
 		$deleted = $this->emails->delete( $ids, $max );
 		delete_transient( LogList::NEW_TOTAL_CACHE ); // Recount: the cached totals only grow by new IDs.
 		// A deleted copy counts as not copied again; also after a partial failure.

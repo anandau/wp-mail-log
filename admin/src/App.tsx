@@ -771,6 +771,22 @@ export function App() {
 							: undefined
 					}
 					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
+					onOpenEmail={ ( id ) =>
+						fetchDetail( { type: 'email', id } ).then(
+							( loaded ) => setOpen( loaded ),
+							( failure: unknown ) =>
+								setMessage( {
+									status: 'error',
+									text: errorMessage(
+										failure,
+										__(
+											'The email could not be loaded.',
+											'wpv-wml'
+										)
+									),
+								} )
+						)
+					}
 					onReplay={ ( mode, email ) =>
 						openReplay( { mode, email } )
 					}

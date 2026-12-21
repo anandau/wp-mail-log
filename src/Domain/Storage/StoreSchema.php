@@ -17,7 +17,7 @@ final class StoreSchema {
 	/**
 	 * Store version, recorded only after every table is verified.
 	 */
-	public const VERSION = '1';
+	public const VERSION = '2'; // 2: wml_replays (Phase 2, 2F, D56).
 
 	/**
 	 * Required storage engine.
@@ -35,12 +35,17 @@ final class StoreSchema {
 	public const FAILURES = 'wml_mail_failures';
 
 	/**
+	 * Resend and forward history (Phase 2, 2F, D56).
+	 */
+	public const REPLAYS = 'wml_replays';
+
+	/**
 	 * Every approved table.
 	 *
 	 * @return list<TableDefinition>
 	 */
 	public static function all(): array {
-		return array( self::emails(), self::failures() );
+		return array( self::emails(), self::failures(), self::replays() );
 	}
 
 	/**
@@ -128,6 +133,39 @@ final class StoreSchema {
 			open_call SMALLINT UNSIGNED NOT NULL,
 			PRIMARY KEY  (failure_id),
 			KEY request_id (request_id)'
+		);
+	}
+
+	/**
+	 * `{prefix}wml_replays` (Phase 2, 2F, D56 with the approved amendment):
+	 * each end is an email's `attempt_uuid`, never its numeric ID.
+	 */
+	public static function replays(): TableDefinition {
+		return new TableDefinition(
+			self::REPLAYS,
+			array(
+				'replay_id'     => self::col( 'bigint unsigned' ),
+				'original_uuid' => self::col( 'char(36)' ),
+				'new_uuid'      => self::col( 'char(36)', true ),
+				'kind'          => self::col( 'varchar(10)' ),
+				'user_id'       => self::col( 'bigint unsigned' ),
+				'replayed_gmt'  => self::col( 'datetime' ),
+			),
+			array( 'replay_id' => 'auto_increment' ),
+			array(
+				'PRIMARY'       => self::index( true, 'replay_id' ),
+				'original_uuid' => self::index( false, 'original_uuid' ),
+				'new_uuid'      => self::index( false, 'new_uuid' ),
+			),
+			'replay_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			original_uuid CHAR(36) NOT NULL,
+			new_uuid CHAR(36) NULL,
+			kind VARCHAR(10) NOT NULL,
+			user_id BIGINT UNSIGNED NOT NULL,
+			replayed_gmt DATETIME NOT NULL,
+			PRIMARY KEY  (replay_id),
+			KEY original_uuid (original_uuid),
+			KEY new_uuid (new_uuid)'
 		);
 	}
 

@@ -113,7 +113,7 @@ final class CandidateRuntime implements Runtime {
 	 */
 	public function drop_storage(): void {
 		global $wpdb;
-		foreach ( array( StoreSchema::EMAILS, StoreSchema::FAILURES ) as $suffix ) {
+		foreach ( array( StoreSchema::EMAILS, StoreSchema::FAILURES, StoreSchema::REPLAYS ) as $suffix ) {
 			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $suffix ) );
 		}
 		foreach ( array( StoreProvisioner::VERSION_OPTION, StoreProvisioner::RETRY_OPTION, OptionOmissionRecorder::OPTION ) as $option ) {

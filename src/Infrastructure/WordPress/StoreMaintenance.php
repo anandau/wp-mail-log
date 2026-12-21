@@ -15,8 +15,9 @@ use Throwable;
  * Provisions on activation, on `init` of the first request whose autoloaded
  * version option is not current (so an update is picked up by any request),
  * on `admin_init` under the same check, and from an hourly event scheduled
- * once provisioning succeeds. The hourly run also re-verifies the tables and
- * prunes old failures. Never on the wp_mail path; never throws.
+ * once provisioning succeeds. The hourly run also re-verifies the tables,
+ * prunes old failures and removes resend history rows whose two emails are
+ * both gone (2F). Never on the wp_mail path; never throws.
  */
 final class StoreMaintenance {
 
@@ -30,10 +31,12 @@ final class StoreMaintenance {
 	 *
 	 * @param StoreProvisioner $provisioner Tables.
 	 * @param FailureStore     $failures    Failure table.
+	 * @param ReplayStore|null $replays     Resend history.
 	 */
 	public function __construct(
 		private readonly StoreProvisioner $provisioner,
 		private readonly FailureStore $failures,
+		private readonly ?ReplayStore $replays = null,
 	) {}
 
 	/**
@@ -69,7 +72,8 @@ final class StoreMaintenance {
 	}
 
 	/**
-	 * Hourly run: re-verify (and recreate a missing table), then prune failures once.
+	 * Hourly run: re-verify (and recreate a missing table), then prune
+	 * failures and one batch of orphaned history once.
 	 */
 	public function run(): void {
 		try {
@@ -79,6 +83,7 @@ final class StoreMaintenance {
 			}
 			if ( $this->provisioner->is_ready() ) {
 				$this->failures->prune( FailureStore::PRUNE_ON_MAINTENANCE );
+				$this->replays?->prune();
 			}
 		} catch ( Throwable $e ) {
 			unset( $e );

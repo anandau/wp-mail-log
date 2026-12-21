@@ -20,6 +20,7 @@ use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogList;
 use WPVibes\WPMailLog\Application\Logs\LogQuery;
 use WPVibes\WPMailLog\Application\Logs\StoredEmail;
+use WPVibes\WPMailLog\Application\Replay\ReplayHistory;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
 use WPVibes\WPMailLog\Infrastructure\WordPress\PreviewDocument;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
@@ -52,11 +53,12 @@ final class LogRoutes {
 	/**
 	 * Creates the routes.
 	 *
-	 * @param LogList          $logs      The list.
-	 * @param DeleteService    $deleter   Shared delete path.
-	 * @param OmissionRecorder $omissions Counts of emails not logged.
-	 * @param SiteUploads      $uploads   Current site's uploads.
-	 * @param ReplayService    $replay    Resend and forward (1E-2).
+	 * @param LogList            $logs      The list.
+	 * @param DeleteService      $deleter   Shared delete path.
+	 * @param OmissionRecorder   $omissions Counts of emails not logged.
+	 * @param SiteUploads        $uploads   Current site's uploads.
+	 * @param ReplayService      $replay    Resend and forward (1E-2).
+	 * @param ReplayHistory|null $history   Resend and forward history (2F).
 	 */
 	public function __construct(
 		private readonly LogList $logs,
@@ -64,6 +66,7 @@ final class LogRoutes {
 		private readonly OmissionRecorder $omissions,
 		private readonly SiteUploads $uploads,
 		private readonly ReplayService $replay,
+		private readonly ?ReplayHistory $history = null,
 	) {}
 
 	/**
@@ -272,6 +275,10 @@ final class LogRoutes {
 		$data['headers']     = $email->headers;
 		$data['attachments'] = array_map( array( $this, 'attachment' ), $email->attachments );
 		$data['embeds']      = self::embeds( $row['embeds'] ?? null );
+		$data['history']     = null === $this->history ? array(
+			'replays' => array(),
+			'origin'  => null,
+		) : $this->history->for_email( $email->email_id );
 
 		return new WP_REST_Response( $data );
 	}

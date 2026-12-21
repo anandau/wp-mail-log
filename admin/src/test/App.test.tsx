@@ -320,6 +320,75 @@ describe( 'App', () => {
 		expect( frame().textContent ).toContain( 'First' );
 	} );
 
+	it( 'shows resend history and opens a linked email (Phase 2, 2F)', async () => {
+		const item = summary();
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce(
+			detail( item, {
+				history: {
+					origin: null,
+					replays: [
+						{
+							kind: 'resend',
+							user: 'Admin',
+							date: '2026-12-22 10:00:00',
+							state: 'linked',
+							id: 7,
+						},
+						{
+							kind: 'forward',
+							user: 'Admin',
+							date: '2026-12-22 11:00:00',
+							state: 'deleted',
+							id: null,
+						},
+						{
+							kind: 'resend',
+							user: 'Editor',
+							date: '2026-12-22 12:00:00',
+							state: 'not_logged',
+							id: null,
+						},
+					],
+				},
+			} )
+		);
+		await click( button( 'Welcome' ) );
+
+		const text = document.body.textContent ?? '';
+		expect( text ).toContain( 'Resend history' );
+		expect( text ).toContain( 'Resent by Admin on 2026-12-22 10:00:00.' );
+		expect( text ).toContain(
+			'Forwarded by Admin on 2026-12-22 11:00:00. The new email was deleted.'
+		);
+		expect( text ).toContain( 'The new email was not logged.' );
+
+		const copy = summary( { id: 7, subject: 'The copy' } );
+		// The app loads the email, then the panel loads it again.
+		fetchMock.mockResolvedValue(
+			detail( copy, {
+				history: {
+					replays: [],
+					origin: {
+						kind: 'resend',
+						user: 'Admin',
+						date: '2026-12-22 10:00:00',
+						state: 'deleted',
+						id: null,
+					},
+				},
+			} )
+		);
+		await click( button( 'View' ) );
+
+		expect( lastPath() ).toBe( '/wml/v2/logs/7' );
+		await act( async () => {} );
+		expect( document.body.textContent ).toContain(
+			'Resent by Admin on 2026-12-22 10:00:00 from another email. The original email was deleted.'
+		);
+	} );
+
 	it( 'opens an old entry read-only, with no delete action', async () => {
 		const item = oldRow();
 		fetchMock.mockResolvedValueOnce( page( [ item ] ) );

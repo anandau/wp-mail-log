@@ -42,6 +42,7 @@ final class StoreProvisionerTest extends StoreTestCase {
 		$this->assertSame( ProvisionResult::READY, $result->state );
 		$this->assertTrue( self::exists( self::table( StoreSchema::EMAILS ) ) );
 		$this->assertTrue( self::exists( self::table( StoreSchema::FAILURES ) ) );
+		$this->assertTrue( self::exists( self::table( StoreSchema::REPLAYS ) ) );
 		$this->assertSame( StoreSchema::VERSION, get_option( StoreProvisioner::VERSION_OPTION ) );
 		$this->assertSame( 'yes', $this->autoload( StoreProvisioner::VERSION_OPTION ) );
 		$this->assertTrue( ( new StoreProvisioner( $wpdb ) )->is_ready() );
@@ -310,7 +311,7 @@ final class StoreProvisionerTest extends StoreTestCase {
 		$site_id = self::factory()->blog->create();
 
 		switch_to_blog( $site_id );
-		$site_tables = array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::legacy_table() );
+		$site_tables = array( self::table( StoreSchema::EMAILS ), self::table( StoreSchema::FAILURES ), self::table( StoreSchema::REPLAYS ), self::legacy_table() );
 		$ready       = ( new StoreProvisioner( $wpdb ) )->provision( time() )->is_ready();
 		restore_current_blog();
 

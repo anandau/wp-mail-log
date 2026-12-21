@@ -532,7 +532,7 @@ describe( 'SettingsApp: privacy rules (Phase 2, D53)', () => {
 		await render();
 		expect( section().textContent ).toContain( 'Sent by “shop”' );
 		expect( section().textContent ).toContain(
-			'3 emails, last on 2026-12-22 10:00'
+			'At least 3 emails; last recorded on 2026-12-22 10:00'
 		);
 		expect( section().textContent ).toContain( 'Log without content' );
 

@@ -398,6 +398,70 @@ final class EmailRepository {
 	}
 
 	/**
+	 * The UUIDs of these emails, by email ID; missing emails are left out.
+	 * Null on a database error.
+	 *
+	 * @param int[] $ids Email IDs.
+	 * @return array<int, string>|null
+	 */
+	public function uuids( array $ids ): ?array {
+		if ( array() === $ids ) {
+			return array();
+		}
+		$in       = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$rows  = $this->db->get_results( $this->db->prepare( "SELECT email_id, attempt_uuid FROM %i WHERE email_id IN ({$in})", array_merge( array( $this->table() ), array_values( $ids ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
+			$error = '' !== $this->db->last_error;
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+		if ( $error || ! is_array( $rows ) ) {
+			return null;
+		}
+		$out = array();
+		foreach ( $rows as $row ) {
+			if ( is_numeric( $row['email_id'] ?? null ) && is_string( $row['attempt_uuid'] ?? null ) ) {
+				$out[ (int) $row['email_id'] ] = $row['attempt_uuid'];
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The email IDs of these UUIDs; UUIDs with no email are left out. Null
+	 * on a database error.
+	 *
+	 * @param string[] $uuids UUIDs.
+	 * @return array<string, int>|null
+	 */
+	public function ids_by_uuid( array $uuids ): ?array {
+		if ( array() === $uuids ) {
+			return array();
+		}
+		$in       = implode( ', ', array_fill( 0, count( $uuids ), '%s' ) );
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$rows  = $this->db->get_results( $this->db->prepare( "SELECT email_id, attempt_uuid FROM %i WHERE attempt_uuid IN ({$in})", array_merge( array( $this->table() ), array_values( $uuids ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s placeholders.
+			$error = '' !== $this->db->last_error;
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+		if ( $error || ! is_array( $rows ) ) {
+			return null;
+		}
+		$out = array();
+		foreach ( $rows as $row ) {
+			if ( is_numeric( $row['email_id'] ?? null ) && is_string( $row['attempt_uuid'] ?? null ) ) {
+				$out[ $row['attempt_uuid'] ] = (int) $row['email_id'];
+			}
+		}
+
+		return $out;
+	}
+
+	/**
 	 * IDs of the oldest emails logged before a time, oldest first, for the
 	 * automatic clean-up (Phase 2, 2D). Read through the `created_gmt` index.
 	 *

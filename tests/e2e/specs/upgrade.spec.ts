@@ -41,6 +41,13 @@ async function expectAccessible( page: Page, root: string ): Promise< void > {
 	if ( ( await page.locator( '.components-modal__frame' ).count() ) > 0 ) {
 		builder = builder.include( '.components-modal__frame' );
 	}
+	// Measure the settled screen: while a dialog fades in, its text is
+	// part-transparent and its contrast reads too low.
+	await page.waitForFunction( () =>
+		document
+			.getAnimations()
+			.every( ( animation ) => animation.playState !== 'running' )
+	);
 	const results = await builder.analyze();
 	expect(
 		results.violations.map(

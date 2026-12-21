@@ -1,6 +1,6 @@
 <?php
 /**
- * Finds the email a caller's own wp_mail() call logged (Phase 2, D57).
+ * Finds the email a caller's own wp_mail() call logged (Phase 2: the test email, D57; resend history, D56).
  *
  * @package WPVibes\WPMailLog
  */
@@ -28,7 +28,7 @@ namespace WPVibes\WPMailLog\Application\Capture;
  * capture with it is considered (claim()), whether or not it is then logged,
  * and the call's own `pre_wp_mail` closes the window before the transport.
  *
- * The claimed email must also be addressed to the armed recipient alone.
+ * The claimed email must also be addressed to exactly the armed recipients.
  * The result fails closed: disarm() returns an ID only when the claimed
  * capture qualified and was logged. A failed capture, or a filter that
  * rewrote the recipient (such as a staging redirect), leaves the test
@@ -44,11 +44,11 @@ final class CaptureTag {
 	private bool $armed = false;
 
 	/**
-	 * Recipient the test is addressed to, lowercase.
+	 * Recipients the call is addressed to, trimmed, lowercase and sorted.
 	 *
-	 * @var string
+	 * @var list<string>
 	 */
-	private string $to = '';
+	private array $to = array();
 
 	/**
 	 * Hook stack the test's own capture runs under.
@@ -82,11 +82,11 @@ final class CaptureTag {
 	 * Starts watching. The caller calls wp_mail() next, from the same place,
 	 * then disarm().
 	 *
-	 * @param string $to The one recipient the email is sent to.
+	 * @param string|string[] $to The recipient, or the exact recipient list (a resend, 2F), the email is sent to.
 	 */
-	public function arm( string $to ): void {
-		$this->armed     = '' !== trim( $to );
-		$this->to        = strtolower( trim( $to ) );
+	public function arm( string|array $to ): void {
+		$this->to        = self::normalized( $to );
+		$this->armed     = array() !== $this->to && ! in_array( '', $this->to, true );
 		$this->stack     = array_merge( self::current_stack(), array( 'wp_mail' ) );
 		$this->claimed   = false;
 		$this->owned     = false;
@@ -107,8 +107,7 @@ final class CaptureTag {
 			return false;
 		}
 		$this->claimed = true;
-		$list          = is_array( $to ) ? array_values( $to ) : ( is_string( $to ) ? explode( ',', $to ) : array() );
-		$this->owned   = 1 === count( $list ) && is_string( $list[0] ) && strtolower( trim( $list[0] ) ) === $this->to;
+		$this->owned   = ( is_array( $to ) || is_string( $to ) ) && self::normalized( $to ) === $this->to;
 
 		return $this->owned;
 	}
@@ -147,13 +146,30 @@ final class CaptureTag {
 		remove_filter( 'pre_wp_mail', array( $this, 'close' ), PHP_INT_MIN );
 		$id              = $this->owned ? $this->logged_id : null;
 		$this->armed     = false;
-		$this->to        = '';
+		$this->to        = array();
 		$this->stack     = array();
 		$this->claimed   = false;
 		$this->owned     = false;
 		$this->logged_id = null;
 
 		return $id;
+	}
+
+	/**
+	 * Recipients compared as a set: each trimmed and lowercase, sorted.
+	 *
+	 * @param mixed $to A recipient string (comma-separated) or list.
+	 * @return list<string>
+	 */
+	private static function normalized( mixed $to ): array {
+		$list = is_array( $to ) ? array_values( $to ) : ( is_string( $to ) ? explode( ',', $to ) : array() );
+		$out  = array();
+		foreach ( $list as $item ) {
+			$out[] = is_string( $item ) ? strtolower( trim( $item ) ) : '';
+		}
+		sort( $out );
+
+		return $out;
 	}
 
 	/**

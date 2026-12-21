@@ -47,10 +47,12 @@ final class ReplayService {
 	 *
 	 * @param SiteUploads                           $uploads Current site's uploads, resolved per call.
 	 * @param (callable(string, string): bool)|null $mover   Upload mover, injectable for tests.
+	 * @param ReplayHistory|null                    $history Records each resend and forward (2F, D56).
 	 */
 	public function __construct(
 		private readonly SiteUploads $uploads,
 		?callable $mover = null,
+		private readonly ?ReplayHistory $history = null,
 	) {
 		$this->mover = $mover ?? static fn( string $from, string $to ): bool => move_uploaded_file( $from, $to );
 	}
@@ -119,7 +121,7 @@ final class ReplayService {
 				$attachments[ $moved['name'] ] = $moved['path'];
 			}
 
-			return wp_mail( $email, $record->subject, $record->message, self::without_routing_headers( $headers ), $attachments );
+			return $this->sent( $record, $type, array( $email ), fn(): bool => wp_mail( $email, $record->subject, $record->message, self::without_routing_headers( $headers ), $attachments ) );
 		} finally {
 			self::delete_all( $temporary );
 		}
@@ -197,7 +199,27 @@ final class ReplayService {
 			}
 		}
 
-		return wp_mail( $to, $record->subject, $record->message, self::without_routing_headers( $record->header_text() ), $files );
+		return $this->sent( $record, $type, $to, fn(): bool => wp_mail( $to, $record->subject, $record->message, self::without_routing_headers( $record->header_text() ), $files ) );
+	}
+
+	/**
+	 * Calls wp_mail() through $send, recording the resend or forward in the
+	 * history when there is one.
+	 *
+	 * @param StoredEmail $record Original email.
+	 * @param string      $type   `resend` or `forward`.
+	 * @param string[]    $to     Recipients wp_mail() is called with.
+	 * @param callable    $send   Calls wp_mail().
+	 *
+	 * @phpstan-param list<string> $to
+	 * @phpstan-param callable(): bool $send
+	 */
+	private function sent( StoredEmail $record, string $type, array $to, callable $send ): bool {
+		if ( null === $this->history ) {
+			return $send();
+		}
+
+		return (bool) $this->history->around( $record->email_id, $type, $to, $send );
 	}
 
 	/**
