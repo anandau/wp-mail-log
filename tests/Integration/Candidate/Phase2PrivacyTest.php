@@ -25,6 +25,13 @@ use WPVibes\WPMailLog\Rest\V1\V1Id;
 final class Phase2PrivacyTest extends V2TestCase {
 
 	/**
+	 * What wp_mail() went on to send, as pre_wp_mail receives it.
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	private array $outbound = array();
+
+	/**
 	 * Starts with default settings and capture on.
 	 */
 	public function set_up(): void {
@@ -32,6 +39,29 @@ final class Phase2PrivacyTest extends V2TestCase {
 		delete_option( SettingsStore::OPTION );
 		delete_option( PrivacySkipCounter::OPTION );
 		$this->runtime->boot_capture();
+		$this->outbound = array();
+		add_filter( 'pre_wp_mail', array( $this, 'record_outbound' ), PHP_INT_MAX, 2 );
+	}
+
+	/**
+	 * Stops recording.
+	 */
+	public function tear_down(): void {
+		remove_filter( 'pre_wp_mail', array( $this, 'record_outbound' ), PHP_INT_MAX );
+		parent::tear_down();
+	}
+
+	/**
+	 * Records each email's final arguments; changes nothing.
+	 *
+	 * @param mixed                $result Short-circuit value.
+	 * @param array<string, mixed> $atts   wp_mail() arguments after the wp_mail filter.
+	 * @return mixed
+	 */
+	public function record_outbound( mixed $result, array $atts ): mixed {
+		$this->outbound[] = $atts;
+
+		return $result;
 	}
 
 	/**
@@ -216,20 +246,14 @@ final class Phase2PrivacyTest extends V2TestCase {
 	}
 
 	/**
-	 * The last email the mock mailer sent.
+	 * The last email wp_mail() went on to send.
 	 *
-	 * @return array{to: string, subject: string, body: string, header: string}
+	 * @return array<string, mixed>
 	 */
-	private static function sent(): array {
-		$mailer = tests_retrieve_phpmailer_instance();
-		$sent   = $mailer->get_sent( count( $mailer->mock_sent ) - 1 );
+	private function sent(): array {
+		$this->assertNotSame( array(), $this->outbound );
 
-		return array(
-			'to'      => (string) $sent->to[0][0],
-			'subject' => (string) $sent->subject,
-			'body'    => (string) $sent->body,
-			'header'  => (string) $sent->header,
-		);
+		return $this->outbound[ count( $this->outbound ) - 1 ];
 	}
 
 	/**
@@ -249,8 +273,8 @@ final class Phase2PrivacyTest extends V2TestCase {
 		$this->assertTrue( $settings->privacy()->log_content, 'The cache still says content is logged.' );
 
 		$this->assertTrue( wp_mail( 'a@example.test', 'Private', 'Secret body', 'X-Token: 1' ) );
-		$this->assertSame( 'Secret body', trim( self::sent()['body'] ) );
-		$this->assertStringContainsString( 'X-Token: 1', self::sent()['header'] );
+		$this->assertSame( 'Secret body', $this->sent()['message'] );
+		$this->assertSame( 'X-Token: 1', $this->sent()['headers'] );
 		$row = $this->stored()[0];
 		$this->assertSame( '', $row['message'] );
 		$this->assertSame( PrivacyRules::MARKER, $row['headers'] );
@@ -262,7 +286,7 @@ final class Phase2PrivacyTest extends V2TestCase {
 			)
 		);
 		$this->assertTrue( wp_mail( 'b@example.test', 'Drop me', 'Body' ) );
-		$this->assertSame( 'Drop me', self::sent()['subject'] );
+		$this->assertSame( 'Drop me', $this->sent()['subject'] );
 		$this->assertCount( 1, $this->stored() );
 	}
 
@@ -279,8 +303,8 @@ final class Phase2PrivacyTest extends V2TestCase {
 			remove_filter( 'query', $filter );
 		}
 
-		$this->assertSame( 'Hello', self::sent()['subject'] );
-		$this->assertSame( 'Body text', trim( self::sent()['body'] ) );
+		$this->assertSame( 'Hello', $this->sent()['subject'] );
+		$this->assertSame( 'Body text', $this->sent()['message'] );
 		$this->assertSame( array(), $this->stored() );
 		$this->assertSame( 1, ( new \WPVibes\WPMailLog\Infrastructure\WordPress\OptionOmissionRecorder() )->totals()['capture_error']['count'] );
 	}

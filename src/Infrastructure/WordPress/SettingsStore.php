@@ -57,8 +57,8 @@ final class SettingsStore {
 	 * @param int       $lock_wait Seconds a save waits for another (tests use 0).
 	 */
 	public function __construct( ?wpdb $db = null, private readonly int $lock_wait = self::LOCK_WAIT ) {
-		global $wpdb;
-		$this->db = $db ?? $wpdb;
+		$global   = $GLOBALS['wpdb'] ?? null;
+		$this->db = $db ?? ( $global instanceof wpdb ? $global : throw new \LogicException( 'No database connection.' ) );
 	}
 
 	/**
@@ -150,9 +150,10 @@ final class SettingsStore {
 			if ( ! $row->put( $settings ) ) {
 				return false;
 			}
-			$stored = $row->get();
+			$check  = new OptionRow( $this->db, self::OPTION );
+			$stored = $check->get();
 
-			return ! $row->failed() && $stored === $settings;
+			return ! $check->failed() && $stored === $settings;
 		} finally {
 			$lock->release();
 		}
