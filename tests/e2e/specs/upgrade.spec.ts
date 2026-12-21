@@ -208,9 +208,12 @@ test( 'deletes the old table only after the warning is confirmed', async ( {
 		page.getByRole( 'heading', { name: 'Step 4 of 4: Done' } )
 	).toBeVisible();
 	await expect(
-		page.getByText(
-			'The old table was deleted. Every email is logged in the new table.'
-		)
+		// The notice text is also in the screen-reader announcement region.
+		page
+			.getByText(
+				'The old table was deleted. Every email is logged in the new table.'
+			)
+			.first()
 	).toBeVisible();
 	await expectAccessible( page, '#wml-old-log-root' );
 
