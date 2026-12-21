@@ -60,11 +60,12 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
         - [x] PR #41 (`57d147f`): the screen: search box, status tabs, folded filter builder with every 1.1.6 date preset and chips, row actions, Bulk actions menu, failure banner, filters in the page address, menu label "Email Logs"; Codex approved in round 1.
         - [x] PR #42 (`d68bcff`), bulk resend: Resend in the Bulk actions menu, at most 50 at once; every recipient starts unticked, one "Send to all original recipients" box, any address can be unticked (D27 still applies); skipped emails say why; sent one at a time through the single-resend route, with a result per email.
         - The side panel is not in beta.2 (see the next item).
-    - [ ] After beta.2 (next build):
+    - [ ] After beta.2 (beta.3):
       - [x] PR #43 (`e2bbdc8`): side panel, the last D45 slice; Codex approved in round 1.
       - [x] PR #45 (`52b6714`): screenshots of the bulk resend dialog and its results.
       - [x] PR #46 (`5f2ba0b`): tab separators and row checkbox alignment; Codex approved in round 0.
-      - [ ] D48 old-table migration wizard (branch `feature/migration-wizard`): Review, Migrate, Clean up, Done; "old table" / "new table" wording.
+      - [x] PR #47 (`1a3e286`): D48 old-table migration wizard (Review, Migrate, Clean up, Done; "old table" / "new table" wording); Codex approved in round 1.
+      - [ ] `2.0.0-beta.3` (D49): version bump PR, then Anand tags `v2.0.0-beta.3`.
 - [ ] Private dependency (review-reminder) packaging: D13 A decided 2026-12-20 (pinned version added at release build time); built in 1F-2. Needs Anand's read-only deploy key (docs/RELEASING.md).
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
 - [ ] Phases 2–4: not begun ([#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
