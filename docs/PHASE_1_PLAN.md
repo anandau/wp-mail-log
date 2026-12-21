@@ -150,7 +150,7 @@ Delivered in two parts, both inactive:
 - counts of emails that could not be logged (D31) and the D26 failure panel;
 - old rows shown read-only in the main list (D35 B).
 - failure markers and the "Failed" label for one-email requests, and the "Requests with a failure" filter (D38 B);
-- a short explanation in the readme that "logged" means WordPress handed the email on, not that it was delivered (Anand removed the on-screen note on 2026-12-21).
+- a short explanation in the readme that "logged" means WordPress handed the email on, not that it was delivered (the on-screen note was removed by D46).
 
 No placeholders. Accessibility and i18n are checked, and Playwright covers behavior.
 
