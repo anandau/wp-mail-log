@@ -303,6 +303,107 @@ final class Phase2TestEmailTest extends V2TestCase {
 	}
 
 	/**
+	 * Sends the test through a mock PHPMailer whose send callback
+	 * (`action_function`, run outside any WordPress hook) sends an email to
+	 * the same recipient once.
+	 *
+	 * @param callable|null $setup Extra filters for the test's own call; removed after.
+	 * @return array<string, mixed> The route's data.
+	 */
+	private function send_with_transport_callback( ?callable $setup = null ): array {
+		remove_filter( 'pre_wp_mail', array( $this, 'fake_transport' ), 10 );
+		$GLOBALS['phpmailer'] = new CallbackMailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Swaps the test suite's mock mailer, as reset_phpmailer_instance() does.
+		$callback             = static function ( $mailer ): void {
+			$mailer->action_function = static function (): void {
+				static $done = false;
+				if ( ! $done ) {
+					$done = true;
+					wp_mail( 'admin@example.test', 'Sent from the transport callback', 'Body' );
+				}
+			};
+		};
+		add_action( 'phpmailer_init', $callback );
+		$cleanup = null === $setup ? null : $setup();
+		try {
+			return $this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
+		} finally {
+			remove_action( 'phpmailer_init', $callback );
+			if ( is_callable( $cleanup ) ) {
+				$cleanup();
+			}
+			reset_phpmailer_instance();
+		}
+	}
+
+	/**
+	 * Review round 2 F1: a transport callback's email is not marked when the
+	 * test's own insert failed.
+	 */
+	public function test_a_transport_callback_email_is_not_marked_when_the_test_was_not_logged(): void {
+		$data = $this->send_with_transport_callback(
+			static function (): callable {
+				$break = static fn( string $query ): string => str_starts_with( ltrim( $query ), 'INSERT' ) && str_contains( $query, 'Test email from WP Mail Log' ) ? 'SELECT broken FROM' : $query;
+				add_filter( 'query', $break );
+
+				return static fn() => remove_filter( 'query', $break );
+			}
+		);
+
+		$this->assertTrue( $data['sent'] );
+		$this->assertNull( $data['email_id'] );
+		$this->assertSame( array( 'Sent from the transport callback' => 'captured' ), array_column( $this->stored(), 'origin', 'subject' ) );
+	}
+
+	/**
+	 * Review round 2 F1: a transport callback's email is not marked when a
+	 * filter rewrote the test's recipient.
+	 */
+	public function test_a_transport_callback_email_is_not_marked_when_the_recipient_was_rewritten(): void {
+		$data = $this->send_with_transport_callback(
+			static function (): callable {
+				$redirect = static function ( array $atts ): array {
+					if ( 'Test email from WP Mail Log' === $atts['subject'] ) {
+						$atts['to'] = 'staging@example.test';
+					}
+
+					return $atts;
+				};
+				add_filter( 'wp_mail', $redirect, 10 );
+
+				return static fn() => remove_filter( 'wp_mail', $redirect, 10 );
+			}
+		);
+
+		$this->assertTrue( $data['sent'] );
+		$this->assertNull( $data['email_id'] );
+		$this->assertSame(
+			array(
+				'Test email from WP Mail Log'      => 'captured',
+				'Sent from the transport callback' => 'captured',
+			),
+			array_column( $this->stored(), 'origin', 'subject' )
+		);
+	}
+
+	/**
+	 * Review round 2 F1: with a transport callback, the test itself is still
+	 * the one marked.
+	 */
+	public function test_the_test_is_marked_despite_a_transport_callback_email(): void {
+		$data   = $this->send_with_transport_callback();
+		$stored = $this->stored();
+
+		$this->assertSame(
+			array(
+				'Test email from WP Mail Log'      => 'test',
+				'Sent from the transport callback' => 'captured',
+			),
+			array_column( $stored, 'origin', 'subject' )
+		);
+		$this->assertSame( (int) $stored[0]['email_id'], $data['email_id'] );
+	}
+
+	/**
 	 * Review round 1 F1: an email to the same recipient sent from a send
 	 * result hook after the test is not marked; the test is.
 	 */

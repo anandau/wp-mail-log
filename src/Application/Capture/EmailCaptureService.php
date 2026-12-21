@@ -64,10 +64,11 @@ final class EmailCaptureService {
 	 * @return mixed The same arguments.
 	 */
 	public function on_wp_mail( mixed $atts ): mixed {
-		$call = $this->request->begin_call();
+		$call  = $this->request->begin_call();
+		$owned = $this->tag->claim( is_array( $atts ) ? ( $atts['to'] ?? null ) : null );
 		try {
 			if ( is_array( $atts ) ) {
-				$this->capture( $atts, $call );
+				$this->capture( $atts, $call, $owned );
 			} else {
 				$this->record( Omission::CAPTURE_ERROR ); // Another filter returned a non-array; nothing reliable to store.
 			}
@@ -82,10 +83,11 @@ final class EmailCaptureService {
 	/**
 	 * Stores one email.
 	 *
-	 * @param array<mixed> $atts wp_mail() arguments.
-	 * @param int          $call Call number.
+	 * @param array<mixed> $atts  wp_mail() arguments.
+	 * @param int          $call  Call number.
+	 * @param bool         $owned Whether it is the test email's own capture.
 	 */
-	private function capture( array $atts, int $call ): void {
+	private function capture( array $atts, int $call, bool $owned ): void {
 		if ( ! $this->provisioner->is_ready() ) {
 			$this->record( Omission::STORAGE_NOT_READY );
 			return;
@@ -109,7 +111,9 @@ final class EmailCaptureService {
 			$this->record( Omission::INSERT_FAILED );
 			return;
 		}
-		$this->tag->logged( $id, $atts['to'] ?? null );
+		if ( $owned ) {
+			$this->tag->logged( $id );
+		}
 
 		$increment = array( self::REVIEW_REMINDER, 'increment' );
 		if ( class_exists( self::REVIEW_REMINDER ) && is_callable( $increment ) ) {
