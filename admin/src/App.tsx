@@ -470,7 +470,9 @@ export function App() {
 							{ statusLabel( status ) }
 						</Button>
 						{ index < TABS.length - 1 && (
-							<span aria-hidden="true">{ ' | ' }</span>
+							<span className="wml-tab-sep" aria-hidden="true">
+								|
+							</span>
 						) }
 					</li>
 				) ) }
