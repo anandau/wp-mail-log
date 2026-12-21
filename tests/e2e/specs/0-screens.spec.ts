@@ -268,7 +268,8 @@ test( 'bulk resend (D45)', async ( { page } ) => {
 	await expect( dialog ).toContainText( 'could not be confirmed' );
 	await shot( page, 'replay-08-bulk-results' );
 	await page.unrouteAll();
-	await dialog.getByRole( 'button', { name: 'Close' } ).click();
+	await page.keyboard.press( 'Escape' );
+	await expect( dialog ).toHaveCount( 0 );
 } );
 
 test( 'results of resend, forward and delete (simulated)', async ( {
