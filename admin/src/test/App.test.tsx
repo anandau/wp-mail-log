@@ -746,6 +746,108 @@ describe( 'App', () => {
 		expect( container.textContent ).toContain( 'inline images' );
 	} );
 
+	it( 'a late detail load cannot replace the open dialog (F2)', async () => {
+		const first = summary( {
+			id: 1,
+			subject: 'First',
+			recipients: [ 'a@example.test' ],
+		} );
+		const second = summary( {
+			id: 2,
+			subject: 'Second',
+			recipients: [ 'b@example.test' ],
+		} );
+		fetchMock.mockResolvedValueOnce( page( [ first, second ] ) );
+		await render();
+
+		let resolveFirst: ( value: unknown ) => void = () => undefined;
+		let resolveSecond: ( value: unknown ) => void = () => undefined;
+		fetchMock
+			.mockImplementationOnce(
+				() => new Promise( ( done ) => ( resolveFirst = done ) )
+			)
+			.mockImplementationOnce(
+				() => new Promise( ( done ) => ( resolveSecond = done ) )
+			);
+		await click( labelled( 'Forward “First”' ) );
+		await click( labelled( 'Forward “Second”' ) );
+		await act( async () => resolveSecond( detail( second ) ) );
+		const to = document.querySelector(
+			'.components-modal__frame input[type=email]'
+		) as HTMLInputElement;
+		await type( to, 'someone@example.test' );
+		await act( async () => resolveFirst( detail( first ) ) );
+
+		const frame = document.querySelector(
+			'.components-modal__frame'
+		) as HTMLElement;
+		expect( frame.textContent ).toContain( 'Subject: Second' );
+		expect(
+			( frame.querySelector( 'input[type=email]' ) as HTMLInputElement )
+				.value
+		).toBe( 'someone@example.test' );
+	} );
+
+	it( 'a detail load finishing after Cancel opens nothing (F2)', async () => {
+		const item = summary( { recipients: [ 'a@example.test' ] } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( item ) );
+		await click( labelled( 'Resend “Welcome”' ) );
+		await click( button( 'Cancel' ) );
+
+		let resolveLate: ( value: unknown ) => void = () => undefined;
+		fetchMock.mockImplementationOnce(
+			() => new Promise( ( done ) => ( resolveLate = done ) )
+		);
+		await click( labelled( 'Forward “Welcome”' ) );
+		// A newer replay from another row action wins.
+		fetchMock.mockResolvedValueOnce( detail( item ) );
+		await click( labelled( 'Resend “Welcome”' ) );
+		expect( document.body.textContent ).toContain( 'Resend to 0' );
+		await act( async () => resolveLate( detail( item ) ) );
+		expect( document.body.textContent ).toContain( 'Resend to 0' );
+		expect( document.body.textContent ).not.toContain( 'Forward to' );
+	} );
+
+	it( 'a dialog for another email starts with nothing ticked (F2)', async () => {
+		const shared = [ 'same@example.test' ];
+		const first = summary( {
+			id: 1,
+			subject: 'First',
+			recipients: shared,
+		} );
+		const second = summary( {
+			id: 2,
+			subject: 'Second',
+			recipients: shared,
+		} );
+		fetchMock.mockResolvedValueOnce( page( [ first, second ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( first ) );
+		await click( labelled( 'Resend “First”' ) );
+		await click(
+			document.querySelector(
+				'.components-modal__frame input[type=checkbox]'
+			) as HTMLInputElement
+		);
+		expect( button( 'Resend to 1' ).disabled ).toBe( false );
+		fetchMock.mockResolvedValueOnce( detail( second ) );
+		await click( labelled( 'Resend “Second”' ) );
+		expect( document.body.textContent ).toContain( 'Subject: Second' );
+		expect( button( 'Resend to 0' ).disabled ).toBe( true );
+	} );
+
+	it( 'applying the filter panel keeps a tab or search changed meanwhile (F1)', async () => {
+		fetchMock.mockResolvedValue( page() );
+		await render();
+		await click( button( 'Filters' ) );
+		await click( button( 'Failed' ) );
+		await click( button( 'Apply filters' ) );
+		expect( lastPath() ).toContain( 'status=failed' );
+		expect( window.location.search ).toContain( 'wml_status=failed' );
+	} );
+
 	it( 'old-log rows offer only View', async () => {
 		fetchMock.mockResolvedValueOnce( page( [ oldRow() ] ) );
 		await render();
