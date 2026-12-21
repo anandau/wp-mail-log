@@ -81,9 +81,9 @@ test( 'downloads the log details, then with content', async ( { page } ) => {
 		line.includes( 'Order confirmation [fail]' )
 	);
 	expect( failed ).toContain( ',Failed,' );
-	expect( lines.some( ( line ) => line.includes( ',"Not tracked (old table)",' ) ) ).toBe(
-		true
-	);
+	expect(
+		lines.some( ( line ) => line.includes( ',"Not tracked (old table)",' ) )
+	).toBe( true );
 	expect( details ).not.toContain( 'Welcome from the old log.' );
 
 	const full = await download( page, true );
