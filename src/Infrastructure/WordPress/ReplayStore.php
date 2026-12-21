@@ -158,11 +158,12 @@ final class ReplayStore {
 			$ids  = array();
 			$last = $after;
 			foreach ( $rows as $row ) {
-				$last     = max( $last, is_numeric( $row['replay_id'] ?? null ) ? (int) $row['replay_id'] : 0 );
+				$id       = is_numeric( $row['replay_id'] ?? null ) ? (int) $row['replay_id'] : 0;
 				$original = $row['original_uuid'] ?? null;
 				$copy     = $row['new_uuid'] ?? null;
-				if ( ! isset( $live[ (string) $original ] ) && ( ! is_string( $copy ) || ! isset( $live[ $copy ] ) ) ) {
-					$ids[] = (int) $row['replay_id'];
+				$last     = max( $last, $id );
+				if ( $id > 0 && ! ( is_string( $original ) && isset( $live[ $original ] ) ) && ! ( is_string( $copy ) && isset( $live[ $copy ] ) ) ) {
+					$ids[] = $id;
 				}
 			}
 			$deleted = 0;
