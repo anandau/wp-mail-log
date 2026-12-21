@@ -10,7 +10,7 @@
 | D06 | PHP minimum 8.1+ in rebuilt plugin | Accepted explicitly by Anand |
 | D07 | Preserve wml/v1 contract and introduce v2 incrementally | Proposed; secure fixes documented |
 | D08 | Retention disabled on upgrade even if dormant old setting is true | Mandatory safety gate for proposed retention |
-| D09 | Scope of extended payload and downgrade-safe replay | Open; no silent truncation or replay |
+| D09 | Scope of extended payload and downgrade-safe replay | Closed by D34 (full storage) and D55 A (attachments by reference); no silent truncation or replay |
 | D10 | Analytics outcome coverage, no historical inference | Required truthfulness rule |
 | D11 | Read-only abilities first, opt-in, no raw PII by default | Proposed; separate permission design |
 | D12 | Human-coordinated Claude/Codex PR review, owner merge | Proposed based on Webhook Craft |
@@ -51,12 +51,12 @@
 | D48 | The old-table screen becomes a four-step wizard (mock-up "Old table migration wizard"): Review (numbers, CSV, "Migrate to the new table" or "I don't need them"), Migrate (All / 30 / 7 days, progress, pause, resume, cancel), Clean up (migrated and skipped only; "Delete old table" behind the D36 warning, or "Keep it for now"), Done. The step comes from the site's state. Wording: "old table" and "new table", "migrate"; menu "Migrate old table"; the "Old log" tag and tab become "Old table". Same D36 server actions | Anand 2026-12-21: "Migration from old to new should act like a multi step wizard, showing stats, migration and once done, ask to delete old table and done."; on the mock-up: "after copy done - 410 copied, 0 already in the new log, 0 skipped. This already in new log gives confusion only mention copied and skipped. Delete old log, should be delete old table. We should make it clear that we are migration data from old table to new table. not old log to new log."; then "go ahead" |
 | D49 | Ship `2.0.0-beta.3` from `modernization` with the side panel (PR #43), list polish (PR #46) and the D48 migration wizard (PR #47); same beta-first flow as D14 | Anand 2026-12-21, asked "Should I prepare the 2.0.0-beta.3 version bump PR?": "yes" |
 | D50 | Start Phase 2 (email management, privacy and diagnostics; [plan](PHASE_2_PLAN.md)) while 2.0.0 is in beta | Anand 2026-12-21: "I think we should proceedd with Phase 2. This will actually give us an edge. what we have did so far is already covered with our existing plguin, just a new code base." |
-| D51 | How 2.0.0 final and Phase 2 share the branch | Open (Phase 2 plan); recommended A: `release/2.0` from `854b26f` |
-| D52 | Retention default and scope | Open (Phase 2 plan); recommended A: off everywhere until switched on, new table only |
-| D53 | Privacy controls for future emails | Open (Phase 2 plan); recommended A: content switch plus rules |
-| D54 | Content of the email log CSV export | Open (Phase 2 plan); recommended A: metadata unless ticked |
-| D55 | Attachment storage (closes D09) | Open (Phase 2 plan); recommended A: references only |
-| D56 | Resend history storage (DDL under D20) | Open (Phase 2 plan); recommended A: `wml_replays` table |
-| D57 | Test email | Open (Phase 2 plan); recommended A: any address, logged as Test, 5 a minute |
+| D51 | How 2.0.0 final and Phase 2 share the branch | Anand 2026-12-21, asked to choose D51–D57: "We will release 2.0 after phase 2 is done. so do what you feel appropriate": **C**, Phase 2 ships in 2.0.0; no separate 2.0 branch; further betas are `2.0.0-beta.N` |
+| D52 | Retention default and scope | Same answer: **A** (Claude Code's recommendation), off everywhere until switched on, new table only |
+| D53 | Privacy controls for future emails | Same answer: **A**, content switch plus rules, future emails only |
+| D54 | Content of the email log CSV export | Same answer: **A**, metadata unless ticked |
+| D55 | Attachment storage (closes D09) | Same answer: **A**, references only; closes D09 |
+| D56 | Resend history storage (DDL under D20) | Same answer: **A**, `wml_replays` with the DDL in the Phase 2 plan (approved under D20) |
+| D57 | Test email | Same answer: **A**, any address, logged as Test, 5 a minute |
 
 Accepted decisions and required constraints must not be silently changed. Design candidates are not authorization to implement later phases. Record changes with date and owner rationale in docs/adr/.

@@ -1,15 +1,15 @@
 # Phase 2 plan: email management, privacy and diagnostics
 
-Status: plan for owner review ([issue #6](https://github.com/anandau/wp-mail-log/issues/6)). Target: 2.1 candidate (ROADMAP.md). No release is implied. Starting point: `modernization` at `854b26f` (`v2.0.0-beta.3`).
+Status: plan for review ([issue #6](https://github.com/anandau/wp-mail-log/issues/6)); decisions D51–D57 made. Target: **2.0.0**, which is released only after Phase 2 is done (D51 C); further betas are `2.0.0-beta.N`. No release is implied. Starting point: `modernization` at `854b26f` (`v2.0.0-beta.3`).
 
 ## Authorization and fixed constraints
 - **Start (D50).** Anand authorized Phase 2 on 2026-12-21, while 2.0.0 is still in beta. Progression within the phase follows D29: Claude Code works through the checkpoints below in order and merges each into `modernization` after Codex approves the exact head and all CI passes.
 - **Hard stops that apply here** (`.ai/policy.md`):
   - retention and privacy behavior: D52 and D53;
-  - production schema: D56; the exact DDL is approved before it is implemented (D20);
-  - release, versions and publishing (D51).
-  
-  Every open decision below needs Anand's answer before the checkpoint that depends on it is built.
+  - production schema: D56, whose exact DDL below is approved (D20); any other DDL needs a new approval;
+  - release, versions and publishing (D51): each beta bump and tag is still Anand's.
+
+  D51–D57 are decided (below). A change to what they decide needs Anand again.
 - **Unchanged rules:**
   - no real email, credentials or customer data in tests; fake transports and disposable WordPress only;
   - logging never blocks or alters sending;
@@ -89,29 +89,30 @@ Status: plan for owner review ([issue #6](https://github.com/anandau/wp-mail-log
   ```
 
   `new_id` is `NULL` when the new email could not be logged. Deleting an email (by hand or by retention) deletes its history rows.
-- **Downgrade:** v1.1.6 and 2.0 ignore this table. Deleting the old table (D36) doesn't affect it.
+- **Downgrade:** v1.1.6 and 2.0.0-beta.3 ignore this table. Deleting the old table (D36) doesn't affect it.
 
 ### 2G: Attachments (D55)
 - **Missing or unsafe attachments:** the panel and the list say clearly when an attachment is missing, outside uploads, or was not logged (2E). This is mostly in place already; 2G covers the cases that remain.
 - **No file copies:** under the recommended D55 A, attachments stay as references to the files on the site. WP Mail Log does not copy them, so a deleted file means that email cannot be resent.
 
-## Decisions needed from Anand
-Each lists the options and a recommendation; the checkpoint waits for the answer.
+## Decisions (made 2026-12-21)
+Anand 2026-12-21, asked to choose D51–D57: "We will release 2.0 after phase 2 is done. so do what you feel appropriate". D51 is therefore **C** (Phase 2 ships in 2.0.0, no separate 2.0 branch), and D52–D57 take the recommended option **A** as described in the checkpoints above.
 
-| ID | Question | Options | Recommendation |
+
+| ID | Question | Options | Decided |
 |---|---|---|---|
-| D51 | How 2.0.0 final and Phase 2 share the branch | **A.** Cut `release/2.0` from `854b26f` now. Beta fixes go there (and are merged back), 2.0.0 final is tagged from it, and Phase 2 merges into `modernization` meanwhile. **B.** Pause Phase 2 merges until 2.0.0 is final. **C.** Fold Phase 2 into 2.0.0. | **A**: testing isn't blocked and 2.0.0 stays small. |
-| D52 | Retention default and scope | **A.** Off everywhere until switched on; new table only; daily batched delete, preview and confirm (2D). **B.** As A, but on by default for new installs (90 days). | **A**: nothing is ever deleted without the administrator's choice. |
+| D51 | How 2.0.0 final and Phase 2 share the branch | **A.** Cut `release/2.0` from `854b26f` now. Beta fixes go there (and are merged back), 2.0.0 final is tagged from it, and Phase 2 merges into `modernization` meanwhile. **B.** Pause Phase 2 merges until 2.0.0 is final. **C.** Fold Phase 2 into 2.0.0. | **C** (Anand): 2.0.0 is released after Phase 2. |
+| D52 | Retention default and scope | **A.** Off everywhere until switched on; new table only; daily batched delete, preview and confirm (2D). **B.** As A, but on by default for new installs (90 days). | **A** |
 | D53 | Privacy controls | **A.** Global "log message content" switch, plus rules (plugin, recipient, subject) with "don't log" or "log without content", future emails only (2E). **B.** Only the global switch. **C.** None in 2.1. | **A** |
 | D54 | Export content | **A.** Metadata by default; message and headers only when ticked; filtered view; 100,000-row cap (2C). **B.** Always the full content. | **A** |
-| D55 | Attachment storage | **A.** Keep references only (no copies); clear "missing" states (2G); closes D09. **B.** Optionally copy attachments into a protected folder, with a size cap, so resend works after the file is gone. | **A**: copies hold customer files (invoices, IDs) and grow the site; B can come later if asked for. |
-| D56 | Resend history storage | **A.** The new `wml_replays` table above (DDL approved here, under D20). **B.** No history table: show only "Resent" on the new email, inferred from the request. | **A**: B can't link bulk resends reliably. |
+| D55 | Attachment storage | **A.** Keep references only (no copies); clear "missing" states (2G); closes D09. **B.** Optionally copy attachments into a protected folder, with a size cap, so resend works after the file is gone. | **A** |
+| D56 | Resend history storage | **A.** The new `wml_replays` table above (DDL approved here, under D20). **B.** No history table: show only "Resent" on the new email, inferred from the request. | **A**, DDL as in 2F |
 | D57 | Test email | **A.** As 2B: any address, logged and marked "Test", limited to 5 a minute. **B.** Only the administrator's own address. | **A** |
 
 ## Tests and gates
 - PHPUnit integration tests for each route, setting and cron job. Retention uses a disposable database with synthetic rows, including concurrent runs and a time budget. A privacy rule must never change what `wp_mail()` sends or returns.
 - Jest for each screen. Playwright with axe for Settings, the test email, export, retention confirmation and resend history; screenshots added to `0-screens.spec.ts`.
-- Package smoke: upgrade from 1.1.6 and from 2.0, downgrade to 2.0 and 1.1.6, and re-upgrade, checking that `wpv_wml_settings`, the old table and `wml_emails` rows are unchanged where Phase 2 doesn't own them.
+- Package smoke: upgrade from 1.1.6 and from 2.0.0-beta.3, downgrade to 2.0.0-beta.3 and 1.1.6, and re-upgrade, checking that `wpv_wml_settings`, the old table and `wml_emails` rows are unchanged where Phase 2 doesn't own them.
 - Exact-SHA Codex review on every checkpoint; full GitHub CI.
 
 ## Out of scope for Phase 2
@@ -124,5 +125,5 @@ Each lists the options and a recommendation; the checkpoint waits for the answer
 ## Acceptance for Phase 2 as a whole
 - Nothing is deleted, hidden or left unlogged unless an administrator chose it on the Settings screen, and the screen shows what each choice did.
 - Sending is unchanged with every Phase 2 feature on or off, including broken rules and failed cron runs.
-- Downgrade to 2.0 and 1.1.6 still works, with their data unchanged.
+- Downgrade to 2.0.0-beta.3 and 1.1.6 still works, with their data unchanged.
 - Each checkpoint has Codex approval at its exact head and green CI.
