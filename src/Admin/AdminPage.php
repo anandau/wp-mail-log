@@ -35,6 +35,15 @@ final class AdminPage {
 	public const OLD_LOG_ROOT_ID = 'wml-old-log-root';
 
 	/**
+	 * The Settings screen (Phase 2). The slug is the one v1.1.6 reserved for
+	 * its unused settings page, so the screen ID matches the existing
+	 * `wml/nav_links` entry and the top bar shows on it.
+	 */
+	public const SETTINGS_SLUG    = 'wpv-wpml-settings';
+	public const SETTINGS_SCREEN  = 'wp-mail-log_page_wpv-wpml-settings';
+	public const SETTINGS_ROOT_ID = 'wml-settings-root';
+
+	/**
 	 * Whether the app bundle could not be loaded on this request.
 	 *
 	 * @var bool
@@ -96,6 +105,7 @@ final class AdminPage {
 		if ( current_user_can( self::CAPABILITY ) && ( $this->old_log_exists )() ) {
 			add_submenu_page( self::SLUG, __( 'Migrate old table', 'wpv-wml' ), __( 'Migrate old table', 'wpv-wml' ), self::CAPABILITY, self::OLD_LOG_SLUG, array( $this, 'render_old_log' ), 2 );
 		}
+		add_submenu_page( self::SLUG, __( 'WP Mail Log Settings', 'wpv-wml' ), __( 'Settings', 'wpv-wml' ), self::CAPABILITY, self::SETTINGS_SLUG, array( $this, 'render_settings' ), 3 );
 	}
 
 	/**
@@ -105,7 +115,7 @@ final class AdminPage {
 	 */
 	public function enqueue( string $hook_suffix ): void {
 		wp_enqueue_style( 'wml-admin-style', $this->plugin_url . 'assets/css/admin.css', array(), $this->version() );
-		if ( ! in_array( $hook_suffix, array( self::SCREEN, self::OLD_LOG_SCREEN ), true ) || ! current_user_can( self::CAPABILITY ) ) {
+		if ( ! in_array( $hook_suffix, array( self::SCREEN, self::OLD_LOG_SCREEN, self::SETTINGS_SCREEN ), true ) || ! current_user_can( self::CAPABILITY ) ) {
 			return;
 		}
 
@@ -126,6 +136,7 @@ final class AdminPage {
 					'nonce'     => wp_create_nonce( 'wp_rest' ),
 					'logUrl'    => esc_url_raw( admin_url( 'admin.php?page=' . self::SLUG ) ),
 					'oldLogUrl' => esc_url_raw( self::old_log_url() ),
+					'userEmail' => wp_get_current_user()->user_email,
 					'today'     => wp_date( 'Y-m-d' ),
 					'weekStart' => $this->week_start(),
 				)
@@ -160,6 +171,22 @@ final class AdminPage {
 	 * The old-log screen (D36): the app's root element, or a notice.
 	 */
 	public function render_old_log(): void {
+		$this->render_root( self::OLD_LOG_ROOT_ID );
+	}
+
+	/**
+	 * The Settings screen (Phase 2): the app's root element, or a notice.
+	 */
+	public function render_settings(): void {
+		$this->render_root( self::SETTINGS_ROOT_ID );
+	}
+
+	/**
+	 * A screen's root element, or a notice when the bundle is missing.
+	 *
+	 * @param string $root_id Root element ID.
+	 */
+	private function render_root( string $root_id ): void {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			return;
 		}
@@ -167,7 +194,7 @@ final class AdminPage {
 		if ( $this->missing_build ) {
 			echo '<div class="notice notice-error"><p>' . esc_html__( 'The WP Mail Log screen could not be loaded: its files are missing. Reinstall the plugin.', 'wpv-wml' ) . '</p></div>';
 		} else {
-			echo '<div id="' . esc_attr( self::OLD_LOG_ROOT_ID ) . '"></div>';
+			echo '<div id="' . esc_attr( $root_id ) . '"></div>';
 			echo '<noscript><div class="notice notice-error"><p>' . esc_html__( 'The WP Mail Log screen needs JavaScript.', 'wpv-wml' ) . '</p></div></noscript>';
 		}
 		echo '</div>';
@@ -189,7 +216,7 @@ final class AdminPage {
 				),
 				'wp-mail-log_page_wpv-wpml-settings' => array(
 					'label'   => __( 'Settings', 'wpv-wml' ),
-					'link'    => admin_url( 'admin.php?page=wpv-wml-settings' ),
+					'link'    => admin_url( 'admin.php?page=' . self::SETTINGS_SLUG ),
 					'top_nav' => true,
 				),
 			)

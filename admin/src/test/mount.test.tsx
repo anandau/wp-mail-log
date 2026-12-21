@@ -2,7 +2,12 @@ import { act } from 'react';
 
 import apiFetch from '@wordpress/api-fetch';
 
-import { mount, OLD_LOG_ROOT_ID, ROOT_ELEMENT_ID } from '../index';
+import {
+	mount,
+	OLD_LOG_ROOT_ID,
+	ROOT_ELEMENT_ID,
+	SETTINGS_ROOT_ID,
+} from '../index';
 
 jest.mock( '@wordpress/api-fetch', () => ( {
 	__esModule: true,
@@ -22,6 +27,7 @@ describe( 'mount', () => {
 	afterEach( () => {
 		document.getElementById( ROOT_ELEMENT_ID )?.remove();
 		document.getElementById( OLD_LOG_ROOT_ID )?.remove();
+		document.getElementById( SETTINGS_ROOT_ID )?.remove();
 	} );
 
 	it( 'does nothing when the admin root element is absent', () => {
@@ -65,5 +71,21 @@ describe( 'mount', () => {
 		expect( apiFetch ).toHaveBeenCalledWith( {
 			path: '/wml/v2/old-log/overview',
 		} );
+	} );
+
+	it( 'renders Settings into its root element', async () => {
+		const container = document.createElement( 'div' );
+		container.id = SETTINGS_ROOT_ID;
+		document.body.appendChild( container );
+
+		let mounted = false;
+		await act( async () => {
+			mounted = mount( document );
+		} );
+
+		expect( mounted ).toBe( true );
+		expect( container.querySelector( 'h1' )?.textContent ).toBe(
+			'Settings'
+		);
 	} );
 } );

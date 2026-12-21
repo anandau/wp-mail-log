@@ -149,6 +149,11 @@ export function LogTable( {
 										{ __( 'Old table', 'wpv-wml' ) }
 									</span>
 								) }
+								{ 'test' === item.origin && (
+									<span className="wml-old-tag wml-test-tag">
+										{ __( 'Test', 'wpv-wml' ) }
+									</span>
+								) }
 								<div className="wml-row-actions">
 									<Button
 										variant="link"

@@ -25,10 +25,14 @@ Status: plan for review ([issue #6](https://github.com/anandau/wp-mail-log/issue
 ## Checkpoints (in order; each needs its decisions first)
 
 ### 2A: Settings screen and the stored settings
-- A new **Settings** item under WP Mail Log, for `manage_options` only, and a `wml/v2/settings` route with server-side validation.
-- One new option, `wml_settings`. It is not autoloaded and is created on first save. Each feature's defaults live in code, so a site that never saves keeps the defaults.
-- Uninstall leaves `wml_settings` in place, matching v1.1.6, which keeps its data on uninstall.
-- No feature is switched on by this checkpoint. It ships the screen's frame and the sections that 2C–2E fill in.
+- **The screen:** a new **Settings** item under WP Mail Log, for `manage_options` only.
+  - Its slug, `wpv-wpml-settings`, is the one v1.1.6 reserved for its unused settings page. The screen ID therefore matches the existing `wml/nav_links` entry, and the plugin's top bar shows on it.
+  - The nav entry's link now points at that page; in v1.1.6 it pointed at a slug that never existed.
+- **Built together with 2B.** The screen opens with the test email, so it never shows an empty frame or placeholder controls (UI_UX.md).
+- **Stored settings and their route:** one new option, `wml_settings`, with a `wml/v2/settings` route that validates on the server. They arrive with the first stored setting, retention (2D):
+  - the option is not autoloaded and is created on first save;
+  - each feature's defaults live in code, so a site that never saves keeps the defaults;
+  - uninstall leaves the option in place, matching v1.1.6, which keeps its data on uninstall.
 
 ### 2B: Test email (D57)
 - **Where:** a "Send a test email" form on the Settings screen: recipient (defaults to the administrator's own address), subject and a short message.
@@ -38,6 +42,8 @@ Status: plan for review ([issue #6](https://github.com/anandau/wp-mail-log/issue
   - any `wp_mail_failed` error reported during that call, with its code and message;
   - a link to the logged email.
 - **How it's logged:** as an ordinary email, marked "Test" in the list (`origin = 'test'`, which fits the existing `VARCHAR(10)` column; no DDL).
+  - The mark goes only to an email addressed to the test recipient alone. An email another plugin sends to someone else during the same call is logged as usual.
+  - A filter that rewrites the recipient before capture, such as a staging redirect, leaves the test logged without the mark.
 - **Limit:** at most 5 tests a minute per administrator. Nonce and capability are checked on the route.
 
 ### 2C: CSV export of the email log (D54)
@@ -132,7 +138,8 @@ Anand 2026-12-21, asked to choose D51–D57: "We will release 2.0 after phase 2 
 - Resend history and identity (F1):
   - a link is shown only when both UUIDs exist;
   - after a restore that reuses an `email_id` for a different email, no history is attached to it;
-  - after beta.3 deletes either end and the site upgrades again, the row shows "deleted" and is later removed by the clean-up.
+  - after beta.3 deletes one end and the site upgrades again, the row shows that email as "deleted", with no link (review F3);
+  - when both ends are gone, the daily clean-up removes the row.
 - Exact-SHA Codex review on every checkpoint; full GitHub CI.
 
 ## Out of scope for Phase 2

@@ -53,6 +53,7 @@ final class EmailCaptureService {
 		private readonly RequestContext $request,
 		private readonly SourceResolver $sources,
 		private readonly OmissionRecorder $omissions,
+		private readonly CaptureTag $tag = new CaptureTag(),
 	) {}
 
 	/**
@@ -89,6 +90,7 @@ final class EmailCaptureService {
 			return;
 		}
 
+		$origin  = $this->tag->take( $atts['to'] ?? null ) ?? 'captured';
 		$content = $this->builder->build( $atts );
 		if ( null === $content ) {
 			$this->record( Omission::ENCODING_UNSUPPORTED );
@@ -101,11 +103,15 @@ final class EmailCaptureService {
 			SourceResolver::context(),
 			$this->request->request_id(),
 			$call,
-			gmdate( 'Y-m-d H:i:s' )
+			gmdate( 'Y-m-d H:i:s' ),
+			$origin
 		);
 		if ( null === $id ) {
 			$this->record( Omission::INSERT_FAILED );
 			return;
+		}
+		if ( CaptureTag::TEST === $origin ) {
+			$this->tag->logged( $id );
 		}
 
 		$increment = array( self::REVIEW_REMINDER, 'increment' );

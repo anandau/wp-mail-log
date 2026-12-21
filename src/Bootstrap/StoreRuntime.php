@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WPVibes\WPMailLog\Bootstrap;
 
 use wpdb;
+use WPVibes\WPMailLog\Application\Capture\CaptureTag;
 use WPVibes\WPMailLog\Application\Capture\EmailCaptureService;
 use WPVibes\WPMailLog\Application\Capture\EmailRecordBuilder;
 use WPVibes\WPMailLog\Application\Capture\MailEventObserver;
@@ -72,6 +73,13 @@ final class StoreRuntime {
 	public readonly EmailCaptureService $capture;
 
 	/**
+	 * One-shot origin for the next captured email (test email, D57).
+	 *
+	 * @var CaptureTag
+	 */
+	public readonly CaptureTag $tag;
+
+	/**
 	 * Outcome and failure listener.
 	 *
 	 * @var MailEventObserver
@@ -99,13 +107,15 @@ final class StoreRuntime {
 		$this->emails      = new EmailRepository( $db );
 		$this->failures    = new FailureStore( $db );
 		$this->omissions   = $omissions ?? new OptionOmissionRecorder();
+		$this->tag         = new CaptureTag();
 		$this->capture     = new EmailCaptureService(
 			new EmailRecordBuilder(),
 			$this->emails,
 			$this->provisioner,
 			$this->request,
 			SourceResolver::for_wordpress( $plugin_dir ),
-			$this->omissions
+			$this->omissions,
+			$this->tag
 		);
 		$this->observer    = new MailEventObserver( $this->request, $this->failures, $this->provisioner );
 		$this->maintenance = new StoreMaintenance( $this->provisioner, $this->failures );

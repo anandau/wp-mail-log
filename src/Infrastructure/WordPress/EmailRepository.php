@@ -62,16 +62,18 @@ final class EmailRepository {
 	 * @param string                                                                                                            $request Request ID.
 	 * @param int                                                                                                               $call    Call number, 0 beyond the range.
 	 * @param string                                                                                                            $gmt     Capture time, `Y-m-d H:i:s` UTC.
+	 * @param string                                                                                                            $origin  `captured`, or `test` for a test email (D57).
 	 * @return int|null New email_id, or null when the database refused the row.
 	 */
-	public function insert_captured( array $content, array $source, string $context, string $request, int $call, string $gmt ): ?int {
+	public function insert_captured( array $content, array $source, string $context, string $request, int $call, string $gmt, string $origin = 'captured' ): ?int {
+		$origin = 'test' === $origin ? 'test' : 'captured';
 		$suppress = $this->db->suppress_errors( true );
 		try {
 			$inserted = $this->db->insert(
 				$this->table(),
 				array(
 					'attempt_uuid'      => wp_generate_uuid4(),
-					'origin'            => 'captured',
+					'origin'            => $origin,
 					'created_gmt'       => $gmt,
 					'recipients'        => $content['recipients'],
 					'subject'           => $content['subject'],

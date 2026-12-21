@@ -83,6 +83,8 @@ export interface AdminConfig {
 	nonce: string;
 	logUrl?: string;
 	oldLogUrl?: string;
+	/** The current administrator's address, the test email's default. */
+	userEmail?: string;
 	today?: string;
 	weekStart?: number;
 }
