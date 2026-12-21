@@ -747,6 +747,15 @@ final class LogRoutes {
 				'type'    => 'boolean',
 				'default' => false,
 			),
+			'search'       => array(
+				'type'      => 'string',
+				'maxLength' => LogQuery::SEARCH_MAX,
+			),
+			'status'       => array(
+				'type'    => 'string',
+				'enum'    => LogQuery::STATUSES,
+				'default' => 'all',
+			),
 		);
 	}
 

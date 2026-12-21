@@ -240,15 +240,17 @@ final class EmailRepository {
 	 * @param int      $offset   Rows to skip.
 	 * @param int      $limit    Rows to return.
 	 * @param string[] $requests Request IDs with a stored failure, used when the query asks for them.
+	 * @param int[]    $failed   IDs of emails with the Failed label, used by the failed and logged statuses (D45).
 	 * @return list<array<string, mixed>>
 	 *
 	 * @phpstan-param list<string> $requests
 	 */
-	public function summaries( LogQuery $query, int $offset, int $limit, array $requests ): array {
-		list( $where_sql, $where_values ) = $this->where( $query, $requests );
+	public function summaries( LogQuery $query, int $offset, int $limit, array $requests, array $failed = array() ): array {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed );
 		// Near the end of a large table MySQL otherwise reads and sorts every row
-		// (1D-2: over 10 s at 1.5 million). Request filters keep their own index.
-		$index = null === $query->request_id && ! $query->with_failure ? ' FORCE INDEX (created_gmt)' : '';
+		// (1D-2: over 10 s at 1.5 million). Request filters keep their own index,
+		// and the Failed status (at most 100 IDs, D45) its primary-key lookups.
+		$index = null === $query->request_id && ! $query->with_failure && 'failed' !== $query->status ? ' FORCE INDEX (created_gmt)' : '';
 
 		return self::rows(
 			self::quietly(
@@ -269,11 +271,12 @@ final class EmailRepository {
 	 *
 	 * @param LogQuery $query    Validated query.
 	 * @param string[] $requests Request IDs with a stored failure.
+	 * @param int[]    $failed   IDs of emails with the Failed label, used by the failed and logged statuses (D45).
 	 *
 	 * @phpstan-param list<string> $requests
 	 */
-	public function count( LogQuery $query, array $requests ): ?int {
-		list( $where_sql, $where_values ) = $this->where( $query, $requests );
+	public function count( LogQuery $query, array $requests, array $failed = array() ): ?int {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed );
 		$total                            = self::quietly(
 			$this->db,
 			fn() => $this->db->get_var(
@@ -462,11 +465,12 @@ final class EmailRepository {
 	 *
 	 * @param LogQuery $query    Validated query.
 	 * @param string[] $requests Request IDs with a stored failure.
+	 * @param int[]    $failed   IDs of emails with the Failed label, used by the failed and logged statuses (D45).
 	 * @return array{0: literal-string, 1: list<string>}
 	 *
 	 * @phpstan-param list<string> $requests
 	 */
-	private function where( LogQuery $query, array $requests ): array {
+	private function where( LogQuery $query, array $requests, array $failed = array() ): array {
 		$sql    = '';
 		$values = array();
 		if ( null !== $query->start_date ) {
@@ -489,6 +493,25 @@ final class EmailRepository {
 				$sql   .= ' AND request_id IN (' . implode( ', ', array_fill( 0, count( $requests ), '%s' ) ) . ')';
 				$values = array_merge( $values, $requests );
 			}
+		}
+		if ( 'failed' === $query->status || 'logged' === $query->status ) {
+			$failed = array_values( array_unique( array_filter( array_map( 'intval', $failed ), static fn( int $id ): bool => $id > 0 ) ) );
+			if ( array() === $failed ) {
+				$sql .= 'failed' === $query->status ? ' AND 1 = 0' : '';
+			} else {
+				$sql   .= ( 'failed' === $query->status ? ' AND email_id IN (' : ' AND email_id NOT IN (' ) . implode( ', ', array_fill( 0, count( $failed ), '%d' ) ) . ')';
+				$values = array_merge( $values, array_map( 'strval', $failed ) );
+			}
+		}
+		if ( null !== $query->search ) {
+			$sql     .= ' AND ( subject LIKE %s';
+			$values[] = '%' . $this->db->esc_like( $query->search ) . '%';
+			$encoded  = self::json( $query->search );
+			if ( null !== $encoded ) {
+				$sql     .= ' OR ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s';
+				$values[] = '%' . $this->db->esc_like( substr( $encoded, 1, -1 ) ) . '%';
+			}
+			$sql .= ' )';
 		}
 		list( $filter_sql, $filter_values ) = $this->filter_sql( $query );
 
