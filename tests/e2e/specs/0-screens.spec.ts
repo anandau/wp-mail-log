@@ -699,6 +699,9 @@ test( 'automatic clean-up (Phase 2, 2D)', async ( { page } ) => {
 		retention_max: 3650,
 		last_run: null,
 		next_run: null,
+		log_content: true,
+		privacy_rules: [],
+		privacy_limits: { rules: 50, value: 200 },
 	};
 	// Every settings call is simulated, so nothing is saved or deleted.
 	await fake( page, '/wml/v2/settings', off, { method: 'GET' } );
@@ -737,6 +740,41 @@ test( 'automatic clean-up (Phase 2, 2D)', async ( { page } ) => {
 	await page.getByRole( 'button', { name: 'Turn on clean-up' } ).click();
 	await expect( section ).toContainText( 'Next clean-up:' );
 	await shot( page, 'settings-07-cleanup-on' );
+	await page.unrouteAll();
+
+	// Privacy rules (2E): simulated too.
+	await fake(
+		page,
+		'/wml/v2/settings',
+		{
+			...off,
+			log_content: true,
+			privacy_rules: [
+				{
+					id: 'r1',
+					field: 'subject',
+					value: 'password',
+					action: 'skip',
+					skipped: 14,
+					last_skipped: '2026-12-22 09:41',
+				},
+				{
+					id: 'r2',
+					field: 'source',
+					value: 'woocommerce',
+					action: 'no_content',
+					skipped: 0,
+					last_skipped: null,
+				},
+			],
+		},
+		{ method: 'GET' }
+	);
+	await page.goto( SETTINGS );
+	const privacy = page.locator( '.wml-privacy' );
+	await privacy.scrollIntoViewIfNeeded();
+	await expect( privacy ).toContainText( '14 emails, last on' );
+	await shot( page, 'settings-08-privacy-rules' );
 	await page.unrouteAll();
 } );
 

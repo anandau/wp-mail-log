@@ -52,7 +52,7 @@ final class PrivacyRules {
 	/**
 	 * Creates the rules.
 	 *
-	 * @param bool                                                                 $log_content Whether emails no rule matches keep their content.
+	 * @param bool                                                                  $log_content Whether emails no rule matches keep their content.
 	 * @param list<array{id: string, field: string, value: string, action: string}> $rules       Valid rules.
 	 */
 	private function __construct(
@@ -113,7 +113,7 @@ final class PrivacyRules {
 			if ( null === $valid ) {
 				return 'invalid_rule';
 			}
-			$id = is_array( $rule ) && is_string( $rule['id'] ?? null ) && 1 === preg_match( '/^[a-z0-9]{1,32}$/', $rule['id'] ) && ! isset( $seen[ $rule['id'] ] ) ? $rule['id'] : $new_id();
+			$id          = is_array( $rule ) && is_string( $rule['id'] ?? null ) && 1 === preg_match( '/^[a-z0-9]{1,32}$/', $rule['id'] ) && ! isset( $seen[ $rule['id'] ] ) ? $rule['id'] : $new_id();
 			$seen[ $id ] = true;
 			$out[]       = array( 'id' => $id ) + $valid;
 		}
@@ -136,10 +136,12 @@ final class PrivacyRules {
 	/**
 	 * How one email is logged.
 	 *
-	 * @param list<string> $recipients Recipients.
-	 * @param string       $subject    Subject.
-	 * @param string       $source     Sending plugin or theme slug.
+	 * @param string[] $recipients Recipients.
+	 * @param string   $subject    Subject.
+	 * @param string   $source     Sending plugin or theme slug.
 	 * @return array{action: string, rule: string|null} The action, and the ID of the rule that skipped it.
+	 *
+	 * @phpstan-param list<string> $recipients
 	 */
 	public function decide( array $recipients, string $subject, string $source ): array {
 		$action = $this->log_content ? self::LOG : self::NO_CONTENT;
@@ -166,9 +168,11 @@ final class PrivacyRules {
 	 * Whether a rule matches.
 	 *
 	 * @param array{field: string, value: string} $rule       Rule.
-	 * @param list<string>                        $recipients Recipients.
+	 * @param string[]                            $recipients Recipients.
 	 * @param string                              $subject    Subject.
 	 * @param string                              $source     Source slug.
+	 *
+	 * @phpstan-param list<string> $recipients
 	 */
 	private static function matches( array $rule, array $recipients, string $subject, string $source ): bool {
 		$value = mb_strtolower( $rule['value'] );

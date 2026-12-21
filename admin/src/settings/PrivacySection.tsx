@@ -29,17 +29,20 @@ import {
 export function conditionText( rule: PrivacyRule ): string {
 	switch ( rule.field ) {
 		case 'source':
-			/* translators: %s: plugin or theme folder name. */
-			return sprintf( __( 'Sent by “%s”', 'wpv-wml' ), rule.value );
-		case 'recipient':
-			/* translators: %s: text to look for. */
 			return sprintf(
+				/* translators: %s: plugin or theme folder name. */
+				__( 'Sent by “%s”', 'wpv-wml' ),
+				rule.value
+			);
+		case 'recipient':
+			return sprintf(
+				/* translators: %s: text to look for. */
 				__( 'Recipient contains “%s”', 'wpv-wml' ),
 				rule.value
 			);
 		default:
-			/* translators: %s: text to look for. */
 			return sprintf(
+				/* translators: %s: text to look for. */
 				__( 'Subject contains “%s”', 'wpv-wml' ),
 				rule.value
 			);
@@ -65,17 +68,21 @@ export function PrivacySection() {
 	const [ saved, setSaved ] = useState( false );
 	const [ saveError, setSaveError ] = useState< string | null >( null );
 
-	const apply = ( next: PrivacySettings ) => {
-		setLoaded( next );
-		setLogContent( next.log_content );
-		setRules( next.privacy_rules );
+	const apply = ( next: Partial< PrivacySettings > ) => {
+		setLoaded( {
+			log_content: next.log_content ?? true,
+			privacy_rules: next.privacy_rules ?? [],
+			privacy_limits: next.privacy_limits ?? { rules: 50, value: 200 },
+		} );
+		setLogContent( next.log_content ?? true );
+		setRules( next.privacy_rules ?? [] );
 		setDirty( false );
 	};
 
 	const load = () => {
 		setLoadError( null );
 		getSettings()
-			.then( ( next ) => apply( next as unknown as PrivacySettings ) )
+			.then( ( next ) => apply( next as Partial< PrivacySettings > ) )
 			.catch( ( error ) =>
 				setLoadError(
 					errorMessage(
