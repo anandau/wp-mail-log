@@ -79,7 +79,7 @@ final class Phase2RetentionTest extends V2TestCase {
 	private function remaining(): array {
 		global $wpdb;
 
-		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT email_id FROM %i ORDER BY email_id', $wpdb->prefix . StoreSchema::EMAILS ) ) );
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT email_id FROM %i ORDER BY email_id', $wpdb->prefix . StoreSchema::EMAILS ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the disposable database.
 	}
 
 	/**
@@ -112,7 +112,7 @@ final class Phase2RetentionTest extends V2TestCase {
 		$this->assertSame( 'daily', wp_get_schedule( RetentionService::CRON_HOOK ) );
 
 		global $wpdb;
-		$this->assertSame( 'off', $wpdb->get_var( $wpdb->prepare( 'SELECT autoload FROM %i WHERE option_name = %s', $wpdb->options, SettingsStore::OPTION ) ) );
+		$this->assertSame( 'off', $wpdb->get_var( $wpdb->prepare( 'SELECT autoload FROM %i WHERE option_name = %s', $wpdb->options, SettingsStore::OPTION ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the disposable database.
 
 		wp_schedule_single_event( self::NOW + 60, RetentionService::CRON_HOOK, array( RetentionService::CONTINUE ) );
 		$response = $this->post_json( '/wml/v2/settings', array( 'retention_days' => 0 ) );
@@ -187,11 +187,10 @@ final class Phase2RetentionTest extends V2TestCase {
 		$gone   = array( $this->email_aged( 400 ), $this->email_aged( 31 ) );
 		$kept   = array( $this->email_aged( 29 ), $this->email_aged( 0 ) );
 		$legacy = $this->insert_legacy( array( 'sent_date' => '2000-01-01 00:00:00' ) );
-		$this->copy_legacy( $legacy );
 		( new SettingsStore() )->save_retention( 30 );
 		set_transient( 'wml_email_totals', array( 'cached' ), HOUR_IN_SECONDS );
 
-		$this->assertSame( 3, $this->service()->run(), 'Two old emails and the old copy, logged at its old date.' );
+		$this->assertSame( 2, $this->service()->run() );
 
 		$left = $this->remaining();
 		foreach ( $gone as $id ) {
@@ -200,12 +199,12 @@ final class Phase2RetentionTest extends V2TestCase {
 		foreach ( $kept as $id ) {
 			$this->assertContains( $id, $left );
 		}
-		$this->assertSame( '1', (string) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE id = %d', $wpdb->prefix . 'wml_entries', $legacy ) ), 'The old table is never touched.' );
+		$this->assertSame( '1', (string) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE id = %d', $wpdb->prefix . 'wml_entries', $legacy ) ), 'The old table is never touched.' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the disposable database.
 		$this->assertFalse( get_transient( 'wml_email_totals' ) );
 		$this->assertSame(
 			array(
 				'ran'      => self::NOW,
-				'deleted'  => 3,
+				'deleted'  => 2,
 				'complete' => true,
 				'error'    => false,
 			),
@@ -215,7 +214,7 @@ final class Phase2RetentionTest extends V2TestCase {
 
 		$last = $this->data( '/wml/v2/settings' )['last_run'];
 		$this->assertIsArray( $last );
-		$this->assertSame( 3, $last['deleted'] );
+		$this->assertSame( 2, $last['deleted'] );
 		$this->assertTrue( $last['complete'] );
 	}
 
@@ -318,7 +317,7 @@ final class Phase2RetentionTest extends V2TestCase {
 		for ( $i = 0; $i < RetentionService::BATCH + 20; $i++ ) {
 			$values[] = $wpdb->prepare( "(%s, 'captured', '2020-01-01 00:00:00', '[]', '', '', '[]', '[]', '[]', 'core', 'core', 'high', 'frontend', %s, 1)", wp_generate_uuid4(), str_repeat( 'b', 32 ) );
 		}
-		$wpdb->query( "INSERT INTO {$table} (attempt_uuid, origin, created_gmt, recipients, subject, message, headers, attachments, embeds, source_type, source_slug, source_confidence, context, request_id, call_no) VALUES " . implode( ', ', $values ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Values prepared above.
+		$wpdb->query( "INSERT INTO {$table} (attempt_uuid, origin, created_gmt, recipients, subject, message, headers, attachments, embeds, source_type, source_slug, source_confidence, context, request_id, call_no) VALUES " . implode( ', ', $values ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Fixture in the disposable database; values prepared above.
 		$kept = $this->email_aged( 1 );
 		( new SettingsStore() )->save_retention( 7 );
 

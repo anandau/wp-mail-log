@@ -62,7 +62,11 @@ export function saveRetention( days: number ): Promise< Settings > {
 	} );
 }
 
-/** How many emails a retention of $days would delete now. */
+/**
+ * How many emails a retention would delete now.
+ *
+ * @param days Number of days.
+ */
 export function retentionPreview( days: number ): Promise< number > {
 	return apiFetch< { count: number } >( {
 		path: `/wml/v2/settings/retention-preview?days=${ days }`,
