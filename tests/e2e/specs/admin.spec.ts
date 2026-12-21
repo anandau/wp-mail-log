@@ -54,6 +54,12 @@ function row( page: Page, subject: string ): Locator {
  * @param page
  */
 async function expectAccessible( page: Page ): Promise< void > {
+	// A dialog still fading in reads as low contrast: wait for it to settle.
+	await page.waitForFunction( () =>
+		document
+			.getAnimations()
+			.every( ( animation ) => animation.playState !== 'running' )
+	);
 	let builder = new AxeBuilder( { page } )
 		.include( '#wml-admin-root' )
 		.withTags( [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa' ] );
@@ -110,7 +116,9 @@ test( 'filters by subject', async ( { page } ) => {
 	const rows = await openScreen( page );
 	const filters = page.getByRole( 'form', { name: 'Filter emails' } );
 
-	await filters.getByRole( 'button', { name: 'Add condition' } ).click();
+	// The builder is folded away until asked for (D45) and starts with one condition.
+	await expect( filters ).toHaveCount( 0 );
+	await page.getByRole( 'button', { name: 'Filters', exact: true } ).click();
 	await filters.getByLabel( 'Field' ).selectOption( 'subject' );
 	await filters.getByLabel( 'Rule' ).selectOption( 'LIKE' );
 	await filters.getByLabel( 'Value' ).fill( 'Monthly' );
@@ -118,9 +126,18 @@ test( 'filters by subject', async ( { page } ) => {
 
 	await expect( rows ).toHaveCount( 1 );
 	await expect( rows.first() ).toContainText( 'Monthly report' );
+	await expect( filters ).toHaveCount( 0 );
+	await expect( page.locator( '.wml-chips' ) ).toContainText(
+		'Subject contains “Monthly”'
+	);
+	expect( page.url() ).toContain( 'wml_cond=subject' );
 	await expectAccessible( page );
 
-	await filters.getByRole( 'button', { name: 'Clear' } ).click();
+	await page
+		.getByRole( 'button', {
+			name: 'Remove filter: Subject contains “Monthly”',
+		} )
+		.click();
 	await expect( rows ).toHaveCount( 6 );
 } );
 
@@ -161,7 +178,7 @@ test( 'failure panel shows the failure and its request', async ( { page } ) => {
 	const panel = page.getByRole( 'region', { name: 'Mail problems' } );
 
 	await expect( panel ).toContainText( '1 recent mail failure recorded.' );
-	await panel.getByRole( 'button', { name: 'Show failures' } ).click();
+	await panel.getByRole( 'button', { name: 'Show failure details' } ).click();
 	await expect( panel ).toContainText( 'Critical mail library error' );
 	await expect( panel ).toContainText( 'While an email was being sent' );
 	await expectAccessible( page );
@@ -182,6 +199,7 @@ test( 'failure filter keeps only emails from requests with a failure', async ( {
 	const rows = await openScreen( page );
 	const filters = page.getByRole( 'form', { name: 'Filter emails' } );
 
+	await page.getByRole( 'button', { name: 'Filters', exact: true } ).click();
 	await filters
 		.getByLabel( 'Only emails from requests with a mail failure' )
 		.check();
@@ -263,12 +281,56 @@ test( 'forwards with the chosen attachment', async ( { page } ) => {
 	).toContainText( 'Monthly report' );
 } );
 
+test( 'status tabs, quick search and row actions (D45)', async ( { page } ) => {
+	const rows = await openScreen( page );
+
+	await page.getByRole( 'button', { name: 'Failed', exact: true } ).click();
+	// Earlier tests may add failed resends of the same email.
+	await expect(
+		rows.filter( { hasText: 'Order confirmation [fail]' } ).first()
+	).toBeVisible();
+	await expect( rows.filter( { hasText: 'Monthly report' } ) ).toHaveCount(
+		0
+	);
+	await expect( rows.filter( { hasText: 'Old welcome' } ) ).toHaveCount( 0 );
+	await page.getByRole( 'button', { name: 'Old log', exact: true } ).click();
+	await expect( rows ).toHaveCount( 2 );
+	await expect( rows.filter( { hasText: 'Old welcome' } ) ).toHaveCount( 1 );
+	await expect( rows.filter( { hasText: 'Monthly report' } ) ).toHaveCount(
+		0
+	);
+	await page.getByRole( 'button', { name: 'All', exact: true } ).click();
+	await expect( rows.filter( { hasText: 'Old welcome' } ) ).toHaveCount( 1 );
+	await expect(
+		rows.filter( { hasText: 'Monthly report' } )
+	).not.toHaveCount( 0 );
+
+	await page.getByLabel( 'Search To or Subject' ).fill( 'newsletter' );
+	await expect( rows.filter( { hasText: 'Monthly report' } ) ).toHaveCount(
+		0
+	);
+	await expect( rows.first() ).toContainText( 'HTML newsletter' );
+	expect( page.url() ).toContain( 'wml_search=newsletter' );
+
+	// The row's own Resend opens the same confirmation dialog.
+	await rows.first().hover();
+	await page
+		.getByRole( 'button', { name: 'Resend “HTML newsletter”' } )
+		.click();
+	const dialog = page.getByRole( 'dialog', { name: 'Resend email' } );
+	await expect( dialog ).toBeVisible();
+	await expectAccessible( page );
+	await page.keyboard.press( 'Escape' );
+	await expect( dialog ).toHaveCount( 0 );
+} );
+
 test( 'deletes only after confirmation', async ( { page } ) => {
 	await openScreen( page );
 	const target = row( page, 'HTML newsletter' );
 	await target.getByLabel( 'Select “HTML newsletter”' ).check();
 
-	await page.getByRole( 'button', { name: 'Delete selected (1)' } ).click();
+	await page.getByLabel( 'Bulk actions' ).selectOption( 'delete' );
+	await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
 	let dialog = page.getByRole( 'dialog', { name: 'Delete emails?' } );
 	await expect( dialog.locator( '.wml-delete-list' ) ).toContainText(
 		'HTML newsletter'
@@ -278,7 +340,7 @@ test( 'deletes only after confirmation', async ( { page } ) => {
 	await expect( dialog ).toHaveCount( 0 );
 	await expect( target ).toHaveCount( 1 );
 
-	await page.getByRole( 'button', { name: 'Delete selected (1)' } ).click();
+	await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
 	dialog = page.getByRole( 'dialog', { name: 'Delete emails?' } );
 	await dialog.getByRole( 'button', { name: 'Delete', exact: true } ).click();
 	await expect( notice( page, '1 email deleted.' ) ).toBeVisible();

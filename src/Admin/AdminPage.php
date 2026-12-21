@@ -92,7 +92,7 @@ final class AdminPage {
 			'dashicons-email-alt',
 			25
 		);
-		add_submenu_page( self::SLUG, __( 'WP Mail Logs', 'wpv-wml' ), __( 'Emails Logs', 'wpv-wml' ), self::CAPABILITY, self::SLUG, array( $this, 'render' ), 1 );
+		add_submenu_page( self::SLUG, __( 'WP Mail Logs', 'wpv-wml' ), __( 'Email Logs', 'wpv-wml' ), self::CAPABILITY, self::SLUG, array( $this, 'render' ), 1 );
 		if ( current_user_can( self::CAPABILITY ) && ( $this->old_log_exists )() ) {
 			add_submenu_page( self::SLUG, __( 'Old email log', 'wpv-wml' ), __( 'Old email log', 'wpv-wml' ), self::CAPABILITY, self::OLD_LOG_SLUG, array( $this, 'render_old_log' ), 2 );
 		}
@@ -126,6 +126,8 @@ final class AdminPage {
 					'nonce'     => wp_create_nonce( 'wp_rest' ),
 					'logUrl'    => esc_url_raw( admin_url( 'admin.php?page=' . self::SLUG ) ),
 					'oldLogUrl' => esc_url_raw( self::old_log_url() ),
+					'today'     => wp_date( 'Y-m-d' ),
+					'weekStart' => $this->week_start(),
 				)
 			) . ';',
 			'before'
@@ -215,5 +217,13 @@ final class AdminPage {
 		$data = get_file_data( $file, array( 'version' => 'Version' ) );
 
 		return (string) ( $data['version'] ?? '' );
+	}
+
+	/**
+	 * The site's first day of the week, 0 (Sunday) to 6, for the date presets.
+	 */
+	private function week_start(): int {
+		$day = get_option( 'start_of_week', 1 );
+		return is_numeric( $day ) && (int) $day >= 0 && (int) $day <= 6 ? (int) $day : 1;
 	}
 }

@@ -16,6 +16,8 @@ export interface Condition {
 	value: string;
 }
 
+export type ListStatus = 'all' | 'logged' | 'failed' | 'old';
+
 export interface ListQuery {
 	page: number;
 	perPage: number;
@@ -25,6 +27,8 @@ export interface ListQuery {
 	relation: 'AND' | 'OR';
 	withFailure: boolean;
 	requestId: string | null;
+	search?: string;
+	status?: ListStatus;
 }
 
 export interface Summary {
@@ -79,6 +83,8 @@ export interface AdminConfig {
 	nonce: string;
 	logUrl?: string;
 	oldLogUrl?: string;
+	today?: string;
+	weekStart?: number;
 }
 
 declare global {
@@ -115,6 +121,12 @@ export function listArgs( query: ListQuery ): Record< string, unknown > {
 	}
 	if ( query.requestId ) {
 		args.request = query.requestId;
+	}
+	if ( query.search ) {
+		args.search = query.search;
+	}
+	if ( query.status && query.status !== 'all' ) {
+		args.status = query.status;
 	}
 	if ( conditions.length > 0 ) {
 		args.filter = conditions.map( ( condition ) => ( {

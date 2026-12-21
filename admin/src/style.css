@@ -10,11 +10,128 @@
 	--wp-admin-theme-color-darker-20: #0a4b78;
 }
 
+/* Header: title, quick search and the Filters button (D45). */
+.wml-admin .wml-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin: 8px 0;
+}
+.wml-admin .wml-search {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.wml-admin .wml-search .components-search-control {
+	width: min(300px, 70vw);
+}
+.wml-admin .wml-count {
+	margin-left: 6px;
+	padding: 0 6px;
+	border-radius: 9px;
+	background: var(--wp-admin-theme-color);
+	color: #fff;
+	font-size: 11px;
+	line-height: 18px;
+}
+.wml-admin .wml-tabs {
+	float: none;
+	display: flex;
+	flex-wrap: wrap;
+	margin: 8px 0;
+}
+.wml-admin .wml-tabs .components-button.is-link {
+	text-decoration: none;
+}
+.wml-admin .wml-tabs [aria-current="true"] {
+	color: #1d2327;
+	font-weight: 600;
+}
+.wml-admin .wml-tabs .wml-tab-failed:not([aria-current="true"]) {
+	color: #b32d2e;
+}
+.wml-admin .wml-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 8px 0;
+	padding: 0;
+	list-style: none;
+}
+.wml-admin .wml-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin: 0;
+	padding: 0 2px 0 10px;
+	border: 1px solid var(--wp-admin-theme-color);
+	border-radius: 14px;
+	background: #f0f6fc;
+	font-size: 12px;
+}
 .wml-admin .wml-filters {
 	background: #fff;
 	border: 1px solid #c3c4c7;
 	padding: 12px 16px;
 	margin: 12px 0;
+}
+.wml-admin .wml-condition-join {
+	min-width: 3.5em;
+	padding-bottom: 10px;
+	color: #50575e;
+}
+.wml-admin .wml-failures-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	margin: 8px 0;
+	padding: 8px 12px;
+	border-left: 4px solid #d63638;
+	background: #fff;
+}
+.wml-admin .wml-failures-summary strong {
+	color: #8a2424;
+}
+.wml-admin .wml-selected {
+	color: #50575e;
+}
+/* Row actions under the subject, as in WordPress lists. */
+.wml-admin .wml-row-actions {
+	margin-top: 2px;
+	font-size: 13px;
+	color: #a7aaad;
+	visibility: hidden;
+}
+.wml-admin .wml-log-table tr:hover .wml-row-actions,
+.wml-admin .wml-log-table tr:focus-within .wml-row-actions {
+	visibility: visible;
+}
+@media (hover: none) {
+	.wml-admin .wml-row-actions {
+		visibility: visible;
+	}
+}
+.wml-admin .wml-row-actions .components-button.is-link {
+	font-size: 13px;
+	text-decoration: none;
+}
+.wml-admin .wml-log-table tr.wml-picked td,
+.wml-admin .wml-log-table tr.wml-picked th {
+	background: #f0f6fc;
+}
+.wml-admin .wml-col-date {
+	white-space: nowrap;
+	color: #50575e;
+}
+@media (max-width: 782px) {
+	.wml-admin .wml-col-source {
+		display: none;
+	}
 }
 .wml-admin .wml-condition {
 	margin: 12px 0 0;

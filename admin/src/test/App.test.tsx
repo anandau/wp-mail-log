@@ -44,7 +44,10 @@ async function render() {
 }
 
 function button( name: string ): HTMLButtonElement {
-	const found = [ ...document.querySelectorAll( 'button' ) ].find(
+	// An open dialog's buttons first: rows repeat names such as "Resend".
+	const scope =
+		document.querySelector( '.components-modal__frame' ) ?? document;
+	const found = [ ...scope.querySelectorAll( 'button' ) ].find(
 		( element ) => element.textContent?.trim() === name
 	);
 	if ( ! found ) {
@@ -56,6 +59,40 @@ function button( name: string ): HTMLButtonElement {
 async function click( element: HTMLElement ) {
 	await act( async () => {
 		element.click();
+	} );
+}
+
+async function chooseDelete() {
+	const select = container.querySelector< HTMLSelectElement >(
+		'.wml-toolbar select'
+	) as HTMLSelectElement;
+	await act( async () => {
+		select.value = 'delete';
+		select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	} );
+}
+
+function bulkApply(): HTMLButtonElement {
+	return button( 'Apply' );
+}
+
+function labelled( name: string ): HTMLButtonElement {
+	const found = [ ...document.querySelectorAll( 'button' ) ].find(
+		( element ) => element.getAttribute( 'aria-label' ) === name
+	);
+	if ( ! found ) {
+		throw new Error( `No button labelled "${ name }"` );
+	}
+	return found;
+}
+
+async function type( input: HTMLInputElement, text: string ) {
+	await act( async () => {
+		Object.getOwnPropertyDescriptor(
+			HTMLInputElement.prototype,
+			'value'
+		)?.set?.call( input, text );
+		input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 	} );
 }
 
@@ -82,6 +119,12 @@ beforeEach( () => {
 		restRoot: 'https://site.example.test/wp-json/wml/v2/',
 		nonce: 'n1',
 	};
+	// Filters live in the page address (D45): start every test without any.
+	window.history.replaceState(
+		null,
+		'',
+		'/wp-admin/admin.php?page=wp-mail-log'
+	);
 	container = document.createElement( 'div' );
 	document.body.appendChild( container );
 	root = createRoot( container );
@@ -182,6 +225,7 @@ describe( 'App', () => {
 		];
 		fetchMock.mockResolvedValueOnce( page( items ) );
 		await render();
+		await chooseDelete();
 
 		const boxes = container.querySelectorAll< HTMLInputElement >(
 			'tbody input[type=checkbox]'
@@ -189,7 +233,7 @@ describe( 'App', () => {
 		expect( boxes ).toHaveLength( 2 );
 		await click( boxes[ 0 ] as HTMLInputElement );
 		await click( boxes[ 1 ] as HTMLInputElement );
-		await click( button( 'Delete selected (2)' ) );
+		await click( bulkApply() );
 		expect( document.body.textContent ).toContain(
 			'These 2 emails will be permanently deleted'
 		);
@@ -218,11 +262,12 @@ describe( 'App', () => {
 		];
 		fetchMock.mockResolvedValueOnce( page( items ) );
 		await render();
+		await chooseDelete();
 		const boxes = container.querySelectorAll< HTMLInputElement >(
 			'tbody input[type=checkbox]'
 		);
 		await click( boxes[ 1 ] as HTMLInputElement );
-		await click( button( 'Delete selected (1)' ) );
+		await click( bulkApply() );
 
 		const listed = [
 			...document.querySelectorAll( '.wml-delete-list li' ),
@@ -255,6 +300,7 @@ describe( 'App', () => {
 		);
 		fetchMock.mockResolvedValueOnce( page( full, 20 ) );
 		await render();
+		await chooseDelete();
 		fetchMock.mockResolvedValueOnce( { ...page( [], 20 ), page: 2 } );
 		await click( button( 'Older' ) );
 
@@ -264,19 +310,20 @@ describe( 'App', () => {
 		);
 		expect( button( 'Older' ).disabled ).toBe( true );
 		expect( button( 'Newer' ).disabled ).toBe( false );
-		expect( button( 'Delete selected (0)' ).disabled ).toBe( true );
+		expect( bulkApply().disabled ).toBe( true );
 	} );
 
 	it( 'drops a selected email that a refresh moves off the page (F2)', async () => {
 		const first = summary( { id: 1, subject: 'First' } );
 		fetchMock.mockResolvedValueOnce( page( [ first ] ) );
 		await render();
+		await chooseDelete();
 		await click(
 			container.querySelector< HTMLInputElement >(
 				'tbody input[type=checkbox]'
 			) as HTMLInputElement
 		);
-		expect( button( 'Delete selected (1)' ).disabled ).toBe( false );
+		expect( bulkApply().disabled ).toBe( false );
 
 		fetchMock.mockResolvedValueOnce(
 			page( [ summary( { id: 9, subject: 'Newer arrival' } ) ] )
@@ -284,7 +331,7 @@ describe( 'App', () => {
 		await click( button( 'Refresh' ) );
 
 		expect( container.textContent ).toContain( 'Newer arrival' );
-		expect( button( 'Delete selected (0)' ).disabled ).toBe( true );
+		expect( bulkApply().disabled ).toBe( true );
 		expect(
 			container.querySelector< HTMLInputElement >(
 				'tbody input[type=checkbox]'
@@ -299,7 +346,7 @@ describe( 'App', () => {
 				'tbody input[type=checkbox]'
 			)?.checked
 		).toBe( false );
-		expect( button( 'Delete selected (0)' ).disabled ).toBe( true );
+		expect( bulkApply().disabled ).toBe( true );
 	} );
 
 	it( 'locks the rows and delete while a request is pending (F2)', async () => {
@@ -308,12 +355,13 @@ describe( 'App', () => {
 		);
 		fetchMock.mockResolvedValueOnce( page( full, 45 ) );
 		await render();
+		await chooseDelete();
 		await click(
 			container.querySelector< HTMLInputElement >(
 				'tbody input[type=checkbox]'
 			) as HTMLInputElement
 		);
-		expect( button( 'Delete selected (1)' ).disabled ).toBe( false );
+		expect( bulkApply().disabled ).toBe( false );
 
 		let resolve: ( value: unknown ) => void = () => undefined;
 		fetchMock.mockReturnValueOnce(
@@ -330,7 +378,7 @@ describe( 'App', () => {
 		];
 		expect( boxes.length ).toBe( 21 );
 		expect( boxes.every( ( box ) => box.disabled ) ).toBe( true );
-		expect( button( 'Delete selected (1)' ).disabled ).toBe( true );
+		expect( bulkApply().disabled ).toBe( true );
 		expect( button( 'Older' ).disabled ).toBe( true );
 
 		await act( async () => {
@@ -343,7 +391,7 @@ describe( 'App', () => {
 		];
 		expect( after.every( ( box ) => ! box.disabled ) ).toBe( true );
 		expect( after[ 0 ]?.checked ).toBe( true );
-		expect( button( 'Delete selected (1)' ).disabled ).toBe( false );
+		expect( bulkApply().disabled ).toBe( false );
 	} );
 
 	it( 'ignores a slower earlier response', async () => {
@@ -362,6 +410,7 @@ describe( 'App', () => {
 		fetchMock.mockResolvedValueOnce(
 			page( [ summary( { id: 2, subject: 'Current' } ) ] )
 		);
+		await click( button( 'Filters' ) );
 		await click( button( 'Add condition' ) );
 		const value = [
 			...container.querySelectorAll< HTMLInputElement >(
@@ -387,12 +436,13 @@ describe( 'App', () => {
 	it( 'reports deletes that fail', async () => {
 		fetchMock.mockResolvedValueOnce( page( [ summary() ] ) );
 		await render();
+		await chooseDelete();
 		await click(
 			container.querySelector< HTMLInputElement >(
 				'tbody input[type=checkbox]'
 			) as HTMLInputElement
 		);
-		await click( button( 'Delete selected (1)' ) );
+		await click( bulkApply() );
 		fetchMock.mockRejectedValueOnce( {
 			code: 'not_found',
 			message: 'Not found',
@@ -408,6 +458,7 @@ describe( 'App', () => {
 	it( 'applies filters from the first page', async () => {
 		fetchMock.mockResolvedValue( page() );
 		await render();
+		await click( button( 'Filters' ) );
 		await click( button( 'Add condition' ) );
 		const value = [
 			...container.querySelectorAll< HTMLInputElement >(
@@ -628,7 +679,7 @@ describe( 'App', () => {
 		expect( container.textContent ).toContain(
 			'2 recent mail failures recorded.'
 		);
-		await click( button( 'Show failures' ) );
+		await click( button( 'Show failure details' ) );
 		expect( container.textContent ).toContain(
 			'Critical mail library error'
 		);
@@ -654,6 +705,7 @@ describe( 'App', () => {
 	it( 'filters to requests with a failure', async () => {
 		fetchMock.mockResolvedValue( page() );
 		await render();
+		await click( button( 'Filters' ) );
 		const box = [
 			...container.querySelectorAll< HTMLInputElement >(
 				'.wml-filter-failure input[type=checkbox]'
@@ -665,6 +717,239 @@ describe( 'App', () => {
 		expect( lastPath() ).toBe(
 			'/wml/v2/logs?page=1&per_page=20&with_failure=true'
 		);
+	} );
+
+	it( 'resends from the row after loading the email', async () => {
+		const item = summary( { recipients: [ 'bob@example.test' ] } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( item ) );
+		await click( labelled( 'Resend “Welcome”' ) );
+
+		expect( lastPath() ).toBe( '/wml/v2/logs/1' );
+		expect( document.body.textContent ).toContain( 'bob@example.test' );
+		expect( button( 'Resend to 0' ).disabled ).toBe( true );
+	} );
+
+	it( 'says why a row cannot be forwarded instead of opening the dialog', async () => {
+		const item = summary( { embed_count: 1 } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce(
+			detail( item, { embeds: [ { cid: 'logo', name: 'logo.png' } ] } )
+		);
+		await click( labelled( 'Forward “Welcome”' ) );
+
+		expect(
+			document.querySelector( '.components-modal__frame' )
+		).toBeNull();
+		expect( container.textContent ).toContain( 'inline images' );
+	} );
+
+	it( 'a late detail load cannot replace the open dialog (F2)', async () => {
+		const first = summary( {
+			id: 1,
+			subject: 'First',
+			recipients: [ 'a@example.test' ],
+		} );
+		const second = summary( {
+			id: 2,
+			subject: 'Second',
+			recipients: [ 'b@example.test' ],
+		} );
+		fetchMock.mockResolvedValueOnce( page( [ first, second ] ) );
+		await render();
+
+		let resolveFirst: ( value: unknown ) => void = () => undefined;
+		let resolveSecond: ( value: unknown ) => void = () => undefined;
+		fetchMock
+			.mockImplementationOnce(
+				() => new Promise( ( done ) => ( resolveFirst = done ) )
+			)
+			.mockImplementationOnce(
+				() => new Promise( ( done ) => ( resolveSecond = done ) )
+			);
+		await click( labelled( 'Forward “First”' ) );
+		await click( labelled( 'Forward “Second”' ) );
+		await act( async () => resolveSecond( detail( second ) ) );
+		const to = document.querySelector(
+			'.components-modal__frame input[type=email]'
+		) as HTMLInputElement;
+		await type( to, 'someone@example.test' );
+		await act( async () => resolveFirst( detail( first ) ) );
+
+		const frame = document.querySelector(
+			'.components-modal__frame'
+		) as HTMLElement;
+		expect( frame.textContent ).toContain( 'Subject: Second' );
+		expect(
+			( frame.querySelector( 'input[type=email]' ) as HTMLInputElement )
+				.value
+		).toBe( 'someone@example.test' );
+	} );
+
+	it( 'a detail load finishing after Cancel opens nothing (F2)', async () => {
+		const item = summary( { recipients: [ 'a@example.test' ] } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( item ) );
+		await click( labelled( 'Resend “Welcome”' ) );
+		await click( button( 'Cancel' ) );
+
+		let resolveLate: ( value: unknown ) => void = () => undefined;
+		fetchMock.mockImplementationOnce(
+			() => new Promise( ( done ) => ( resolveLate = done ) )
+		);
+		await click( labelled( 'Forward “Welcome”' ) );
+		// A newer replay from another row action wins.
+		fetchMock.mockResolvedValueOnce( detail( item ) );
+		await click( labelled( 'Resend “Welcome”' ) );
+		expect( document.body.textContent ).toContain( 'Resend to 0' );
+		await act( async () => resolveLate( detail( item ) ) );
+		expect( document.body.textContent ).toContain( 'Resend to 0' );
+		expect( document.body.textContent ).not.toContain( 'Forward to' );
+	} );
+
+	it( 'a dialog for another email starts with nothing ticked (F2)', async () => {
+		const shared = [ 'same@example.test' ];
+		const first = summary( {
+			id: 1,
+			subject: 'First',
+			recipients: shared,
+		} );
+		const second = summary( {
+			id: 2,
+			subject: 'Second',
+			recipients: shared,
+		} );
+		fetchMock.mockResolvedValueOnce( page( [ first, second ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( first ) );
+		await click( labelled( 'Resend “First”' ) );
+		await click(
+			document.querySelector(
+				'.components-modal__frame input[type=checkbox]'
+			) as HTMLInputElement
+		);
+		expect( button( 'Resend to 1' ).disabled ).toBe( false );
+		fetchMock.mockResolvedValueOnce( detail( second ) );
+		await click( labelled( 'Resend “Second”' ) );
+		expect( document.body.textContent ).toContain( 'Subject: Second' );
+		expect( button( 'Resend to 0' ).disabled ).toBe( true );
+	} );
+
+	it( 'applying the filter panel keeps a tab or search changed meanwhile (F1)', async () => {
+		fetchMock.mockResolvedValue( page() );
+		await render();
+		await click( button( 'Filters' ) );
+		await click( button( 'Failed' ) );
+		await click( button( 'Apply filters' ) );
+		expect( lastPath() ).toContain( 'status=failed' );
+		expect( window.location.search ).toContain( 'wml_status=failed' );
+	} );
+
+	it( 'old-log rows offer only View', async () => {
+		fetchMock.mockResolvedValueOnce( page( [ oldRow() ] ) );
+		await render();
+		const actions = container.querySelector( '.wml-row-actions' );
+		expect( actions?.textContent ).toBe( 'View' );
+	} );
+
+	it( 'deletes one email from its row after confirmation', async () => {
+		fetchMock.mockResolvedValueOnce( page( [ summary() ] ) );
+		await render();
+		await click( labelled( 'Delete “Welcome”' ) );
+		expect( document.body.textContent ).toContain(
+			'will be permanently deleted'
+		);
+		fetchMock.mockResolvedValueOnce( { deleted: true, id: 1 } );
+		fetchMock.mockResolvedValueOnce( page( [] ) );
+		await click( button( 'Delete' ) );
+		expect(
+			fetchMock.mock.calls.map(
+				( [ options ] ) => options.method ?? 'GET'
+			)
+		).toContain( 'DELETE' );
+		expect( container.textContent ).toContain( '1 email deleted.' );
+	} );
+
+	it( 'switches status tabs from the first page', async () => {
+		fetchMock.mockResolvedValue( page() );
+		await render();
+		await click( button( 'Failed' ) );
+		expect( lastPath() ).toBe(
+			'/wml/v2/logs?page=1&per_page=20&status=failed'
+		);
+		expect( button( 'Failed' ).getAttribute( 'aria-current' ) ).toBe(
+			'true'
+		);
+		expect( window.location.search ).toContain( 'wml_status=failed' );
+		await click( button( 'Old log' ) );
+		expect( lastPath() ).toBe(
+			'/wml/v2/logs?page=1&per_page=20&status=old'
+		);
+	} );
+
+	it( 'searches after a pause in typing and shows a removable chip', async () => {
+		fetchMock.mockResolvedValue( page() );
+		await render();
+		const box = container.querySelector< HTMLInputElement >(
+			'.wml-search input'
+		) as HTMLInputElement;
+		await type( box, 'order' );
+		await act( async () => {
+			await new Promise( ( done ) => setTimeout( done, 450 ) );
+		} );
+		expect( lastPath() ).toBe(
+			'/wml/v2/logs?page=1&per_page=20&search=order'
+		);
+		expect(
+			container.querySelector( '.wml-chips' )?.textContent
+		).toContain( 'Search: “order”' );
+		await click( labelled( 'Remove filter: Search: “order”' ) );
+		expect( lastPath() ).toBe( '/wml/v2/logs?page=1&per_page=20' );
+		expect( box.value ).toBe( '' );
+	} );
+
+	it( 'applies a date preset in site time and counts it on the Filters button', async () => {
+		( window.wmlAdmin as NonNullable< typeof window.wmlAdmin > ).today =
+			'2026-12-21';
+		fetchMock.mockResolvedValue( page() );
+		await render();
+		await click( button( 'Filters' ) );
+		const range = container.querySelector< HTMLSelectElement >(
+			'.wml-filters select'
+		) as HTMLSelectElement;
+		await act( async () => {
+			range.value = 'last7';
+			range.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+		await click( button( 'Apply filters' ) );
+
+		expect( lastPath() ).toBe(
+			'/wml/v2/logs?page=1&per_page=20&start_date=2026-12-15&end_date=2026-12-21'
+		);
+		expect( container.querySelector( '.wml-filters' ) ).toBeNull();
+		expect(
+			container.querySelector( '.wml-filters-toggle' )?.textContent
+		).toContain( '1' );
+		expect(
+			container.querySelector( '.wml-chips' )?.textContent
+		).toContain( 'Last 7 days' );
+	} );
+
+	it( 'reads its filters from the page address', async () => {
+		window.history.replaceState(
+			null,
+			'',
+			'/wp-admin/admin.php?page=wp-mail-log&wml_status=logged&wml_cond=subject%7CLIKE%7CInvoice'
+		);
+		fetchMock.mockResolvedValue( page() );
+		await render();
+		expect( decodeURIComponent( lastPath() ) ).toBe(
+			'/wml/v2/logs?page=1&per_page=20&status=logged&filter[0][key]=subject&filter[0][operator]=LIKE&filter[0][value]=Invoice&relation=AND'
+		);
+		expect( window.location.search ).toContain( 'page=wp-mail-log' );
 	} );
 
 	it( 'shows a load error', async () => {

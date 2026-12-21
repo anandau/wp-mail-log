@@ -11,6 +11,8 @@ interface Props {
 	onToggle: ( id: number, checked: boolean ) => void;
 	onToggleAll: ( checked: boolean ) => void;
 	onOpen: ( item: Summary ) => void;
+	onReplay: ( item: Summary, mode: 'resend' | 'forward' ) => void;
+	onDelete: ( item: Summary ) => void;
 	disabled: boolean;
 }
 
@@ -19,8 +21,10 @@ export function rowKey( item: Pick< Summary, 'type' | 'id' > ): string {
 }
 
 /*
- * The email list. Only new emails can be selected for deletion: the old log
- * is read-only (D35).
+ * The email list (D45). Each row carries its actions under the subject, as
+ * WordPress lists do: View, Resend, Forward, Delete; shown on hover and
+ * keyboard focus, and always on touch screens. Old-log rows are read-only
+ * (D35): they can only be viewed and cannot be selected.
  */
 export function LogTable( {
 	items,
@@ -28,6 +32,8 @@ export function LogTable( {
 	onToggle,
 	onToggleAll,
 	onOpen,
+	onReplay,
+	onDelete,
 	disabled,
 }: Props ) {
 	const deletable = items.filter( ( item ) => ! item.read_only );
@@ -49,7 +55,7 @@ export function LogTable( {
 						<input
 							type="checkbox"
 							aria-label={ __(
-								'Select all deletable emails',
+								'Select all emails on this page',
 								'wpv-wml'
 							) }
 							checked={ allSelected }
@@ -59,11 +65,13 @@ export function LogTable( {
 							}
 						/>
 					</td>
-					<th scope="col">{ __( 'Date', 'wpv-wml' ) }</th>
-					<th scope="col">{ __( 'To', 'wpv-wml' ) }</th>
 					<th scope="col">{ __( 'Subject', 'wpv-wml' ) }</th>
-					<th scope="col">{ __( 'Source', 'wpv-wml' ) }</th>
+					<th scope="col">{ __( 'To', 'wpv-wml' ) }</th>
+					<th scope="col" className="wml-col-source">
+						{ __( 'Source', 'wpv-wml' ) }
+					</th>
 					<th scope="col">{ __( 'Status', 'wpv-wml' ) }</th>
+					<th scope="col">{ __( 'Date', 'wpv-wml' ) }</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -72,8 +80,22 @@ export function LogTable( {
 						item.subject === ''
 							? __( '(no subject)', 'wpv-wml' )
 							: item.subject;
+					const action = ( verb: string ) =>
+						sprintf(
+							/* translators: 1: action such as Resend, 2: email subject. */
+							__( '%1$s “%2$s”', 'wpv-wml' ),
+							verb,
+							subject
+						);
 					return (
-						<tr key={ rowKey( item ) }>
+						<tr
+							key={ rowKey( item ) }
+							className={
+								selected.has( item.id ) && ! item.read_only
+									? 'wml-picked'
+									: undefined
+							}
+						>
 							<th scope="row" className="check-column">
 								{ item.read_only ? (
 									<span className="screen-reader-text">
@@ -101,11 +123,7 @@ export function LogTable( {
 									/>
 								) }
 							</th>
-							<td>{ item.date ?? __( 'Unknown', 'wpv-wml' ) }</td>
-							<td className="wml-recipients">
-								{ item.recipients.join( ', ' ) }
-							</td>
-							<td>
+							<td className="wml-col-subject">
 								<Button
 									variant="link"
 									className="wml-open"
@@ -118,10 +136,79 @@ export function LogTable( {
 										{ __( 'Old log', 'wpv-wml' ) }
 									</span>
 								) }
+								<div className="wml-row-actions">
+									<Button
+										variant="link"
+										aria-label={ action(
+											__( 'View', 'wpv-wml' )
+										) }
+										onClick={ () => onOpen( item ) }
+									>
+										{ __( 'View', 'wpv-wml' ) }
+									</Button>
+									{ ! item.read_only && (
+										<>
+											<span aria-hidden="true">
+												{ ' | ' }
+											</span>
+											<Button
+												variant="link"
+												aria-label={ action(
+													__( 'Resend', 'wpv-wml' )
+												) }
+												disabled={ disabled }
+												onClick={ () =>
+													onReplay( item, 'resend' )
+												}
+											>
+												{ __( 'Resend', 'wpv-wml' ) }
+											</Button>
+											<span aria-hidden="true">
+												{ ' | ' }
+											</span>
+											<Button
+												variant="link"
+												aria-label={ action(
+													__( 'Forward', 'wpv-wml' )
+												) }
+												disabled={ disabled }
+												onClick={ () =>
+													onReplay( item, 'forward' )
+												}
+											>
+												{ __( 'Forward', 'wpv-wml' ) }
+											</Button>
+											<span aria-hidden="true">
+												{ ' | ' }
+											</span>
+											<Button
+												variant="link"
+												isDestructive
+												aria-label={ action(
+													__( 'Delete', 'wpv-wml' )
+												) }
+												disabled={ disabled }
+												onClick={ () =>
+													onDelete( item )
+												}
+											>
+												{ __( 'Delete', 'wpv-wml' ) }
+											</Button>
+										</>
+									) }
+								</div>
 							</td>
-							<td>{ rowSource( item ) }</td>
+							<td className="wml-recipients">
+								{ item.recipients.join( ', ' ) }
+							</td>
+							<td className="wml-col-source">
+								{ rowSource( item ) }
+							</td>
 							<td>
 								<StatusBadge status={ rowStatus( item ) } />
+							</td>
+							<td className="wml-col-date">
+								{ item.date ?? __( 'Unknown', 'wpv-wml' ) }
 							</td>
 						</tr>
 					);
