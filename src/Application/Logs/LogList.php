@@ -69,6 +69,7 @@ final class LogList {
 	public function page( LogQuery $query ): ?array {
 		$failures = $this->failures->newest();
 		$requests = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
+		$failed   = in_array( $query->status, array( 'failed', 'logged' ), true ) ? $this->failed_ids( $failures ) : array();
 		$offset   = $query->page_size * $query->page_index;
 		$totals   = $this->new_totals( false );
 		$exact    = false;
@@ -79,11 +80,14 @@ final class LogList {
 			$exact  = true;
 		}
 		$cached    = ! $query->narrowed() && null !== $totals;
-		$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests );
-		$emails    = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests ) : array();
+		$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests, $failed );
+		if ( ! $query->includes_new() ) {
+			$total_new = null === $this->emails->max_id() ? null : 0; // The old-log status lists only old rows (D45).
+		}
+		$emails = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests, $failed ) : array();
 		if ( $cached && ! $exact && count( $emails ) !== min( $query->page_size, max( 0, (int) $total_new - $offset ) ) ) {
 			$totals    = $this->new_totals( true ); // The page disagrees with the cache: recount now.
-			$total_new = null === $totals ? $this->emails->count( $query, $requests ) : $totals['total'];
+			$total_new = null === $totals ? $this->emails->count( $query, $requests, $failed ) : $totals['total'];
 		}
 		if ( null !== $total_new && array() !== $emails ) {
 			$total_new = max( $total_new, $offset + count( $emails ) );
@@ -182,6 +186,30 @@ final class LogList {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * IDs of the emails that carry the Failed label: those whose call was open
+	 * when one of the newest failures happened (D38, as marks() labels them).
+	 *
+	 * @param list<array{failure_id: int, failure_code: string, failed_gmt: string, request_id: string, open_call: int}> $failures Newest first.
+	 * @return list<int>
+	 */
+	private function failed_ids( array $failures ): array {
+		$open = array_values( array_filter( $failures, static fn( array $failure ): bool => '' !== $failure['request_id'] && $failure['open_call'] > 0 ) );
+		if ( array() === $open ) {
+			return array();
+		}
+		$calls = $this->emails->calls( array_values( array_unique( array_column( $open, 'request_id' ) ) ), array_column( $open, 'open_call' ) );
+		$ids   = array();
+		foreach ( $open as $failure ) {
+			$email_id = $calls[ $failure['request_id'] ][ $failure['open_call'] ] ?? null;
+			if ( null !== $email_id ) {
+				$ids[ $email_id ] = $email_id;
+			}
+		}
+
+		return array_values( $ids );
 	}
 
 	/**

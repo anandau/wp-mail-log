@@ -13,13 +13,16 @@ namespace WPVibes\WPMailLog\Application\Logs;
  * Parses v1 request parameters with the v1.1.6 semantics, plus the D27 fixes:
  * a bounded page size and a missing pageIndex treated as 0. v2 parameters are
  * validated by the route schema; v2 dates are optional, and v2 adds the
- * request and "requests with a failure" filters (D38).
+ * request and "requests with a failure" filters (D38), a quick search over
+ * To and Subject, and a status (D45).
  */
 final class LogQuery {
 
 	public const MAX_PAGE_SIZE = 100;
 	public const KEYS          = array( 'to_email', 'subject', 'message' );
 	public const OPERATORS     = array( 'LIKE', 'NOT LIKE', '=', '!=' );
+	public const STATUSES      = array( 'all', 'logged', 'failed', 'old' );
+	public const SEARCH_MAX    = 200;
 
 	/**
 	 * Creates a query.
@@ -32,6 +35,8 @@ final class LogQuery {
 	 * @param 'AND'|'OR'                                                $relation     Clause relation.
 	 * @param string|null                                               $request_id   Only emails from this request (v2, D38).
 	 * @param bool                                                      $with_failure Only emails from requests with a stored failure (v2, D38).
+	 * @param string|null                                               $search       Text that To or Subject must contain, AND-ed with the rest (v2, D45).
+	 * @param 'all'|'logged'|'failed'|'old'                             $status       Which rows (v2, D45): every row; new emails without the Failed label; new emails with it; old rows only.
 	 */
 	private function __construct(
 		public readonly ?string $start_date,
@@ -42,6 +47,8 @@ final class LogQuery {
 		public readonly string $relation,
 		public readonly ?string $request_id = null,
 		public readonly bool $with_failure = false,
+		public readonly ?string $search = null,
+		public readonly string $status = 'all',
 	) {}
 
 	/**
@@ -53,6 +60,8 @@ final class LogQuery {
 		$per_page = absint( self::scalar( $params['per_page'] ?? 20 ) );
 		$page     = max( 1, absint( self::scalar( $params['page'] ?? 1 ) ) );
 		$request  = self::scalar( $params['request'] ?? '' );
+		$search   = trim( self::scalar( $params['search'] ?? '' ) );
+		$status   = self::scalar( $params['status'] ?? 'all' );
 
 		return new self(
 			self::v2_date( $params['start_date'] ?? null ),
@@ -62,7 +71,9 @@ final class LogQuery {
 			self::filters( $params['filter'] ?? array() ),
 			'OR' === ( $params['relation'] ?? '' ) ? 'OR' : 'AND',
 			1 === preg_match( '/^[0-9a-f]{32}$/D', $request ) ? $request : null,
-			in_array( $params['with_failure'] ?? false, array( true, 1, '1', 'true' ), true )
+			in_array( $params['with_failure'] ?? false, array( true, 1, '1', 'true' ), true ),
+			'' === $search ? null : mb_substr( $search, 0, self::SEARCH_MAX ),
+			in_array( $status, self::STATUSES, true ) ? $status : 'all'
 		);
 	}
 
@@ -70,14 +81,21 @@ final class LogQuery {
 	 * Whether the query narrows the list beyond paging.
 	 */
 	public function narrowed(): bool {
-		return null !== $this->start_date || null !== $this->end_date || array() !== $this->filters || null !== $this->request_id || $this->with_failure;
+		return null !== $this->start_date || null !== $this->end_date || array() !== $this->filters || null !== $this->request_id || $this->with_failure || null !== $this->search || 'all' !== $this->status;
+	}
+
+	/**
+	 * Whether new emails can match: every status but "old" (D45).
+	 */
+	public function includes_new(): bool {
+		return 'old' !== $this->status;
 	}
 
 	/**
 	 * Whether old log rows can match: they have no request ID and never a failure (D38).
 	 */
 	public function includes_old_log(): bool {
-		return null === $this->request_id && ! $this->with_failure;
+		return null === $this->request_id && ! $this->with_failure && in_array( $this->status, array( 'all', 'old' ), true );
 	}
 
 	/**

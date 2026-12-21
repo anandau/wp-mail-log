@@ -340,6 +340,12 @@ final class LegacyEntryRepository {
 		if ( array() !== $clauses ) {
 			$sql .= ' AND ( ' . implode( 'OR' === $query->relation ? ' OR ' : ' AND ', $clauses ) . ' )';
 		}
+		if ( null !== $query->search ) {
+			$sql     .= ' AND ( e.to_email LIKE %s OR e.subject LIKE %s )';
+			$like     = '%' . $this->db->esc_like( $query->search ) . '%';
+			$values[] = $like;
+			$values[] = $like;
+		}
 		if ( $copies ) {
 			$sql     .= ' AND ' . $this->not_copied();
 			$values[] = $this->emails_table();
