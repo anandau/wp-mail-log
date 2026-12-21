@@ -197,8 +197,9 @@ export function rangeDates(
 		start: format( from ),
 		end: format( to ),
 	} );
-	const quarter = monthStart( now, now.getUTCMonth() % 3 );
-	const week = addDays( now, -( ( now.getUTCDay() - weekStart() + 7 ) % 7 ) );
+	const quarter = () => monthStart( now, now.getUTCMonth() % 3 );
+	const week = () =>
+		addDays( now, -( ( now.getUTCDay() - weekStart() + 7 ) % 7 ) );
 	switch ( filters.range ) {
 		case 'today':
 			return span( now );
@@ -207,9 +208,9 @@ export function rangeDates(
 		case 'last7':
 			return span( addDays( now, -6 ) );
 		case 'this_week':
-			return span( week );
+			return span( week() );
 		case 'last_week':
-			return span( addDays( week, -7 ), addDays( week, -1 ) );
+			return span( addDays( week(), -7 ), addDays( week(), -1 ) );
 		case 'last30':
 			return span( addDays( now, -29 ) );
 		case 'this_month':
@@ -220,9 +221,9 @@ export function rangeDates(
 				addDays( monthStart( now ), -1 )
 			);
 		case 'this_quarter':
-			return span( quarter );
+			return span( quarter() );
 		case 'last_quarter':
-			return span( monthStart( quarter, 3 ), addDays( quarter, -1 ) );
+			return span( monthStart( quarter(), 3 ), addDays( quarter(), -1 ) );
 		case 'this_year':
 			return span( new Date( Date.UTC( now.getUTCFullYear(), 0, 1 ) ) );
 		case 'last_year':
@@ -264,7 +265,11 @@ export function toQuery(
 	};
 }
 
-/** Number of filters set in the panel, shown on the Filters button. */
+/**
+ * Number of filters set in the panel, shown on the Filters button.
+ *
+ * @param filters The applied filters.
+ */
 export function panelCount( filters: PanelFilters ): number {
 	return (
 		( filters.range === 'any' ? 0 : 1 ) +

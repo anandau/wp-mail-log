@@ -279,17 +279,28 @@ test( 'status tabs, quick search and row actions (D45)', async ( { page } ) => {
 	const rows = await openScreen( page );
 
 	await page.getByRole( 'button', { name: 'Failed', exact: true } ).click();
-	await expect( rows ).toHaveCount( 1 );
-	await expect( rows.first() ).toContainText( 'Order confirmation [fail]' );
+	// Earlier tests may add failed resends: every row shown is Failed.
+	await expect(
+		rows.filter( { hasText: 'Order confirmation [fail]' } )
+	).toHaveCount( 1 );
+	for ( const status of await rows.locator( '.wml-status' ).all() ) {
+		await expect( status ).toContainText( 'Failed' );
+	}
 	await page.getByRole( 'button', { name: 'Old log', exact: true } ).click();
 	await expect( rows ).toHaveCount( 1 );
 	await expect( rows.first() ).toContainText( 'Old welcome' );
 	await page.getByRole( 'button', { name: 'All', exact: true } ).click();
-	await expect( rows ).toHaveCount( 6 );
+	await expect( rows.filter( { hasText: 'Old welcome' } ) ).toHaveCount( 1 );
+	await expect(
+		rows.filter( { hasText: 'Monthly report' } )
+	).not.toHaveCount( 0 );
 
 	await page.getByLabel( 'Search To or Subject' ).fill( 'newsletter' );
-	await expect( rows ).toHaveCount( 1 );
+	await expect( rows.filter( { hasText: 'Monthly report' } ) ).toHaveCount(
+		0
+	);
 	await expect( rows.first() ).toContainText( 'HTML newsletter' );
+	expect( page.url() ).toContain( 'wml_search=newsletter' );
 
 	// The row's own Resend opens the same confirmation dialog.
 	await rows.first().hover();
