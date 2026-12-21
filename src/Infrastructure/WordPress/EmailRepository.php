@@ -248,8 +248,9 @@ final class EmailRepository {
 	public function summaries( LogQuery $query, int $offset, int $limit, array $requests, array $failed = array() ): array {
 		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed );
 		// Near the end of a large table MySQL otherwise reads and sorts every row
-		// (1D-2: over 10 s at 1.5 million). Request filters keep their own index.
-		$index = null === $query->request_id && ! $query->with_failure ? ' FORCE INDEX (created_gmt)' : '';
+		// (1D-2: over 10 s at 1.5 million). Request filters keep their own index,
+		// and the Failed status (at most 100 IDs, D45) its primary-key lookups.
+		$index = null === $query->request_id && ! $query->with_failure && 'failed' !== $query->status ? ' FORCE INDEX (created_gmt)' : '';
 
 		return self::rows(
 			self::quietly(

@@ -54,7 +54,12 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
     - [ ] Beta feedback for `2.0.0-beta.2`:
       - [x] PR #37 (`a62f26b`): the old-log screen says when every old email is in the new log and stops offering a copy; deleting a copy clears the cached old-log numbers.
       - [x] PR #38 (`cef8774`): a browser test screenshots every screen and state (37) as a CI artifact; two of the 17 test-only states use a cookie that pretends the site runs WordPress 6.8.3.
-      - [ ] Anand asked (2026-12-21) to remove the on-screen "Logged" delivery note from the Email Logs screen; the readme FAQ keeps the explanation.
+      - [x] D46, PR #39 (`71fcdbf`): the on-screen "Logged" delivery note is removed; the readme FAQ keeps the explanation.
+      - [ ] D45 new email list layout, in slices:
+        - [ ] PR #40: `wml/v2/logs` `search` (To or Subject contains, AND-ed with the rest) and `status` (`all`, `logged`, `failed`, `old`); in review.
+        - [ ] The screen: search box, status tabs, folded filter builder with every 1.1.6 date preset and chips, row actions, failure banner, filters in the page address, menu label "Email Logs".
+        - [ ] Bulk resend (one "Send to all original recipients" box; D27 still applies).
+        - [ ] The email in a side panel.
 - [ ] Private dependency (review-reminder) packaging: D13 A decided 2026-12-20 (pinned version added at release build time); built in 1F-2. Needs Anand's read-only deploy key (docs/RELEASING.md).
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
 - [ ] Phases 2–4: not begun ([#6](https://github.com/anandau/wp-mail-log/issues/6), [#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).

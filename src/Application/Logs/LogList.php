@@ -79,10 +79,13 @@ final class LogList {
 			$totals = $this->new_totals( true );
 			$exact  = true;
 		}
-		$cached    = ! $query->narrowed() && null !== $totals;
-		$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests, $failed );
+		$cached = ! $query->narrowed() && null !== $totals;
 		if ( ! $query->includes_new() ) {
-			$total_new = null === $this->emails->max_id() ? null : 0; // The old-log status lists only old rows (D45).
+			// The old-log status lists only old rows (D45): no new email is counted
+			// or read; the table is only probed, so an unreadable one still shows.
+			$total_new = null === $this->emails->max_id() ? null : 0;
+		} else {
+			$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests, $failed );
 		}
 		$emails = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests, $failed ) : array();
 		if ( $cached && ! $exact && count( $emails ) !== min( $query->page_size, max( 0, (int) $total_new - $offset ) ) ) {

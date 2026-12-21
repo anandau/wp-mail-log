@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
 
+
 /**
  * The list screen's quick search (To or Subject contains the text, AND-ed
  * with every other filter) and its status tabs (All, Logged, Failed, Old log).
@@ -123,6 +124,68 @@ final class D45SearchStatusTest extends V2TestCase {
 		$this->assertSame( array( "old:{$ids[2]}", "old:{$ids[1]}" ), $this->listed( $params ) );
 		$this->assertSame( array( "old:{$ids[0]}" ), $this->listed( $params + array( 'page' => 2 ) ) );
 		$this->assertSame( 3, $this->data( '/wml/v2/logs', $params )['total'] );
+	}
+
+	/**
+	 * SQL sent to the database while listing (review round 0 F1, F2).
+	 *
+	 * @param array<string, mixed> $params Query parameters.
+	 * @return list<string>
+	 */
+	private function queries( array $params ): array {
+		$seen   = array();
+		$record = static function ( string $sql ) use ( &$seen ): string {
+			$seen[] = $sql;
+			return $sql;
+		};
+		add_filter( 'query', $record );
+		try {
+			$this->listed( $params );
+		} finally {
+			remove_filter( 'query', $record );
+		}
+
+		return $seen;
+	}
+
+	/**
+	 * Failed reads its few labelled emails by ID, without forcing the date index (F1).
+	 */
+	public function test_failed_status_does_not_force_the_date_index(): void {
+		$this->insert_email( array( 'call_no' => 1 ) );
+		$labelled = $this->insert_email( array( 'call_no' => 2 ) );
+		$this->insert_failure( self::R1, 2 );
+
+		$queries = $this->queries( array( 'status' => 'failed' ) );
+		$reads   = array_values( array_filter( $queries, static fn( string $sql ): bool => str_contains( $sql, 'email_id IN (' . $labelled . ')' ) ) );
+		$this->assertNotEmpty( $reads, 'The labelled IDs are in the query.' );
+		foreach ( $reads as $sql ) {
+			$this->assertStringNotContainsString( 'FORCE INDEX', $sql );
+		}
+		$this->assertStringContainsString( 'FORCE INDEX (created_gmt)', implode( "\n", $this->queries( array( 'status' => 'logged' ) ) ), 'Logged keeps the date index.' );
+	}
+
+	/**
+	 * Old log never counts or reads new emails, with or without search (F2).
+	 */
+	public function test_old_status_skips_new_emails(): void {
+		$this->insert_email( array( 'subject' => 'Order new' ) );
+		$old = $this->insert_legacy( array( 'subject' => 'Order old' ) );
+
+		$cases = array(
+			array( 'status' => 'old' ),
+			array(
+				'status' => 'old',
+				'search' => 'order',
+			),
+		);
+		foreach ( $cases as $params ) {
+			$this->assertSame( array( "old:{$old}" ), $this->listed( $params ) );
+			foreach ( $this->queries( $params ) as $sql ) {
+				$this->assertDoesNotMatchRegularExpression( '/COUNT\(email_id\) FROM \S+ WHERE 1 = 1/', $sql, 'No count of matching new emails.' );
+				$this->assertStringNotContainsString( 'ORDER BY created_gmt DESC', $sql, 'No page of new emails.' );
+			}
+		}
 	}
 
 	/**
