@@ -3,7 +3,7 @@ Contributors: wpvibes , anandau14, hardiksharma
 Tags: email, email log, mail, email logger, mail log
 Requires at least: 6.9
 Tested up to: 7.0
-Stable tag: 2.0.0-beta.2
+Stable tag: 2.0.0-beta.3
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,6 +48,13 @@ No. "Logged" means WordPress handed the email to your site's mail system. The pl
 
 
 == Changelog ==
+
+= 2.0.0-beta.3 - beta =
+* New: The email opens in a side panel next to the list, with Previous and Next to move through the emails.
+* New: Migrating the old table is a step-by-step wizard: Review, Migrate, Clean up, Done. It opens on the right step even after a reload or from another computer.
+* Changed: Clearer wording: emails from version 1.1.6 are in the "old table", new ones in the "new table". The menu item is "Migrate old table", and the list tag and tab say "Old table".
+* Changed: A finished migration reports only how many emails were migrated and, if any, how many were skipped.
+* Fixed: Status tab separators and row checkbox alignment on the Email Logs screen.
 
 = 2.0.0-beta.2 - beta =
 * New: Email Logs screen redesigned: a search box for To and Subject, status tabs (All, Logged, Failed, Old log), and a Filters panel that stays out of the way until you need it.
