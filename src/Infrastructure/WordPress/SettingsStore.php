@@ -33,8 +33,16 @@ final class SettingsStore {
 	 * Days after which emails are deleted automatically; 0 when off (the default, D52 A).
 	 */
 	public function retention_days(): int {
-		$settings = get_option( self::OPTION, array() );
-		$days     = is_array( $settings ) ? ( $settings['retention_days'] ?? 0 ) : 0;
+		return self::retention_in( get_option( self::OPTION, array() ) );
+	}
+
+	/**
+	 * The retention in a stored settings value; 0 when missing or invalid.
+	 *
+	 * @param mixed $settings The option's value.
+	 */
+	public static function retention_in( mixed $settings ): int {
+		$days = is_array( $settings ) ? ( $settings['retention_days'] ?? 0 ) : 0;
 
 		return is_int( $days ) && self::valid_retention( $days ) ? $days : 0;
 	}

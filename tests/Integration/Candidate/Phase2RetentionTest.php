@@ -262,6 +262,94 @@ final class Phase2RetentionTest extends V2TestCase {
 	}
 
 	/**
+	 * Stores a retention the way another request does: in the database only,
+	 * leaving this request's cached option as it was.
+	 *
+	 * @param int $days Days.
+	 */
+	private function save_elsewhere( int $days ): void {
+		global $wpdb;
+		$wpdb->update( $wpdb->options, array( 'option_value' => maybe_serialize( array( 'retention_days' => $days ) ) ), array( 'option_name' => SettingsStore::OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Simulates another request in the disposable database.
+	}
+
+	/**
+	 * Review F1: switching off, or keeping emails longer, in another request
+	 * stops a run before its next batch, though this request's option cache
+	 * still holds the old value; no follow-up is scheduled.
+	 *
+	 * @dataProvider changed_elsewhere
+	 *
+	 * @param int $days Retention saved by the other request.
+	 */
+	public function test_a_change_in_another_request_stops_the_run( int $days ): void {
+		$this->email_aged( 100 );
+		$this->email_aged( 90 );
+		$settings = new SettingsStore();
+		$settings->save_retention( 30 );
+		$this->assertSame( 30, $settings->retention_days(), 'The option is cached in this request.' );
+		$calls = 0;
+		$clock = function () use ( &$calls, $days ): int {
+			if ( 2 === ++$calls ) {
+				$this->save_elsewhere( $days ); // Before the first batch.
+			}
+
+			return self::NOW;
+		};
+
+		$this->assertSame( 0, $this->service( $clock )->run() );
+		$this->assertSame( 30, $settings->retention_days(), 'The cache still says 30 days.' );
+		$this->assertCount( 2, $this->remaining() );
+		$this->assertFalse( wp_next_scheduled( RetentionService::CRON_HOOK, array( RetentionService::CONTINUE ) ) );
+	}
+
+	/**
+	 * Off, and a longer retention.
+	 *
+	 * @return array<string, array{0: int}>
+	 */
+	public static function changed_elsewhere(): array {
+		return array(
+			'switched off' => array( 0 ),
+			'kept longer'  => array( 365 ),
+		);
+	}
+
+	/**
+	 * Review F1: a setting that cannot be read stops the run; nothing more is deleted.
+	 */
+	public function test_an_unreadable_setting_stops_the_run(): void {
+		$this->email_aged( 100 );
+		( new SettingsStore() )->save_retention( 30 );
+		$filter = static fn( string $query ): string => str_contains( $query, 'SELECT option_value FROM' ) && str_contains( $query, SettingsStore::OPTION ) ? 'SELECT broken FROM' : $query;
+		add_filter( 'query', $filter );
+		try {
+			$this->assertNull( $this->service()->run(), 'Unreadable at the start: no run.' );
+		} finally {
+			remove_filter( 'query', $filter );
+		}
+		$this->assertCount( 1, $this->remaining() );
+
+		$calls = 0;
+		$clock = static function () use ( &$calls, $filter ): int {
+			if ( 2 === ++$calls ) {
+				add_filter( 'query', $filter );
+			}
+
+			return self::NOW;
+		};
+		try {
+			$this->assertSame( 0, $this->service( $clock )->run() );
+		} finally {
+			remove_filter( 'query', $filter );
+		}
+		$state = $this->service()->last_run();
+		$this->assertIsArray( $state );
+		$this->assertTrue( $state['error'] );
+		$this->assertCount( 1, $this->remaining() );
+		$this->assertFalse( wp_next_scheduled( RetentionService::CRON_HOOK, array( RetentionService::CONTINUE ) ) );
+	}
+
+	/**
 	 * A failed read ends the run with an error and no follow-up; nothing is deleted.
 	 */
 	public function test_a_failed_read_is_recorded(): void {

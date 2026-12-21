@@ -13,6 +13,7 @@ use Throwable;
 use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\MigrationLock;
+use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SettingsStore;
 use wpdb;
 
@@ -24,9 +25,12 @@ use wpdb;
  * A daily WP-Cron event runs while retention is on. Each run deletes in
  * batches of BATCH, oldest first through the `created_gmt` index, within
  * BUDGET seconds; when emails remain, a follow-up run is scheduled a minute
- * later. A named lock keeps two runs from overlapping. Every batch re-reads
- * the setting, so switching it off stops a run at once. Each run's outcome
- * is kept in STATE for the Settings screen. Never throws.
+ * later. A named lock keeps two runs from overlapping. Before every batch
+ * the run reads the setting from the database, not the object cache, so an
+ * administrator switching it off or keeping emails longer in another
+ * request stops the run before its next batch; a setting that cannot be
+ * read stops it too. Each run's outcome is kept in STATE for the Settings
+ * screen. Never throws.
  */
 final class RetentionService {
 
@@ -132,11 +136,14 @@ final class RetentionService {
 	 */
 	public function run( string $mode = '' ): ?int {
 		unset( $mode );
-		$days = $this->settings->retention_days();
+		$days = $this->policy();
 		if ( 0 === $days ) {
 			$this->unschedule();
 
 			return null;
+		}
+		if ( null === $days ) {
+			return null; // Unreadable: delete nothing; the next daily run tries again.
 		}
 		$lock = new MigrationLock( $this->db, 'ret' );
 		if ( ! $lock->acquire() ) {
@@ -150,7 +157,12 @@ final class RetentionService {
 		$error    = false;
 		try {
 			while ( ( $this->clock )() - $started < self::BUDGET ) {
-				if ( $this->settings->retention_days() !== $days ) {
+				$current = $this->policy();
+				if ( null === $current ) {
+					$error = true;
+					break;
+				}
+				if ( $current !== $days ) {
 					break; // Changed or switched off during the run.
 				}
 				$ids = $this->emails->ids_before( $cutoff, self::BATCH );
@@ -186,11 +198,22 @@ final class RetentionService {
 			),
 			false
 		);
-		if ( ! $complete && ! $error && $this->settings->retention_days() === $days && false === wp_next_scheduled( self::CRON_HOOK, array( self::CONTINUE ) ) ) {
+		if ( ! $complete && ! $error && $this->policy() === $days && false === wp_next_scheduled( self::CRON_HOOK, array( self::CONTINUE ) ) ) {
 			wp_schedule_single_event( ( $this->clock )() + MINUTE_IN_SECONDS, self::CRON_HOOK, array( self::CONTINUE ) );
 		}
 
 		return $deleted;
+	}
+
+	/**
+	 * The retention as stored now, read from the database past any object
+	 * cache, or null when it cannot be read.
+	 */
+	private function policy(): ?int {
+		$row   = new OptionRow( $this->db, SettingsStore::OPTION );
+		$value = $row->get();
+
+		return $row->failed() ? null : SettingsStore::retention_in( $value );
 	}
 
 	/**
