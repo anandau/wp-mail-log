@@ -109,7 +109,8 @@ final class ReplayStore {
 		$in       = implode( ', ', array_fill( 0, count( $uuids ), '%s' ) );
 		$suppress = $this->db->suppress_errors( true );
 		try {
-			$result = $this->db->query( $this->db->prepare( "DELETE FROM %i WHERE original_uuid IN ({$in}) OR new_uuid IN ({$in})", array_merge( array( $this->table() ), array_values( $uuids ), array_values( $uuids ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s placeholders.
+			$sql    = $this->db->prepare( "DELETE FROM %i WHERE original_uuid IN ({$in}) OR new_uuid IN ({$in})", array_merge( array( $this->table() ), array_values( $uuids ), array_values( $uuids ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %s placeholders.
+			$result = is_string( $sql ) ? $this->db->query( $sql ) : false; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
 		} finally {
 			$this->db->suppress_errors( $suppress );
 		}
@@ -143,7 +144,8 @@ final class ReplayStore {
 				return 0;
 			}
 			$in     = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
-			$result = $this->db->query( $this->db->prepare( "DELETE FROM %i WHERE replay_id IN ({$in})", array_merge( array( $this->table() ), $ids ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
+			$sql    = $this->db->prepare( "DELETE FROM %i WHERE replay_id IN ({$in})", array_merge( array( $this->table() ), $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
+			$result = is_string( $sql ) ? $this->db->query( $sql ) : false; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
 		} finally {
 			$this->db->suppress_errors( $suppress );
 		}
