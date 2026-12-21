@@ -313,14 +313,16 @@ final class Phase2TestEmailTest extends V2TestCase {
 	private function send_with_transport_callback( ?callable $setup = null ): array {
 		remove_filter( 'pre_wp_mail', array( $this, 'fake_transport' ), 10 );
 		$GLOBALS['phpmailer'] = new CallbackMailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Swaps the test suite's mock mailer, as reset_phpmailer_instance() does.
-		$callback             = static function ( $mailer ): void {
-			$mailer->action_function = static function (): void {
-				static $done = false;
-				if ( ! $done ) {
-					$done = true;
-					wp_mail( 'admin@example.test', 'Sent from the transport callback', 'Body' );
-				}
-			};
+		$done                 = false;
+		// One callback for every send: phpmailer_init runs again for the nested email.
+		$send_once = static function () use ( &$done ): void {
+			if ( ! $done ) {
+				$done = true;
+				wp_mail( 'admin@example.test', 'Sent from the transport callback', 'Body' );
+			}
+		};
+		$callback  = static function ( $mailer ) use ( $send_once ): void {
+			$mailer->action_function = $send_once;
 		};
 		add_action( 'phpmailer_init', $callback );
 		$cleanup = null === $setup ? null : $setup();

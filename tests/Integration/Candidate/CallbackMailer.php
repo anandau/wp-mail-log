@@ -23,7 +23,7 @@ final class CallbackMailer extends MockPHPMailer {
 	 */
 	public function postSend() {
 		$result = parent::postSend();
-		$this->doCallback( true, $this->getToAddresses(), array(), array(), $this->Subject, $this->Body, $this->From, array() );
+		$this->doCallback( true, $this->getToAddresses(), array(), array(), $this->Subject, $this->Body, $this->From, array() ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer's own properties.
 
 		return $result;
 	}
