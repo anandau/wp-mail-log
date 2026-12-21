@@ -154,10 +154,11 @@
 }
 .wml-admin .wml-log-table .check-column {
 	width: 2.2em;
-	vertical-align: top;
+	vertical-align: middle;
 }
 /* Line the row checkbox up with the subject's first line. */
 .wml-admin .wml-log-table tbody .check-column {
+	vertical-align: top;
 	padding-top: 9px;
 }
 .wml-admin .wml-log-table tbody .check-column input[type="checkbox"] {
