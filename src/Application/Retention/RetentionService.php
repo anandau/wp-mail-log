@@ -87,7 +87,16 @@ final class RetentionService {
 	 * Registers the event's callback.
 	 */
 	public function register(): void {
-		add_action( self::CRON_HOOK, array( $this, 'run' ) );
+		add_action( self::CRON_HOOK, array( $this, 'on_cron' ) );
+	}
+
+	/**
+	 * The event's callback: one run.
+	 *
+	 * @param string $mode CONTINUE for a follow-up run; '' for the daily event.
+	 */
+	public function on_cron( string $mode = '' ): void {
+		$this->run( $mode );
 	}
 
 	/**

@@ -155,8 +155,11 @@ final class SettingsRoutes {
 	 * @param int $time Unix time.
 	 */
 	private static function when( int $time ): string {
-		$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+		$date = get_option( 'date_format' );
+		$hour = get_option( 'time_format' );
+		$date = is_string( $date ) && '' !== $date ? $date : 'Y-m-d';
+		$hour = is_string( $hour ) && '' !== $hour ? $hour : 'H:i';
 
-		return (string) wp_date( is_string( $format ) ? $format : 'Y-m-d H:i', $time );
+		return (string) wp_date( $date . ' ' . $hour, $time );
 	}
 }
