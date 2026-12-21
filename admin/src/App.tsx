@@ -29,6 +29,7 @@ import {
 } from './components/BulkResendDialog';
 import { ConfirmDelete } from './components/ConfirmDelete';
 import { EmailDetail, blockerText } from './components/EmailDetail';
+import { ExportDialog } from './components/ExportDialog';
 import { FailurePanel } from './components/FailurePanel';
 import { Filters } from './components/Filters';
 import { LogTable, rowKey } from './components/LogTable';
@@ -122,6 +123,8 @@ export function App() {
 	);
 	const [ deleting, setDeleting ] = useState( false );
 	const [ bulkResend, setBulkResend ] = useState< Summary[] | null >( null );
+	const [ exporting, setExporting ] = useState( false );
+	const exportBase = window.wmlAdmin?.exportUrl ?? '';
 	const [ message, setMessage ] = useState< Message | null >( null );
 	const request = useRef( 0 );
 
@@ -464,6 +467,16 @@ export function App() {
 							</span>
 						) }
 					</Button>
+					{ exportBase && (
+						<Button
+							__next40pxDefaultSize
+							variant="secondary"
+							className="wml-export"
+							onClick={ () => setExporting( true ) }
+						>
+							{ __( 'Export', 'wpv-wml' ) }
+						</Button>
+					) }
 				</div>
 			</div>
 
@@ -774,6 +787,14 @@ export function App() {
 				/>
 			) }
 
+			{ exporting && (
+				<ExportDialog
+					base={ exportBase }
+					query={ toQuery( filters, 1, perPage ) }
+					total={ total }
+					onClose={ () => setExporting( false ) }
+				/>
+			) }
 			{ bulkResend && (
 				<BulkResendDialog
 					rows={ bulkResend }

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Settings screen (Phase 2, under WP Mail Log, administrators only) with "Send a test email": sends through the site's own mail setup, shows what WordPress reported (including the mail error), and logs the email marked "Test" (D57). At most 5 tests a minute per administrator.
 - `POST wml/v2/test-email`.
+- Export on Email Logs (Phase 2, 2C, D54): a CSV of exactly what the current search, tab and filters show, new and old-table emails. Details by default (date, recipients, subject, status, source, context, failure); message and headers only when "Include message content" is ticked. Streamed in batches, at most 100,000 emails per file, with a note when cut short; cells are safe to open in spreadsheets.
 
 ## [2.0.0-beta.3] - beta
 

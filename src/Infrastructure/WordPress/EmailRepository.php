@@ -186,6 +186,14 @@ final class EmailRepository {
 	/**
 	 * Columns a v2 list row returns: everything but the body.
 	 */
+	/**
+	 * Fields the CSV export lists, without any content (Phase 2, 2C).
+	 */
+	private const EXPORT_COLUMNS = 'email_id, created_gmt, origin, recipients, subject, source_type, source_slug, context, request_id, call_no';
+
+	/**
+	 * Summary fields.
+	 */
 	private const SUMMARY_COLUMNS = 'email_id, created_gmt, origin, legacy_id, recipients, subject, headers, attachments, embeds, source_type, source_slug, source_confidence, context, request_id, call_no';
 
 	/**
@@ -291,6 +299,102 @@ final class EmailRepository {
 				)
 			)
 		);
+	}
+
+	/**
+	 * One batch of matching emails for the CSV export (Phase 2, 2C), newest
+	 * first in the list's order (`created_gmt DESC, email_id DESC`), up to a
+	 * fixed highest ID so emails logged during the export are left out.
+	 *
+	 * Keyset paging: each batch continues after the last row of the one
+	 * before, so a deep batch costs the same as the first and a deleted row
+	 * cannot shift later ones. Only the list's fields are read, never the
+	 * message, headers or attachments; with $sizes the byte lengths of the
+	 * message and headers come too, computed by the database. payload() then
+	 * reads one email's content at a time.
+	 *
+	 * @param LogQuery                      $query    Validated query (paging is ignored).
+	 * @param int                           $max_id   Highest email ID to include.
+	 * @param array{0: string, 1: int}|null $after    `created_gmt` and `email_id` of the last row read, or null to start.
+	 * @param int                           $limit    Rows to return.
+	 * @param string[]                      $requests Request IDs with a stored failure.
+	 * @param int[]                         $failed   IDs of emails with the Failed label.
+	 * @param bool                          $sizes    Whether to add `message_bytes` and `headers_bytes`.
+	 * @return list<array<string, mixed>>|null Null on a database error.
+	 *
+	 * @phpstan-param list<string> $requests
+	 */
+	public function export_batch( LogQuery $query, int $max_id, ?array $after, int $limit, array $requests, array $failed, bool $sizes ): ?array {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed );
+		$columns                          = self::EXPORT_COLUMNS . ( $sizes ? ', LENGTH(message) AS message_bytes, LENGTH(headers) AS headers_bytes' : '' );
+		$after_sql                        = '';
+		$after_values                     = array();
+		if ( null !== $after ) {
+			$after_sql    = ' AND ( created_gmt < %s OR ( created_gmt = %s AND email_id < %d ) )';
+			$after_values = array( $after[0], $after[0], (string) $after[1] );
+		}
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$rows        = $this->db->get_results(
+				$this->db->prepare(
+					"SELECT {$columns} FROM %i WHERE email_id <= %d{$after_sql}{$where_sql} ORDER BY created_gmt DESC, email_id DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $columns is a constant list; $after_sql and $where_sql hold only allowlisted columns, operators and placeholders.
+					array_merge( array( $this->table(), $max_id ), $after_values, $where_values, array( max( 0, $limit ) ) )
+				),
+				ARRAY_A
+			);
+			$failed_read = '' !== $this->db->last_error || ! is_array( $rows );
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+
+		return $failed_read ? null : self::rows( $rows );
+	}
+
+	/**
+	 * One email's message and stored headers, for the CSV export. A field
+	 * not asked for is not read and comes back empty.
+	 *
+	 * @param int  $email_id Email ID.
+	 * @param bool $message  Whether to read the message.
+	 * @param bool $headers  Whether to read the headers.
+	 * @return array{message: string, headers: string}|false|null The content, false when the email no longer exists, null on a database error.
+	 */
+	public function payload( int $email_id, bool $message = true, bool $headers = true ): array|false|null {
+		$columns  = ( $message ? 'message' : "'' AS message" ) . ', ' . ( $headers ? 'headers' : "'' AS headers" );
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$row   = $this->db->get_row( $this->db->prepare( "SELECT {$columns} FROM %i WHERE email_id = %d", $this->table(), $email_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $columns is one of four fixed lists.
+			$error = '' !== $this->db->last_error;
+			$this->db->flush(); // Drops wpdb's copy of the row, so only the caller holds it.
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+		if ( $error ) {
+			return null;
+		}
+		if ( ! is_array( $row ) ) {
+			return false;
+		}
+
+		return array(
+			'message' => is_string( $row['message'] ?? null ) ? $row['message'] : '',
+			'headers' => is_string( $row['headers'] ?? null ) ? $row['headers'] : '',
+		);
+	}
+
+	/**
+	 * Whether the email table exists: true, false, or null when that cannot be read.
+	 */
+	public function presence(): ?bool {
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$found = $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $this->db->esc_like( $this->table() ) ) );
+			$error = '' !== $this->db->last_error;
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+
+		return $error ? null : $found === $this->table();
 	}
 
 	/**

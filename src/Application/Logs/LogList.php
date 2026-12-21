@@ -133,6 +133,184 @@ final class LogList {
 	}
 
 	/**
+	 * Largest message or header block, in bytes, the export reads into one
+	 * cell; a larger one is replaced by a note with its size, so one huge
+	 * email cannot exhaust PHP's memory.
+	 */
+	public const MAX_CELL_BYTES = 16777216;
+
+	/**
+	 * Reads every row the query matches, in list order, for the CSV export
+	 * (Phase 2, 2C): new emails, then old rows that were not copied, in
+	 * batches, handing each row to $emit. New emails come with the same
+	 * failure marks the list shows.
+	 *
+	 * The export is bounded by the highest email ID when it starts: later
+	 * emails are left out, and an old row counts as copied only when its copy
+	 * is within that bound, so a row migrated during the export still appears
+	 * once. Batches hold only the listed fields; with $content each email's
+	 * message and headers are read on their own, one at a time.
+	 *
+	 * Every read that decides what belongs in the file must succeed. When the
+	 * email table's or the old table's presence, the highest email ID or the
+	 * number of copied rows cannot be read, nothing is emitted and the result
+	 * is incomplete; a table that does not exist is simply left out.
+	 *
+	 * @param LogQuery $query    Validated v2 query; paging is ignored.
+	 * @param callable $emit     Receives each row and its type, `email` or `old`.
+	 * @param int      $limit    Most rows to emit.
+	 * @param bool     $content  Whether rows carry `message` and `headers`.
+	 * @param int      $batch    Rows read per query.
+	 * @param int      $max_cell Largest message or header block read, in bytes (tests use a small one).
+	 * @return array{written: int, complete: bool, more: bool} Rows emitted; false complete when a read failed; true more when rows beyond the limit match.
+	 *
+	 * @phpstan-param callable(array<string, mixed>, string): void $emit
+	 */
+	public function export( LogQuery $query, callable $emit, int $limit, bool $content, int $batch = 500, int $max_cell = self::MAX_CELL_BYTES ): array {
+		$written    = 0;
+		$batch      = max( 1, $batch );
+		$incomplete = array(
+			'written'  => 0,
+			'complete' => false,
+			'more'     => false,
+		);
+
+		$new_table = $this->emails->presence();
+		$old_table = $query->includes_old_log() ? $this->legacy->presence() : false;
+		if ( null === $new_table || null === $old_table ) {
+			return $incomplete;
+		}
+		$max_id = $new_table ? $this->emails->max_id() : null;
+		$copied = $new_table && $old_table ? $this->emails->copied() : 0;
+		if ( ( $new_table && null === $max_id ) || null === $copied ) {
+			return $incomplete;
+		}
+
+		$failures = $this->failures->newest();
+		$requests = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
+		$failed   = in_array( $query->status, array( 'failed', 'logged' ), true ) ? $this->failed_ids( $failures ) : array();
+
+		if ( null !== $max_id && $query->includes_new() ) {
+			$after = null;
+			while ( true ) {
+				$rows = $this->emails->export_batch( $query, $max_id, $after, min( $batch, $limit - $written + 1 ), $requests, $failed, $content );
+				if ( null === $rows ) {
+					return array( 'written' => $written ) + $incomplete;
+				}
+				if ( array() === $rows ) {
+					break;
+				}
+				$marks = $this->marks( $rows, $failures );
+				foreach ( $rows as $row ) {
+					if ( $written >= $limit ) {
+						return array(
+							'written'  => $written,
+							'complete' => true,
+							'more'     => true,
+						);
+					}
+					$email_id = is_numeric( $row['email_id'] ?? null ) ? (int) $row['email_id'] : 0;
+					$after    = array( is_string( $row['created_gmt'] ?? null ) ? $row['created_gmt'] : '', $email_id );
+					if ( $content ) {
+						$payload = self::sized( $row, fn( bool $message, bool $headers ) => $this->emails->payload( $email_id, $message, $headers ), $max_cell );
+						if ( null === $payload ) {
+							return array( 'written' => $written ) + $incomplete;
+						}
+						if ( false === $payload ) {
+							continue; // Deleted since the batch was read: the list no longer shows it either.
+						}
+						$row = array_merge( $row, $payload );
+					}
+					$row['marks'] = $marks[ $email_id ] ?? array(
+						'failed'  => null,
+						'request' => null,
+					);
+					$emit( $row, 'email' );
+					unset( $row, $payload );
+					++$written;
+				}
+			}
+		}
+
+		if ( $old_table ) {
+			$through = null !== $max_id && $copied > 0 ? $max_id : null;
+			$before  = PHP_INT_MAX;
+			while ( true ) {
+				$rows = $this->legacy->export_batch( $query, $before, min( $batch, $limit - $written + 1 ), $through, $content );
+				if ( null === $rows ) {
+					return array( 'written' => $written ) + $incomplete;
+				}
+				if ( array() === $rows ) {
+					break;
+				}
+				foreach ( $rows as $row ) {
+					if ( $written >= $limit ) {
+						return array(
+							'written'  => $written,
+							'complete' => true,
+							'more'     => true,
+						);
+					}
+					$id     = (int) ( $row['id'] ?? 0 );
+					$before = $id;
+					if ( $content ) {
+						$payload = self::sized( $row, fn( bool $message, bool $headers ) => $this->legacy->payload( $id, $message, $headers ), $max_cell );
+						if ( null === $payload ) {
+							return array( 'written' => $written ) + $incomplete;
+						}
+						if ( false === $payload ) {
+							continue;
+						}
+						$row = array_merge( $row, $payload );
+					}
+					$emit( $row, 'old' );
+					unset( $row, $payload );
+					++$written;
+				}
+			}
+		}
+
+		return array(
+			'written'  => $written,
+			'complete' => true,
+			'more'     => false,
+		);
+	}
+
+	/**
+	 * One row's content. A field larger than $max_cell bytes is not read: its
+	 * `message_note` or `headers_note` says why, with its size, and the field
+	 * comes back empty.
+	 *
+	 * @param array<string, mixed> $row      Batch row with `message_bytes` and `headers_bytes`.
+	 * @param callable             $read     Reads the content: (with message, with headers).
+	 * @param int                  $max_cell Largest field read, in bytes.
+	 * @return array<string, string>|false|null `message`, `headers` and any notes; false or null as the payload readers.
+	 *
+	 * @phpstan-param callable(bool, bool): (array{message: string, headers: string}|false|null) $read
+	 */
+	private static function sized( array $row, callable $read, int $max_cell ): array|false|null {
+		$notes = array();
+		foreach ( array( 'message', 'headers' ) as $field ) {
+			$bytes = is_numeric( $row[ $field . '_bytes' ] ?? null ) ? (int) $row[ $field . '_bytes' ] : 0;
+			if ( $bytes > $max_cell ) {
+				$notes[ $field . '_note' ] = sprintf(
+					/* translators: 1: size in bytes, 2: limit in bytes. */
+					__( '[Not exported: %1$s bytes, over the %2$s-byte limit for one cell.]', 'wpv-wml' ),
+					number_format_i18n( $bytes ),
+					number_format_i18n( $max_cell )
+				);
+			}
+		}
+		$payload = $read( ! isset( $notes['message_note'] ), ! isset( $notes['headers_note'] ) );
+		if ( ! is_array( $payload ) ) {
+			return $payload;
+		}
+
+		return $payload + $notes;
+	}
+
+	/**
 	 * One email with its body and failure marks, or null.
 	 *
 	 * @param int $email_id Email ID.

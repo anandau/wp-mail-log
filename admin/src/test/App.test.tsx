@@ -246,6 +246,41 @@ describe( 'App', () => {
 		expect( document.querySelector( '.wml-detail' ) ).toBeNull();
 	} );
 
+	it( 'exports what the list shows (Phase 2, 2C)', async () => {
+		window.wmlAdmin = {
+			restRoot: 'https://site.example.test/wp-json/wml/v2/',
+			nonce: 'n1',
+			exportUrl:
+				'https://site.example.test/wp-admin/admin-post.php?action=wml_log_csv&_wpnonce=e1',
+		};
+		window.history.replaceState(
+			null,
+			'',
+			'/wp-admin/admin.php?page=wp-mail-log&wml_status=failed'
+		);
+		fetchMock.mockResolvedValue( page( [ summary() ] ) );
+		await render();
+
+		await click( button( 'Export' ) );
+
+		const link = [ ...document.querySelectorAll( 'a' ) ].find(
+			( element ) => element.textContent === 'Download CSV'
+		);
+		const args = new URL( link?.href ?? 'https://x.test' ).searchParams;
+		expect( args.get( 'action' ) ).toBe( 'wml_log_csv' );
+		expect( args.get( 'status' ) ).toBe( 'failed' );
+	} );
+
+	it( 'has no Export button without an export address', async () => {
+		fetchMock.mockResolvedValue( page( [ summary() ] ) );
+		await render();
+		expect(
+			[ ...document.querySelectorAll( 'button' ) ].some(
+				( element ) => element.textContent === 'Export'
+			)
+		).toBe( false );
+	} );
+
 	it( 'moves through the list in the side panel (D45)', async () => {
 		const first = summary( { id: 1, subject: 'First' } );
 		const second = summary( { id: 2, subject: 'Second' } );

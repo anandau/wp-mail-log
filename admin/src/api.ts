@@ -83,6 +83,8 @@ export interface AdminConfig {
 	nonce: string;
 	logUrl?: string;
 	oldLogUrl?: string;
+	/** The CSV export address with its nonce (Phase 2, 2C). */
+	exportUrl?: string;
 	/** The current administrator's address, the test email's default. */
 	userEmail?: string;
 	today?: string;
@@ -139,6 +141,28 @@ export function listArgs( query: ListQuery ): Record< string, unknown > {
 		args.relation = query.relation;
 	}
 	return args;
+}
+
+/**
+ * The CSV export address for the list's current query (Phase 2, 2C): the
+ * same search, status and filters, without paging.
+ *
+ * @param base    The export address with its nonce.
+ * @param query   The list's query.
+ * @param content Whether to include the message and headers.
+ */
+export function exportUrl(
+	base: string,
+	query: ListQuery,
+	content: boolean
+): string {
+	const args = listArgs( query );
+	delete args.page;
+	delete args.per_page;
+	if ( content ) {
+		args.content = 1;
+	}
+	return addQueryArgs( base, args );
 }
 
 export function fetchList( query: ListQuery ): Promise< ListPage > {

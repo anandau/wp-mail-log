@@ -300,16 +300,85 @@ final class LegacyEntryRepository {
 	}
 
 	/**
+	 * One batch of matching rows that were not copied, for the CSV export
+	 * (Phase 2, 2C), newest first by `id`, below the last ID read. Only the
+	 * listed fields are read; with $sizes the byte lengths of the message and
+	 * headers come too, and payload() reads one row's content at a time.
+	 *
+	 * A row counts as copied only when its copy's email ID is at most
+	 * $copied_through, the export's boundary for new emails: a row migrated
+	 * during the export has a copy above it, so the export still includes the
+	 * row itself, and includes it once.
+	 *
+	 * @param LogQuery $query          Validated query (paging is ignored).
+	 * @param int      $before         Only IDs below this one.
+	 * @param int      $limit          Rows to return.
+	 * @param int|null $copied_through Highest email ID whose copy hides an old row, or null when nothing can have been copied.
+	 * @param bool     $sizes          Whether to add `message_bytes` and `headers_bytes`.
+	 * @return list<array<string, string|null>>|null Null on a database error.
+	 */
+	public function export_batch( LogQuery $query, int $before, int $limit, ?int $copied_through, bool $sizes ): ?array {
+		list( $where_sql, $where_values ) = $this->where( $query, null !== $copied_through, $copied_through );
+		$columns                          = 'e.id, e.to_email, e.subject, e.sent_date' . ( $sizes ? ', LENGTH(e.message) AS message_bytes, LENGTH(e.headers) AS headers_bytes' : '' );
+		$rows                             = $this->results(
+			$this->db->prepare(
+				"SELECT {$columns} FROM %i e WHERE e.id < %d{$where_sql} ORDER BY e.id DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $columns is a constant list; $where_sql holds only allowlisted columns, operators and placeholders.
+				array_merge( array( $this->table(), $before ), $where_values, array( max( 0, $limit ) ) )
+			)
+		);
+		if ( ! is_array( $rows ) ) {
+			return null;
+		}
+
+		$list = array();
+		foreach ( $rows as $row ) {
+			if ( is_array( $row ) ) {
+				$list[] = self::strings( $row );
+			}
+		}
+
+		return $list;
+	}
+
+	/**
+	 * One old row's message and headers, for the CSV export. A field not
+	 * asked for is not read and comes back empty.
+	 *
+	 * @param int  $id      Old ID.
+	 * @param bool $message Whether to read the message.
+	 * @param bool $headers Whether to read the headers.
+	 * @return array{message: string, headers: string}|false|null The content, false when the row no longer exists, null on a database error.
+	 */
+	public function payload( int $id, bool $message = true, bool $headers = true ): array|false|null {
+		$columns = ( $message ? 'message' : "'' AS message" ) . ', ' . ( $headers ? 'headers' : "'' AS headers" );
+		$rows    = $this->results( $this->db->prepare( "SELECT {$columns} FROM %i WHERE id = %d", $this->table(), $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $columns is one of four fixed lists.
+		$this->db->flush(); // Drops wpdb's copy of the row, so only the caller holds it.
+		if ( null === $rows ) {
+			return null;
+		}
+		$row = $rows[0] ?? null;
+		if ( ! is_array( $row ) ) {
+			return false;
+		}
+
+		return array(
+			'message' => is_scalar( $row['message'] ?? null ) ? (string) $row['message'] : '',
+			'headers' => is_scalar( $row['headers'] ?? null ) ? (string) $row['headers'] : '',
+		);
+	}
+
+	/**
 	 * Conditions after `WHERE 1 = 1`, each starting with ` AND `.
 	 *
 	 * Dates compare `sent_date` as v1.1.6 does. Text filters compare the stored
 	 * columns; the clauses are grouped in one parenthesized expression (D27).
 	 *
-	 * @param LogQuery $query  Validated query.
-	 * @param bool     $copies Whether to exclude copied rows.
+	 * @param LogQuery $query          Validated query.
+	 * @param bool     $copies         Whether to exclude copied rows.
+	 * @param int|null $copied_through Only copies with an email ID up to this one count (the CSV export's boundary); null for every copy.
 	 * @return array{0: literal-string, 1: list<string>}
 	 */
-	private function where( LogQuery $query, bool $copies ): array {
+	private function where( LogQuery $query, bool $copies, ?int $copied_through = null ): array {
 		$sql    = '';
 		$values = array();
 		if ( null !== $query->start_date ) {
@@ -347,8 +416,11 @@ final class LegacyEntryRepository {
 			$values[] = $like;
 		}
 		if ( $copies ) {
-			$sql     .= ' AND ' . $this->not_copied();
+			$sql     .= ' AND ' . $this->not_copied( null !== $copied_through );
 			$values[] = $this->emails_table();
+			if ( null !== $copied_through ) {
+				$values[] = (string) $copied_through;
+			}
 		}
 
 		return array( $sql, $values );
@@ -367,10 +439,11 @@ final class LegacyEntryRepository {
 	 * per row lookup. Servers without optimizer hints read it as a comment.
 	 * `IS NOT NULL` keeps any materialization to copied rows.
 	 *
+	 * @param bool $bounded Whether only copies up to an email ID count: one more `%d`.
 	 * @return literal-string
 	 */
-	private function not_copied(): string {
-		return 'NOT EXISTS ( SELECT /*+ NO_SEMIJOIN() */ 1 FROM %i m WHERE m.legacy_id IS NOT NULL AND m.legacy_id = e.id AND CAST(m.legacy_key AS BINARY) = CAST(' . LegacyIdentity::SQL_EXPRESSION . ' AS BINARY) )';
+	private function not_copied( bool $bounded = false ): string {
+		return 'NOT EXISTS ( SELECT /*+ NO_SEMIJOIN() */ 1 FROM %i m WHERE m.legacy_id IS NOT NULL AND m.legacy_id = e.id AND CAST(m.legacy_key AS BINARY) = CAST(' . LegacyIdentity::SQL_EXPRESSION . ' AS BINARY)' . ( $bounded ? ' AND m.email_id <= %d' : '' ) . ' )';
 	}
 
 	/**
