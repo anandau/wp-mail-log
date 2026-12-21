@@ -68,7 +68,7 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 	 *
 	 * @return list<array<string, string|null>>
 	 */
-	private static function rows(): array {
+	private static function history_rows(): array {
 		global $wpdb;
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT original_uuid, new_uuid, kind, user_id FROM %i ORDER BY replay_id', self::replays() ), ARRAY_A );
 
@@ -128,7 +128,7 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 					'user_id'       => (string) self::$admin_id,
 				),
 			),
-			self::rows()
+			self::history_rows()
 		);
 
 		$history = $this->history( $original );
@@ -152,7 +152,7 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 		$original = $this->insert_email();
 		$this->assertSame( 200, $this->post( "/wml/v2/logs/{$original}/forward", array( 'to' => 'desk@example.test' ) )->get_status() );
 		$v2_copy = self::newest();
-		$v1 = $this->post_form(
+		$v1      = $this->post_form(
 			'/wml/v1/wml_logs/send_mail',
 			array(
 				'id'       => (string) ( $original + V1Id::OFFSET ),
@@ -163,7 +163,7 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 		$this->assertTrue( $v1->get_data() );
 		$v1_copy = self::newest();
 
-		$rows = self::rows();
+		$rows = self::history_rows();
 		$this->assertCount( 2, $rows );
 		$this->assertSame( array( 'forward', 'forward' ), array_column( $rows, 'kind' ) );
 		$this->assertSame( array( self::uuid( $v2_copy ), self::uuid( $v1_copy ) ), array_column( $rows, 'new_uuid' ) );
@@ -183,7 +183,7 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 			remove_filter( 'query', $break );
 		}
 
-		$rows = self::rows();
+		$rows = self::history_rows();
 		$this->assertCount( 1, $rows );
 		$this->assertNull( $rows[0]['new_uuid'] );
 		$this->assertSame( 'not_logged', $this->history( $original )['replays'][0]['state'] );
@@ -209,7 +209,7 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 		}
 
 		$this->assertSame( 2, count( $this->stored() ), 'The copy is still logged.' );
-		$this->assertNull( self::rows()[0]['new_uuid'] );
+		$this->assertNull( self::history_rows()[0]['new_uuid'] );
 	}
 
 	/**
@@ -238,7 +238,7 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 		global $wpdb;
 		$copy = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT email_id FROM %i WHERE subject = %s AND email_id <> %d', $wpdb->prefix . StoreSchema::EMAILS, 'New subject', $original ) );
 		$this->assertGreaterThan( 0, $copy );
-		$this->assertSame( self::uuid( $copy ), self::rows()[0]['new_uuid'] );
+		$this->assertSame( self::uuid( $copy ), self::history_rows()[0]['new_uuid'] );
 	}
 
 	/**
@@ -248,12 +248,12 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 	public function test_only_sends_that_reached_wp_mail_are_recorded(): void {
 		$original = $this->insert_email();
 		$this->assertSame( 400, $this->post( "/wml/v2/logs/{$original}/resend", array( 'recipients' => array( 'eve@example.test' ) ) )->get_status() );
-		$this->assertSame( array(), self::rows() );
+		$this->assertSame( array(), self::history_rows() );
 
 		$this->transport_result = false;
 		$response               = $this->post( "/wml/v2/logs/{$original}/resend", array( 'recipients' => array( 'to@example.test' ) ) );
 		$this->assertFalse( $response->get_data()['sent'] );
-		$this->assertCount( 1, self::rows() );
+		$this->assertCount( 1, self::history_rows() );
 	}
 
 	/**
@@ -291,10 +291,10 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 		$this->post( "/wml/v2/logs/{$original}/resend", array( 'recipients' => array( 'to@example.test' ) ) );
 		$copy = self::newest();
 		$this->post( "/wml/v2/logs/{$copy}/forward", array( 'to' => 'desk@example.test' ) );
-		$this->assertCount( 2, self::rows() );
+		$this->assertCount( 2, self::history_rows() );
 
 		$this->assertSame( 200, $this->delete( "/wml/v2/logs/{$copy}" )->get_status() );
-		$this->assertSame( array(), self::rows(), 'Both rows named the copy.' );
+		$this->assertSame( array(), self::history_rows(), 'Both rows named the copy.' );
 		$this->assertSame( array(), $this->history( $original )['replays'] );
 	}
 
@@ -348,8 +348,8 @@ final class Phase2ReplayHistoryTest extends V2TestCase {
 
 		$this->candidate()->plugin->store->maintenance->run();
 
-		$this->assertCount( 2, self::rows() );
-		foreach ( self::rows() as $row ) {
+		$this->assertCount( 2, self::history_rows() );
+		foreach ( self::history_rows() as $row ) {
 			$this->assertContains( self::uuid( $kept_original ), array( $row['original_uuid'], $row['new_uuid'] ) );
 		}
 	}

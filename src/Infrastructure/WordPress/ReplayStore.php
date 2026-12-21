@@ -35,19 +35,19 @@ final class ReplayStore {
 	 * Records one resend or forward; true when stored.
 	 *
 	 * @param string      $original Original email's UUID.
-	 * @param string|null $new      New email's UUID, or null when it was not logged.
+	 * @param string|null $copy     New email's UUID, or null when it was not logged.
 	 * @param string      $kind     `resend` or `forward`.
 	 * @param int         $user     User ID.
 	 * @param string      $gmt      `Y-m-d H:i:s` UTC.
 	 */
-	public function record( string $original, ?string $new, string $kind, int $user, string $gmt ): bool {
+	public function record( string $original, ?string $copy, string $kind, int $user, string $gmt ): bool {
 		$suppress = $this->db->suppress_errors( true );
 		try {
 			$inserted = $this->db->insert(
 				$this->table(),
 				array(
 					'original_uuid' => $original,
-					'new_uuid'      => $new,
+					'new_uuid'      => $copy,
 					'kind'          => $kind,
 					'user_id'       => max( 0, $user ),
 					'replayed_gmt'  => $gmt,
