@@ -55,6 +55,8 @@ final class SettingsStore {
 	 *
 	 * @param wpdb|null $db        Connection; the global one when null.
 	 * @param int       $lock_wait Seconds a save waits for another (tests use 0).
+	 *
+	 * @throws \LogicException When no connection is given and WordPress has none.
 	 */
 	public function __construct( ?wpdb $db = null, private readonly int $lock_wait = self::LOCK_WAIT ) {
 		$global   = $GLOBALS['wpdb'] ?? null;
