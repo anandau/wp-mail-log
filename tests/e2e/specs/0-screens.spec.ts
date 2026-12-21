@@ -233,6 +233,49 @@ test( 'resend, forward and delete dialogs', async ( { page } ) => {
 	await page.keyboard.press( 'Escape' );
 } );
 
+test( 'bulk resend (D45)', async ( { page } ) => {
+	await openLog( page );
+	const rows = page.locator( '.wml-log-table tbody tr' );
+	for ( const subject of [ 'Plain notice', 'Monthly report' ] ) {
+		await rows
+			.filter( { hasText: subject } )
+			.first()
+			.getByLabel( `Select “${ subject }”` )
+			.check();
+	}
+	await page.getByLabel( 'Bulk actions' ).selectOption( 'resend' );
+	await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
+	const dialog = page.getByRole( 'dialog', { name: 'Resend emails' } );
+	await dialog.getByLabel( 'Send to all original recipients' ).check();
+	await shot( page, 'replay-07-bulk-resend' );
+
+	// Simulated: the first email is accepted, the second loses its response.
+	let calls = 0;
+	await page.route(
+		( url ) =>
+			/\/resend(?:[?&]|$)/.test( decodeURIComponent( url.toString() ) ),
+		async ( route ) => {
+			if ( route.request().method() !== 'POST' ) {
+				return route.fallback();
+			}
+			calls++;
+			return calls === 1
+				? route.fulfill( { json: { type: 'resend', sent: true } } )
+				: route.abort( 'connectionreset' );
+		}
+	);
+	await dialog.getByRole( 'button', { name: 'Send 2 emails' } ).click();
+	await expect( dialog ).toContainText( 'could not be confirmed' );
+	await shot( page, 'replay-08-bulk-results' );
+	await page.unrouteAll();
+	// The footer Close; the header also has a Close (×) button.
+	await dialog
+		.getByRole( 'button', { name: 'Close', exact: true } )
+		.last()
+		.click();
+	await expect( dialog ).toHaveCount( 0 );
+} );
+
 test( 'results of resend, forward and delete (simulated)', async ( {
 	page,
 } ) => {
