@@ -19,6 +19,7 @@ use WPVibes\WPMailLog\Application\Capture\RequestContext;
 use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\FailureStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\OptionOmissionRecorder;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SettingsStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SourceResolver;
 use WPVibes\WPMailLog\Infrastructure\WordPress\StoreMaintenance;
 use WPVibes\WPMailLog\Infrastructure\WordPress\StoreProvisioner;
@@ -115,7 +116,8 @@ final class StoreRuntime {
 			$this->request,
 			SourceResolver::for_wordpress( $plugin_dir ),
 			$this->omissions,
-			$this->tag
+			$this->tag,
+			new SettingsStore( $db )
 		);
 		$this->observer    = new MailEventObserver( $this->request, $this->failures, $this->provisioner );
 		$this->maintenance = new StoreMaintenance( $this->provisioner, $this->failures );

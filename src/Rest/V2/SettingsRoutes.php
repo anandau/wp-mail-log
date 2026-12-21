@@ -14,25 +14,30 @@ use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 use WPVibes\WPMailLog\Application\Retention\RetentionService;
+use WPVibes\WPMailLog\Domain\Privacy\PrivacyRules;
+use WPVibes\WPMailLog\Infrastructure\WordPress\PrivacySkipCounter;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SettingsStore;
 
 /**
- * `GET`/`POST wml/v2/settings` and `GET wml/v2/settings/retention-preview`,
- * administrators only. The server validates every value.
+ * `GET`/`POST wml/v2/settings`, `GET wml/v2/settings/retention-preview` and
+ * `POST wml/v2/settings/privacy`, administrators only. The server validates
+ * every value.
  */
 final class SettingsRoutes {
 
 	/**
 	 * Creates the routes.
 	 *
-	 * @param SettingsStore    $settings  Stored settings.
-	 * @param RetentionService $retention Automatic clean-up.
-	 * @param LogRoutes        $logs      Shared permission check.
+	 * @param SettingsStore      $settings  Stored settings.
+	 * @param RetentionService   $retention Automatic clean-up.
+	 * @param LogRoutes          $logs      Shared permission check.
+	 * @param PrivacySkipCounter $skipped   Emails each privacy rule kept out of the log.
 	 */
 	public function __construct(
 		private readonly SettingsStore $settings,
 		private readonly RetentionService $retention,
 		private readonly LogRoutes $logs,
+		private readonly PrivacySkipCounter $skipped = new PrivacySkipCounter(),
 	) {}
 
 	/**
@@ -58,6 +63,27 @@ final class SettingsRoutes {
 							'required' => true,
 							'minimum'  => 0,
 							'maximum'  => SettingsStore::MAX_RETENTION_DAYS,
+						),
+					),
+				),
+			)
+		);
+		register_rest_route(
+			LogRoutes::NAMESPACE,
+			'/settings/privacy',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'save_privacy' ),
+					'permission_callback' => array( $this->logs, 'can_manage' ),
+					'args'                => array(
+						'log_content' => array(
+							'type'     => 'boolean',
+							'required' => true,
+						),
+						'rules'       => array(
+							'type'     => 'array',
+							'required' => true,
 						),
 					),
 				),
@@ -111,6 +137,38 @@ final class SettingsRoutes {
 	}
 
 	/**
+	 * Saves the privacy switch and rules; they apply to emails sent from now on.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function save_privacy( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$rules = PrivacyRules::from_input(
+			true === $request->get_param( 'log_content' ),
+			$request->get_param( 'rules' ),
+			static fn(): string => substr( str_replace( '-', '', wp_generate_uuid4() ), 0, 12 )
+		);
+		if ( is_string( $rules ) ) {
+			return new WP_Error(
+				'invalid_rules',
+				sprintf(
+					/* translators: 1: most rules, 2: longest value in characters. */
+					__( 'Each rule needs a condition, a value of at most %2$d characters and an action; a site can have at most %1$d rules.', 'wpv-wml' ),
+					PrivacyRules::MAX_RULES,
+					PrivacyRules::MAX_VALUE
+				),
+				array( 'status' => 400 )
+			);
+		}
+		if ( ! $this->settings->save_privacy( $rules ) ) {
+			return new WP_Error( 'not_saved', __( 'The setting could not be saved. Try again.', 'wpv-wml' ), array( 'status' => 500 ) );
+		}
+		$this->skipped->keep( array_column( $rules->rules, 'id' ) );
+
+		return new WP_REST_Response( $this->state(), 200 );
+	}
+
+	/**
 	 * How many emails a retention would delete now.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -132,8 +190,10 @@ final class SettingsRoutes {
 	 * @return array<string, mixed>
 	 */
 	private function state(): array {
-		$last = $this->retention->last_run();
-		$next = $this->retention->next_run();
+		$last    = $this->retention->last_run();
+		$next    = $this->retention->next_run();
+		$privacy = $this->settings->privacy();
+		$counts  = $this->skipped->counts();
 
 		return array(
 			'retention_days'    => $this->settings->retention_days(),
@@ -146,6 +206,18 @@ final class SettingsRoutes {
 				'error'    => $last['error'],
 			),
 			'next_run'          => null === $next ? null : self::when( $next ),
+			'log_content'       => $privacy->log_content,
+			'privacy_rules'     => array_map(
+				static fn( array $rule ): array => $rule + array(
+					'skipped'      => $counts[ $rule['id'] ]['count'] ?? 0,
+					'last_skipped' => isset( $counts[ $rule['id'] ] ) ? get_date_from_gmt( $counts[ $rule['id'] ]['last_gmt'], 'Y-m-d H:i' ) : null,
+				),
+				$privacy->rules
+			),
+			'privacy_limits'    => array(
+				'rules' => PrivacyRules::MAX_RULES,
+				'value' => PrivacyRules::MAX_VALUE,
+			),
 		);
 	}
 

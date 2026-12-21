@@ -398,6 +398,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/candidate"
           git archive 2605662bdc90b52e6a2f581e4e34d76078e006d4 | tar -x -C "$RUNNER_TEMP/legacy"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/candidate"
+          mkdir -p "$RUNNER_TEMP/beta3"
+          git archive 854b26f4139a2e1f276b52f55ac5e178aaf08cf4 | tar -x -C "$RUNNER_TEMP/beta3"
       - name: Upgrade, downgrade and re-upgrade
         shell: bash
         run: |
@@ -432,3 +434,11 @@ jobs:
           install_version candidate
           check check candidate
           check capture candidate
+          # Phase 2 privacy (2E, D53): content-less emails stay refused for replay on 2.0.0-beta.3 and after re-upgrading.
+          privacy() { WML_PRIVACY_ACTION="$1" WML_PRIVACY_RUNTIME="$2" WML_PRIVACY_SNAPSHOT="$RUNNER_TEMP/wml-privacy.json" wp --path="$WP_ROOT" eval-file "$GITHUB_WORKSPACE/tests/compatibility/privacy-roundtrip.php"; }
+          privacy seed candidate
+          privacy check candidate
+          install_version beta3
+          privacy check beta3
+          install_version candidate
+          privacy check candidate

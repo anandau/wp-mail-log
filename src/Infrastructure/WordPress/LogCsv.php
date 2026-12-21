@@ -201,7 +201,11 @@ final class LogCsv {
 			self::context( is_string( $row['context'] ?? null ) ? $row['context'] : '' ),
 			$failure,
 		);
-		if ( $content ) {
+		if ( $content && null !== $email->not_logged ) {
+			$note    = __( 'Content not logged (privacy rule)', 'wpv-wml' );
+			$cells[] = $note;
+			$cells[] = $note;
+		} elseif ( $content ) {
 			$cells[] = is_string( $row['message_note'] ?? null ) ? $row['message_note'] : $email->message;
 			$cells[] = is_string( $row['headers_note'] ?? null ) ? $row['headers_note'] : implode( "\n", $email->headers );
 		}

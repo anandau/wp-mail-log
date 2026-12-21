@@ -72,3 +72,43 @@ export function retentionPreview( days: number ): Promise< number > {
 		path: `/wml/v2/settings/retention-preview?days=${ days }`,
 	} ).then( ( result ) => result.count );
 }
+
+export type PrivacyField = 'source' | 'recipient' | 'subject';
+export type PrivacyAction = 'skip' | 'no_content';
+
+export interface PrivacyRule {
+	/** Assigned by the server; absent for a rule not saved yet. */
+	id?: string;
+	field: PrivacyField;
+	value: string;
+	action: PrivacyAction;
+	/** Emails this rule kept out of the log ("Don't log" only). */
+	skipped?: number;
+	/** When it last did, in site time, or null. */
+	last_skipped?: string | null;
+}
+
+export interface PrivacySettings {
+	log_content: boolean;
+	privacy_rules: PrivacyRule[];
+	privacy_limits: { rules: number; value: number };
+}
+
+export function savePrivacy(
+	logContent: boolean,
+	rules: PrivacyRule[]
+): Promise< Settings & PrivacySettings > {
+	return apiFetch< Settings & PrivacySettings >( {
+		path: '/wml/v2/settings/privacy',
+		method: 'POST',
+		data: {
+			log_content: logContent,
+			rules: rules.map( ( { id, field, value, action } ) => ( {
+				id,
+				field,
+				value,
+				action,
+			} ) ),
+		},
+	} );
+}

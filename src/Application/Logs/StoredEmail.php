@@ -32,6 +32,7 @@ final class StoredEmail {
 	 * @param list<array{path: string|null, ref: string|null, name: string|null}> $attachments Attachments.
 	 * @param int                                                                 $embeds      Number of embeds.
 	 * @param bool                                                                $intact      Whether every JSON column decoded.
+	 * @param string|null                                                         $not_logged  Why the content was not logged (`privacy`), or null.
 	 *
 	 * @phpstan-param list<string> $recipients
 	 * @phpstan-param list<string> $headers
@@ -46,6 +47,7 @@ final class StoredEmail {
 		public readonly array $attachments,
 		public readonly int $embeds,
 		public readonly bool $intact,
+		public readonly ?string $not_logged = null,
 	) {}
 
 	/**
@@ -85,8 +87,22 @@ final class StoredEmail {
 			$headers,
 			$attachments,
 			count( self::decode( $row['embeds'] ?? null, $intact ) ),
-			$intact
+			$intact,
+			self::not_logged( $row['headers'] ?? null )
 		);
+	}
+
+	/**
+	 * The reason in a content-less email's marker (2E, D53), or null. Such an
+	 * email is also not intact, so it is never replayed.
+	 *
+	 * @param mixed $json The `headers` column.
+	 */
+	private static function not_logged( mixed $json ): ?string {
+		$value  = is_string( $json ) && str_starts_with( $json, '{' ) ? json_decode( $json ) : null;
+		$reason = $value instanceof \stdClass ? ( $value->wml_not_logged ?? null ) : null;
+
+		return 'privacy' === $reason ? 'privacy' : null;
 	}
 
 	/**

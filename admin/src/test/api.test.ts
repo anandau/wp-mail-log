@@ -74,6 +74,13 @@ describe( 'replayBlocker', () => {
 			'incomplete'
 		);
 		expect(
+			replayBlocker( {
+				...ok,
+				intact: false,
+				content_not_logged: 'privacy',
+			} )
+		).toBe( 'privacy' );
+		expect(
 			replayBlocker( { ...ok, embeds: [ { cid: 'a', name: 'a.png' } ] } )
 		).toBe( 'embeds' );
 		expect(

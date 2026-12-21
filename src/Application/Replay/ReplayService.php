@@ -73,6 +73,9 @@ final class ReplayService {
 			return new WP_Error( 'invalid_email', __( 'Invalid recipient email.', 'wpv-wml' ), array( 'status' => 400 ) );
 		}
 
+		if ( null !== $record->not_logged ) {
+			return new WP_Error( self::INCOMPLETE, __( 'This email cannot be resent or forwarded: its content was not logged because of a privacy rule.', 'wpv-wml' ), array( 'status' => 409 ) );
+		}
 		if ( ! $record->intact || $record->embeds > 0 ) {
 			return new WP_Error( self::INCOMPLETE, __( 'This email cannot be resent or forwarded: its stored copy is incomplete.', 'wpv-wml' ), array( 'status' => 409 ) );
 		}
@@ -144,6 +147,9 @@ final class ReplayService {
 	 * @return bool|WP_Error The wp_mail() result, or why nothing was sent.
 	 */
 	public function replay( StoredEmail $record, string $type, array $to, array $attachments ): bool|WP_Error {
+		if ( null !== $record->not_logged ) {
+			return new WP_Error( self::INCOMPLETE, __( 'This email cannot be resent or forwarded: its content was not logged because of a privacy rule.', 'wpv-wml' ), array( 'status' => 409 ) );
+		}
 		if ( ! $record->intact || $record->embeds > 0 ) {
 			return new WP_Error( self::INCOMPLETE, __( 'This email cannot be resent or forwarded: its stored copy is incomplete.', 'wpv-wml' ), array( 'status' => 409 ) );
 		}

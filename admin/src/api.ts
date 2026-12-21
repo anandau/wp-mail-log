@@ -50,6 +50,8 @@ export interface Summary {
 	context: string | null;
 	request_id: string | null;
 	intact: boolean;
+	/** Why the content was not logged (`privacy`: a privacy rule, 2E), or null. */
+	content_not_logged: string | null;
 	read_only: boolean;
 	failed: { code: string; date_gmt: string } | null;
 	request_failures: { failures: number; emails: number } | null;
@@ -257,6 +259,9 @@ export function fetchFailures(): Promise< FailureReport > {
 export function replayBlocker( detail: Detail ): string | null {
 	if ( detail.read_only ) {
 		return 'read_only';
+	}
+	if ( detail.content_not_logged ) {
+		return 'privacy';
 	}
 	if ( ! detail.intact ) {
 		return 'incomplete';

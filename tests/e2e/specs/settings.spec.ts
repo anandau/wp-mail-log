@@ -1,6 +1,7 @@
 /**
  * The Settings screen (Phase 2) in a real browser, with an axe check: the
- * test email (2B, D57) and automatic clean-up (2D, D52). No email leaves the site: the must-use plugin in
+ * test email (2B, D57), automatic clean-up (2D, D52) and privacy rules
+ * (2E, D53). No email leaves the site: the must-use plugin in
  * tests/e2e/site answers every wp_mail() call, and fails any whose subject
  * contains "[fail]" with "Synthetic failure".
  *
@@ -174,6 +175,56 @@ test( 'automatic clean-up asks before turning on, and turns off', async ( {
 	await section.getByRole( 'button', { name: 'Save' } ).click();
 	await expect( section ).toContainText( 'Automatic clean-up is off.' );
 	await expect( dialog ).toHaveCount( 0 );
+} );
+
+test( 'without message content, a new email is logged without it and cannot be resent', async ( {
+	page,
+} ) => {
+	await login( page );
+	await page.goto( SETTINGS );
+	const privacy = page.locator( '.wml-privacy' );
+	await expect( privacy ).toContainText( 'No rules.' );
+	await privacy.getByLabel( 'Log message content' ).uncheck();
+	await privacy
+		.getByRole( 'button', { name: 'Save privacy settings' } )
+		.click();
+	await expect(
+		notice(
+			page,
+			'Saved. The settings apply to emails sent from now on'
+		).first()
+	).toBeVisible();
+	await expectAccessible( page );
+
+	await page.getByLabel( 'Subject (optional)' ).fill( 'E2E private email' );
+	await page.getByRole( 'button', { name: 'Send test email' } ).click();
+	await notice( page, 'WordPress handed the test email' )
+		.first()
+		.getByRole( 'link', { name: 'View this email in Email Logs' } )
+		.click();
+	const detail = page.locator( '.wml-detail' );
+	await expect( detail ).toContainText( 'Content not logged (privacy rule)' );
+	await expect(
+		detail.getByRole( 'button', { name: 'Resend' } )
+	).toBeDisabled();
+	await page.keyboard.press( 'Escape' );
+	const row = page
+		.locator( '.wml-log-table tbody tr' )
+		.filter( { hasText: 'E2E private email' } );
+	await expect( row ).toContainText( 'Content not logged' );
+
+	// Back to the default, so later specs log content again.
+	await page.goto( SETTINGS );
+	await privacy.getByLabel( 'Log message content' ).check();
+	await privacy
+		.getByRole( 'button', { name: 'Save privacy settings' } )
+		.click();
+	await expect(
+		notice(
+			page,
+			'Saved. The settings apply to emails sent from now on'
+		).first()
+	).toBeVisible();
 } );
 
 test( 'an editor cannot open Settings', async ( { page } ) => {
