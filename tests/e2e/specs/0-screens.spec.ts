@@ -13,6 +13,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 
 const LOG = '/wp-admin/admin.php?page=wp-mail-log';
 const OLD_LOG = '/wp-admin/admin.php?page=wp-mail-log-old-log';
+const SETTINGS = '/wp-admin/admin.php?page=wpv-wpml-settings';
 const DIR = '.e2e/screenshots';
 
 test.describe.configure( { mode: 'serial' } );
@@ -620,6 +621,63 @@ test( 'old table migration wizard states (simulated)', async ( { page } ) => {
 		'old-14-unreadable',
 		oldState( { old_log: null, csv_url: null } )
 	);
+} );
+
+test( 'settings and the test email (Phase 2)', async ( { page } ) => {
+	await page.goto( SETTINGS );
+	await expect(
+		page.getByRole( 'heading', { name: 'Send a test email' } )
+	).toBeVisible();
+	await shot( page, 'settings-01-test-email' );
+
+	// Sending is simulated, so the site and its log stay unchanged.
+	await fake( page, '/wml/v2/test-email', {
+		sent: true,
+		email_id: 9001,
+		error: null,
+	} );
+	await page.getByRole( 'button', { name: 'Send test email' } ).click();
+	await expect(
+		page.locator( '.components-notice.is-success' ).first()
+	).toBeVisible();
+	await shot( page, 'settings-02-test-sent' );
+
+	await page.unrouteAll();
+	await fake( page, '/wml/v2/test-email', {
+		sent: false,
+		email_id: 9002,
+		error: {
+			code: 'wp_mail_failed',
+			message: 'SMTP Error: Could not connect to SMTP host.',
+		},
+	} );
+	await page.getByRole( 'button', { name: 'Send test email' } ).click();
+	await expect(
+		page.locator( '.components-notice.is-error' ).first()
+	).toBeVisible();
+	await shot( page, 'settings-03-test-failed' );
+
+	await page.unrouteAll();
+	await fake(
+		page,
+		'/wml/v2/test-email',
+		{
+			code: 'wml_test_rate_limited',
+			message: 'Too many test emails. Wait a minute and try again.',
+		},
+		{ status: 429 }
+	);
+	await page.getByRole( 'button', { name: 'Send test email' } ).click();
+	await expect(
+		page
+			.locator( '.components-notice' )
+			.filter( {
+				hasText: 'Too many test emails',
+			} )
+			.first()
+	).toBeVisible();
+	await shot( page, 'settings-04-rate-limited' );
+	await page.unrouteAll();
 } );
 
 test( 'the screenshots changed nothing on the site', async ( { page } ) => {

@@ -416,3 +416,30 @@
 		clip: rect(0, 0, 0, 0);
 	}
 }
+
+/* Settings (Phase 2). */
+.wml-admin.wml-settings .wml-settings-section {
+	max-width: 760px;
+	margin-top: 16px;
+	padding: 4px 20px 20px;
+	border: 1px solid #c3c4c7;
+	background: #fff;
+}
+.wml-admin.wml-settings .wml-test-email-form {
+	display: grid;
+	gap: 16px;
+	max-width: 520px;
+	margin-bottom: 16px;
+}
+.wml-admin.wml-settings .wml-test-error {
+	overflow-wrap: anywhere;
+}
+.wml-admin .wml-test-tag {
+	background: #f0f6fc;
+	color: #2271b1;
+}
+/* Notice backgrounds (the error one is pink) are too light for blue links. */
+.wml-admin.wml-settings .components-notice a {
+	color: inherit;
+	text-decoration: underline;
+}

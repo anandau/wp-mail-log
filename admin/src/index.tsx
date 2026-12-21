@@ -8,13 +8,16 @@ import { createRoot } from '@wordpress/element';
 
 import { App } from './App';
 import { OldLogApp } from './oldLog/OldLogApp';
+import { SettingsApp } from './settings/SettingsApp';
 import './style.css';
 
 export const ROOT_ELEMENT_ID = 'wml-admin-root';
 export const OLD_LOG_ROOT_ID = 'wml-old-log-root';
+export const SETTINGS_ROOT_ID = 'wml-settings-root';
 
 /**
- * Renders the email log or the old-log screen (D36), whichever root the page has.
+ * Renders the email log, the old-log screen (D36) or Settings (Phase 2),
+ * whichever root the page has.
  *
  * @param doc The document.
  */
@@ -27,6 +30,11 @@ export function mount( doc: Document = document ): boolean {
 	const oldLog = doc.getElementById( OLD_LOG_ROOT_ID );
 	if ( oldLog ) {
 		createRoot( oldLog ).render( <OldLogApp /> );
+		return true;
+	}
+	const settings = doc.getElementById( SETTINGS_ROOT_ID );
+	if ( settings ) {
+		createRoot( settings ).render( <SettingsApp /> );
 		return true;
 	}
 	return false;

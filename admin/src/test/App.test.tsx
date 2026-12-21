@@ -204,6 +204,48 @@ describe( 'App', () => {
 		);
 	} );
 
+	it( 'opens the email a link names, such as the test email’s (Phase 2)', async () => {
+		window.history.replaceState(
+			null,
+			'',
+			'/wp-admin/admin.php?page=wp-mail-log&wml_email=7'
+		);
+		const item = summary( { id: 7, subject: 'Test email' } );
+		fetchMock.mockImplementation( ( options: { path: string } ) =>
+			Promise.resolve(
+				options.path === '/wml/v2/logs/7'
+					? detail( item )
+					: page( [ summary() ] )
+			)
+		);
+		await render();
+
+		expect( paths() ).toContain( '/wml/v2/logs/7' );
+		expect( document.querySelector( '.wml-detail' ) ).not.toBeNull();
+		expect( document.body.textContent ).toContain( 'Test email' );
+		expect( window.location.search ).toBe( '?page=wp-mail-log' );
+	} );
+
+	it( 'reports a linked email that cannot be loaded', async () => {
+		window.history.replaceState(
+			null,
+			'',
+			'/wp-admin/admin.php?page=wp-mail-log&wml_email=8'
+		);
+		fetchMock.mockImplementation( ( options: { path: string } ) =>
+			options.path === '/wml/v2/logs/8'
+				? Promise.reject( {
+						code: 'wml_not_found',
+						message: 'Email not found.',
+				  } )
+				: Promise.resolve( page( [ summary() ] ) )
+		);
+		await render();
+
+		expect( document.body.textContent ).toContain( 'Email not found.' );
+		expect( document.querySelector( '.wml-detail' ) ).toBeNull();
+	} );
+
 	it( 'moves through the list in the side panel (D45)', async () => {
 		const first = summary( { id: 1, subject: 'First' } );
 		const second = summary( { id: 2, subject: 'Second' } );

@@ -1,6 +1,7 @@
 <?php
 /**
- * One migration step at a time per site (D36).
+ * One migration step at a time per site (D36); also one test email
+ * reservation at a time per administrator (Phase 2, 2B).
  *
  * @package WPVibes\WPMailLog
  */
@@ -14,7 +15,7 @@ namespace WPVibes\WPMailLog\Infrastructure\WordPress;
 use wpdb;
 
 /**
- * A MySQL named lock (`GET_LOCK`) for the current site, never waited for.
+ * A MySQL named lock (`GET_LOCK`) for the current site; by default never waited for.
  *
  * Lock names are server-wide, so the name covers the database and the table
  * prefix: two sites, or two installs on one server, never share it. MySQL
@@ -26,9 +27,17 @@ final class MigrationLock {
 	/**
 	 * Creates the lock.
 	 *
-	 * @param wpdb $db Connection; its prefix follows switch_to_blog().
+	 * @param wpdb   $db    Connection; its prefix follows switch_to_blog().
+	 * @param string $scope What the lock guards: `mig` for the migration, or
+	 *                      `tst` plus a user ID for that user's test emails.
+	 *                      Letters and digits, at most 16.
+	 * @param int    $wait  Seconds to wait for another holder; 0 never waits.
 	 */
-	public function __construct( private readonly wpdb $db ) {}
+	public function __construct(
+		private readonly wpdb $db,
+		private readonly string $scope = 'mig',
+		private readonly int $wait = 0
+	) {}
 
 	/**
 	 * Whether the last acquire() failed for a reason other than another
@@ -49,7 +58,7 @@ final class MigrationLock {
 		if ( null === $name ) {
 			return false;
 		}
-		$got = $this->quietly( fn() => $this->db->get_var( $this->db->prepare( 'SELECT GET_LOCK(%s, 0)', $name ) ) );
+		$got = $this->quietly( fn() => $this->db->get_var( $this->db->prepare( 'SELECT GET_LOCK(%s, %d)', $name, max( 0, $this->wait ) ) ) );
 		$got = is_scalar( $got ) ? (string) $got : null;
 		// GET_LOCK returns 1 when taken, 0 when another connection holds it, NULL on an error.
 		$this->failed = '1' !== $got && '0' !== $got;
@@ -75,12 +84,14 @@ final class MigrationLock {
 	}
 
 	/**
-	 * Lock name (40 characters; MySQL allows 64), or null when the database name cannot be read.
+	 * Lock name (at most 53 characters; MySQL allows 64), or null when the
+	 * database name cannot be read. The migration's is `wml_mig_` and a hash.
 	 */
-	private function name(): ?string {
+	public function name(): ?string {
 		$database = $this->quietly( fn() => $this->db->get_var( 'SELECT DATABASE()' ) );
+		$scope    = substr( (string) preg_replace( '/[^a-z0-9]/', '', strtolower( $this->scope ) ), 0, 16 );
 
-		return is_string( $database ) ? 'wml_mig_' . md5( $database . '|' . $this->db->prefix ) : null;
+		return is_string( $database ) && '' !== $scope ? 'wml_' . $scope . '_' . md5( $database . '|' . $this->db->prefix ) : null;
 	}
 
 	/**

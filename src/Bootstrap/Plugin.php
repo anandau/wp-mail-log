@@ -13,6 +13,7 @@ use wpdb;
 use WPVibes\WPMailLog\Admin\AdminPage;
 use WPVibes\WPMailLog\Admin\OldLogNotice;
 use WPVibes\WPMailLog\Application\Capture\OmissionRecorder;
+use WPVibes\WPMailLog\Application\Diagnostics\TestEmailService;
 use WPVibes\WPMailLog\Application\Logs\DeleteService;
 use WPVibes\WPMailLog\Application\Logs\LogList;
 use WPVibes\WPMailLog\Application\Migration\MigrationService;
@@ -28,6 +29,7 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 use WPVibes\WPMailLog\Rest\V1\LegacyRoutes;
 use WPVibes\WPMailLog\Rest\V2\LogRoutes;
 use WPVibes\WPMailLog\Rest\V2\MigrationRoutes;
+use WPVibes\WPMailLog\Rest\V2\TestEmailRoutes;
 
 /**
  * Wires services with constructor injection and registers their hooks.
@@ -103,6 +105,13 @@ final class Plugin {
 	private OldLogNotice $notice;
 
 	/**
+	 * Database connection, for the test email's rate-limit lock.
+	 *
+	 * @var wpdb
+	 */
+	private wpdb $db;
+
+	/**
 	 * Creates the runtime.
 	 *
 	 * @param wpdb                                  $db           Database connection; its prefix follows switch_to_blog().
@@ -120,6 +129,7 @@ final class Plugin {
 		?SiteUploads $uploads = null,
 		private readonly int $int_size = PHP_INT_SIZE,
 	) {
+		$this->db      = $db;
 		$this->uploads = $uploads ?? new SiteUploads();
 		$this->store   = new StoreRuntime( $db, $plugin_dir, null, $omissions );
 		$this->legacy  = new LegacyEntryRepository( $db );
@@ -153,6 +163,7 @@ final class Plugin {
 		$logs = new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads, $replay );
 		$logs->register();
 		( new MigrationRoutes( $this->migration, $this->overview, $this->remover, $logs ) )->register();
+		( new TestEmailRoutes( new TestEmailService( $this->store->tag, $this->store->emails, $this->db ), $logs ) )->register();
 	}
 
 	/**

@@ -45,6 +45,7 @@ final class EmailCaptureService {
 	 * @param RequestContext     $request     Request ID and call numbers.
 	 * @param SourceResolver     $sources     Origin of the call.
 	 * @param OmissionRecorder   $omissions   Counts of emails not logged.
+	 * @param CaptureTag         $tag         Finds the test email's logged copy (D57).
 	 */
 	public function __construct(
 		private readonly EmailRecordBuilder $builder,
@@ -53,6 +54,7 @@ final class EmailCaptureService {
 		private readonly RequestContext $request,
 		private readonly SourceResolver $sources,
 		private readonly OmissionRecorder $omissions,
+		private readonly CaptureTag $tag = new CaptureTag(),
 	) {}
 
 	/**
@@ -62,10 +64,11 @@ final class EmailCaptureService {
 	 * @return mixed The same arguments.
 	 */
 	public function on_wp_mail( mixed $atts ): mixed {
-		$call = $this->request->begin_call();
+		$call  = $this->request->begin_call();
+		$owned = $this->tag->claim( is_array( $atts ) ? ( $atts['to'] ?? null ) : null );
 		try {
 			if ( is_array( $atts ) ) {
-				$this->capture( $atts, $call );
+				$this->capture( $atts, $call, $owned );
 			} else {
 				$this->record( Omission::CAPTURE_ERROR ); // Another filter returned a non-array; nothing reliable to store.
 			}
@@ -80,10 +83,11 @@ final class EmailCaptureService {
 	/**
 	 * Stores one email.
 	 *
-	 * @param array<mixed> $atts wp_mail() arguments.
-	 * @param int          $call Call number.
+	 * @param array<mixed> $atts  wp_mail() arguments.
+	 * @param int          $call  Call number.
+	 * @param bool         $owned Whether it is the test email's own capture.
 	 */
-	private function capture( array $atts, int $call ): void {
+	private function capture( array $atts, int $call, bool $owned ): void {
 		if ( ! $this->provisioner->is_ready() ) {
 			$this->record( Omission::STORAGE_NOT_READY );
 			return;
@@ -106,6 +110,9 @@ final class EmailCaptureService {
 		if ( null === $id ) {
 			$this->record( Omission::INSERT_FAILED );
 			return;
+		}
+		if ( $owned ) {
+			$this->tag->logged( $id );
 		}
 
 		$increment = array( self::REVIEW_REMINDER, 'increment' );

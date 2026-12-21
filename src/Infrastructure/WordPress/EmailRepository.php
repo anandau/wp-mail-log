@@ -96,6 +96,33 @@ final class EmailRepository {
 	}
 
 	/**
+	 * Marks a captured email as the test email (Phase 2, D57): `captured`
+	 * becomes `test`. Any other row is left as it is.
+	 *
+	 * @param int $email_id Email ID.
+	 * @return bool Whether the row is now marked.
+	 */
+	public function mark_test( int $email_id ): bool {
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$updated = $this->db->update(
+				$this->table(),
+				array( 'origin' => 'test' ),
+				array(
+					'email_id' => $email_id,
+					'origin'   => 'captured',
+				),
+				array( '%s' ),
+				array( '%d', '%s' )
+			);
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+
+		return 1 === $updated;
+	}
+
+	/**
 	 * A copy of an old row inserted ({@see self::insert_migrated()}).
 	 */
 	public const COPIED = 'copied';
