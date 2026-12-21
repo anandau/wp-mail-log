@@ -11,7 +11,10 @@ namespace WPVibes\WPMailLog\Application\Capture;
 
 use Throwable;
 use WPVibes\WPMailLog\Domain\Capture\Omission;
+use WPVibes\WPMailLog\Domain\Privacy\PrivacyRules;
 use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\PrivacySkipCounter;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SettingsStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SourceResolver;
 use WPVibes\WPMailLog\Infrastructure\WordPress\StoreProvisioner;
 
@@ -46,6 +49,8 @@ final class EmailCaptureService {
 	 * @param SourceResolver     $sources     Origin of the call.
 	 * @param OmissionRecorder   $omissions   Counts of emails not logged.
 	 * @param CaptureTag         $tag         Finds the test email's logged copy (D57).
+	 * @param SettingsStore      $settings    Privacy rules (2E, D53).
+	 * @param PrivacySkipCounter $skipped     Counts emails a rule kept out of the log.
 	 */
 	public function __construct(
 		private readonly EmailRecordBuilder $builder,
@@ -55,6 +60,8 @@ final class EmailCaptureService {
 		private readonly SourceResolver $sources,
 		private readonly OmissionRecorder $omissions,
 		private readonly CaptureTag $tag = new CaptureTag(),
+		private readonly SettingsStore $settings = new SettingsStore(),
+		private readonly PrivacySkipCounter $skipped = new PrivacySkipCounter(),
 	) {}
 
 	/**
@@ -99,9 +106,29 @@ final class EmailCaptureService {
 			return;
 		}
 
+		// Privacy rules (2E, D53). A rule that cannot be evaluated throws into
+		// on_wp_mail(), which logs nothing: never more than the rules allow.
+		$source     = $this->sources->resolve_current();
+		$recipients = json_decode( $content['recipients'], true, 512, JSON_THROW_ON_ERROR );
+		$decision   = $this->settings->privacy()->decide(
+			is_array( $recipients ) ? array_values( array_filter( $recipients, 'is_string' ) ) : array(),
+			$content['subject'],
+			$source['slug']
+		);
+		if ( PrivacyRules::SKIP === $decision['action'] ) {
+			$this->skipped->record( (string) $decision['rule'], time() );
+			return;
+		}
+		if ( PrivacyRules::NO_CONTENT === $decision['action'] ) {
+			$content['message']     = '';
+			$content['headers']     = PrivacyRules::MARKER;
+			$content['attachments'] = PrivacyRules::MARKER;
+			$content['embeds']      = PrivacyRules::MARKER;
+		}
+
 		$id = $this->emails->insert_captured(
 			$content,
-			$this->sources->resolve_current(),
+			$source,
 			SourceResolver::context(),
 			$this->request->request_id(),
 			$call,

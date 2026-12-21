@@ -21,6 +21,9 @@ const OFF = {
 	retention_max: 3650,
 	last_run: null,
 	next_run: null,
+	log_content: true,
+	privacy_rules: [],
+	privacy_limits: { rules: 50, value: 200 },
 };
 
 declare global {
@@ -390,5 +393,167 @@ describe( 'SettingsApp: automatic clean-up (Phase 2, D52)', () => {
 		mockSettings.mockResolvedValueOnce( OFF );
 		await click( button( 'Try again' ) );
 		expect( retention().value ).toBe( '0' );
+	} );
+} );
+
+describe( 'SettingsApp: privacy rules (Phase 2, D53)', () => {
+	function section(): HTMLElement {
+		const found = container.querySelector< HTMLElement >( '.wml-privacy' );
+		if ( ! found ) {
+			throw new Error( 'No privacy section' );
+		}
+		return found;
+	}
+
+	function button( label: string ): HTMLButtonElement {
+		const found = [ ...section().querySelectorAll( 'button' ) ].find(
+			( element ) => element.textContent === label
+		);
+		if ( ! found ) {
+			throw new Error( `No button "${ label }"` );
+		}
+		return found;
+	}
+
+	function control< T extends HTMLElement >( label: string ): T {
+		const found = [ ...section().querySelectorAll( 'label' ) ].find(
+			( element ) => element.textContent === label
+		);
+		const input = found
+			? section().querySelector< T >( `#${ found.htmlFor }` )
+			: null;
+		if ( ! input ) {
+			throw new Error( `No control "${ label }"` );
+		}
+		return input;
+	}
+
+	async function pick( label: string, value: string ) {
+		const select = control< HTMLSelectElement >( label );
+		await act( async () => {
+			Object.getOwnPropertyDescriptor(
+				HTMLSelectElement.prototype,
+				'value'
+			)?.set?.call( select, value );
+			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+	}
+
+	async function click( element: HTMLElement ) {
+		await act( async () => {
+			element.click();
+		} );
+	}
+
+	it( 'logs content and has no rules by default', async () => {
+		await render();
+
+		expect(
+			control< HTMLInputElement >( 'Log message content' ).checked
+		).toBe( true );
+		expect( section().textContent ).toContain( 'No rules.' );
+		expect(
+			button( 'Save privacy settings' ).getAttribute( 'aria-disabled' )
+		).toBe( 'true' );
+	} );
+
+	it( 'adds rules and saves them with the switch', async () => {
+		await render();
+		await pick( 'When', 'subject' );
+		await type( control< HTMLInputElement >( 'Text' ), ' Password ' );
+		await pick( 'Then', 'skip' );
+		await click( button( 'Add rule' ) );
+		expect( section().textContent ).toContain(
+			'Subject contains “Password”'
+		);
+		await click( control< HTMLInputElement >( 'Log message content' ) );
+
+		mockSettings.mockResolvedValueOnce( {
+			...OFF,
+			log_content: false,
+			privacy_rules: [
+				{
+					id: 'abc123',
+					field: 'subject',
+					value: 'Password',
+					action: 'skip',
+					skipped: 0,
+					last_skipped: null,
+				},
+			],
+		} );
+		await click( button( 'Save privacy settings' ) );
+
+		expect( mockSettings ).toHaveBeenLastCalledWith( {
+			path: '/wml/v2/settings/privacy',
+			method: 'POST',
+			data: {
+				log_content: false,
+				rules: [
+					{
+						id: undefined,
+						field: 'subject',
+						value: 'Password',
+						action: 'skip',
+					},
+				],
+			},
+		} );
+		expect( section().textContent ).toContain(
+			'Saved. The settings apply to emails sent from now on'
+		);
+		expect( section().textContent ).toContain( 'None' );
+	} );
+
+	it( 'shows how many emails a rule kept out, and removes rules', async () => {
+		mockSettings.mockResolvedValueOnce( OFF ); // Clean-up section.
+		mockSettings.mockResolvedValueOnce( {
+			...OFF,
+			privacy_rules: [
+				{
+					id: 'r1',
+					field: 'source',
+					value: 'shop',
+					action: 'skip',
+					skipped: 3,
+					last_skipped: '2026-12-22 10:00',
+				},
+				{
+					id: 'r2',
+					field: 'recipient',
+					value: '@example.test',
+					action: 'no_content',
+					skipped: 0,
+					last_skipped: null,
+				},
+			],
+		} );
+		await render();
+		expect( section().textContent ).toContain( 'Sent by “shop”' );
+		expect( section().textContent ).toContain(
+			'3 emails, last on 2026-12-22 10:00'
+		);
+		expect( section().textContent ).toContain( 'Log without content' );
+
+		await click(
+			section().querySelector< HTMLButtonElement >(
+				'button[aria-label="Remove rule: Sent by “shop”"]'
+			) as HTMLButtonElement
+		);
+		expect( section().textContent ).not.toContain( 'Sent by “shop”' );
+		expect(
+			button( 'Save privacy settings' ).getAttribute( 'aria-disabled' )
+		).toBeNull();
+	} );
+
+	it( 'cannot add an empty rule', async () => {
+		await render();
+		await type(
+			control< HTMLInputElement >( 'Plugin or theme folder name' ),
+			'   '
+		);
+		expect( button( 'Add rule' ).getAttribute( 'aria-disabled' ) ).toBe(
+			'true'
+		);
 	} );
 } );

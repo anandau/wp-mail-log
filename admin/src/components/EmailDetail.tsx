@@ -26,6 +26,11 @@ interface Props {
 
 export function blockerText( blocker: string ): string {
 	switch ( blocker ) {
+		case 'privacy':
+			return __(
+				'The content of this email was not logged because of a privacy rule, so it cannot be resent or forwarded.',
+				'wpv-wml'
+			);
 		case 'embeds':
 			return __(
 				'This email had inline images, which cannot be sent again exactly as before, so it cannot be resent or forwarded.',
@@ -161,56 +166,18 @@ export function EmailDetail( {
 						<dd>{ rowContext( detail ) }</dd>
 					</dl>
 
-					<h3>{ __( 'Message', 'wpv-wml' ) }</h3>
-					{ preview ? (
-						<iframe
-							className="wml-preview"
-							title={ __( 'Email body preview', 'wpv-wml' ) }
-							src={ preview }
-							sandbox=""
-							referrerPolicy="no-referrer"
-						/>
+					{ detail.content_not_logged ? (
+						<>
+							<h3>{ __( 'Message', 'wpv-wml' ) }</h3>
+							<p className="wml-not-logged">
+								{ __(
+									'Content not logged (privacy rule): the message, headers and attachments of this email were not stored.',
+									'wpv-wml'
+								) }
+							</p>
+						</>
 					) : (
-						<Notice status="warning" isDismissible={ false }>
-							{ __( 'The preview is not available.', 'wpv-wml' ) }
-						</Notice>
-					) }
-
-					<h3>{ __( 'Headers', 'wpv-wml' ) }</h3>
-					{ detail.headers.length === 0 ? (
-						<p>{ __( 'None', 'wpv-wml' ) }</p>
-					) : (
-						<pre className="wml-headers">
-							{ detail.headers.join( '\n' ) }
-						</pre>
-					) }
-
-					<h3>{ __( 'Attachments', 'wpv-wml' ) }</h3>
-					{ detail.attachments.length === 0 &&
-					detail.embeds.length === 0 ? (
-						<p>{ __( 'None', 'wpv-wml' ) }</p>
-					) : (
-						<ul className="wml-attachments">
-							{ detail.attachments.map( ( attachment, index ) => (
-								<li key={ `a${ index }` }>
-									{ sprintf(
-										/* translators: 1: file name, 2: file state. */
-										__( '%1$s (%2$s)', 'wpv-wml' ),
-										attachment.name,
-										attachmentNote( attachment )
-									) }
-								</li>
-							) ) }
-							{ detail.embeds.map( ( embed, index ) => (
-								<li key={ `e${ index }` }>
-									{ sprintf(
-										/* translators: %s: file name. */
-										__( '%s (inline image)', 'wpv-wml' ),
-										embed.name
-									) }
-								</li>
-							) ) }
-						</ul>
+						<DetailContent detail={ detail } preview={ preview } />
 					) }
 
 					{ ! detail.read_only && (
@@ -244,5 +211,71 @@ export function EmailDetail( {
 				</>
 			) }
 		</Modal>
+	);
+}
+
+/*
+ * The message preview, headers and attachments of an email whose content was logged.
+ */
+function DetailContent( {
+	detail,
+	preview,
+}: {
+	detail: Detail;
+	preview: string | null;
+} ) {
+	return (
+		<>
+			<h3>{ __( 'Message', 'wpv-wml' ) }</h3>
+			{ preview ? (
+				<iframe
+					className="wml-preview"
+					title={ __( 'Email body preview', 'wpv-wml' ) }
+					src={ preview }
+					sandbox=""
+					referrerPolicy="no-referrer"
+				/>
+			) : (
+				<Notice status="warning" isDismissible={ false }>
+					{ __( 'The preview is not available.', 'wpv-wml' ) }
+				</Notice>
+			) }
+
+			<h3>{ __( 'Headers', 'wpv-wml' ) }</h3>
+			{ detail.headers.length === 0 ? (
+				<p>{ __( 'None', 'wpv-wml' ) }</p>
+			) : (
+				<pre className="wml-headers">
+					{ detail.headers.join( '\n' ) }
+				</pre>
+			) }
+
+			<h3>{ __( 'Attachments', 'wpv-wml' ) }</h3>
+			{ detail.attachments.length === 0 && detail.embeds.length === 0 ? (
+				<p>{ __( 'None', 'wpv-wml' ) }</p>
+			) : (
+				<ul className="wml-attachments">
+					{ detail.attachments.map( ( attachment, index ) => (
+						<li key={ `a${ index }` }>
+							{ sprintf(
+								/* translators: 1: file name, 2: file state. */
+								__( '%1$s (%2$s)', 'wpv-wml' ),
+								attachment.name,
+								attachmentNote( attachment )
+							) }
+						</li>
+					) ) }
+					{ detail.embeds.map( ( embed, index ) => (
+						<li key={ `e${ index }` }>
+							{ sprintf(
+								/* translators: %s: file name. */
+								__( '%s (inline image)', 'wpv-wml' ),
+								embed.name
+							) }
+						</li>
+					) ) }
+				</ul>
+			) }
+		</>
 	);
 }

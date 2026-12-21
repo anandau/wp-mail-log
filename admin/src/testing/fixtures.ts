@@ -16,6 +16,7 @@ export function summary( overrides: Partial< Summary > = {} ): Summary {
 		context: 'frontend',
 		request_id: 'a'.repeat( 32 ),
 		intact: true,
+		content_not_logged: null,
 		read_only: false,
 		failed: null,
 		request_failures: null,

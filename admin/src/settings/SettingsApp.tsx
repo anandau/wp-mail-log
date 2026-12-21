@@ -1,6 +1,6 @@
 /**
- * The Settings screen (Phase 2): the test email (2B, D57 A) and automatic
- * clean-up (2D, D52 A); a later checkpoint adds privacy rules.
+ * The Settings screen (Phase 2): the test email (2B, D57 A), automatic
+ * clean-up (2D, D52 A) and privacy rules (2E, D53 A).
  */
 import {
 	Button,
@@ -12,6 +12,7 @@ import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { errorMessage } from '../api';
+import { PrivacySection } from './PrivacySection';
 import { RetentionSection } from './RetentionSection';
 import {
 	MAX_MESSAGE,
@@ -141,6 +142,8 @@ export function SettingsApp() {
 			</section>
 
 			<RetentionSection />
+
+			<PrivacySection />
 		</div>
 	);
 }

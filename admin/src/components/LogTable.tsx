@@ -154,6 +154,20 @@ export function LogTable( {
 										{ __( 'Test', 'wpv-wml' ) }
 									</span>
 								) }
+								{ item.content_not_logged && (
+									<span
+										className="wml-old-tag wml-test-tag"
+										title={ __(
+											'The message, headers and attachments were not stored because of a privacy rule.',
+											'wpv-wml'
+										) }
+									>
+										{ __(
+											'Content not logged',
+											'wpv-wml'
+										) }
+									</span>
+								) }
 								<div className="wml-row-actions">
 									<Button
 										variant="link"

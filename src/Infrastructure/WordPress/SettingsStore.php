@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Infrastructure\WordPress;
 
+use WPVibes\WPMailLog\Domain\Privacy\PrivacyRules;
+
 /**
  * One option, `wml_settings`, not autoloaded and created on first save. Each
  * setting's default lives here, so a site that never saves keeps the
@@ -57,18 +59,45 @@ final class SettingsStore {
 		if ( ! self::valid_retention( $days ) ) {
 			return false;
 		}
-		$settings                   = get_option( self::OPTION, null );
-		$exists                     = is_array( $settings );
-		$settings                   = $exists ? $settings : array();
-		$settings['retention_days'] = $days;
+		$this->merge( array( 'retention_days' => $days ) );
+
+		return $this->retention_days() === $days;
+	}
+
+	/**
+	 * The privacy switch and rules (2E, D53); content logged and no rules by default.
+	 */
+	public function privacy(): PrivacyRules {
+		return PrivacyRules::from_settings( get_option( self::OPTION, array() ) );
+	}
+
+	/**
+	 * Stores the privacy switch and rules; other settings are kept.
+	 *
+	 * @param PrivacyRules $rules Validated rules.
+	 * @return bool Whether the option now holds them.
+	 */
+	public function save_privacy( PrivacyRules $rules ): bool {
+		$this->merge( $rules->to_settings() );
+
+		return $this->privacy()->to_settings() === $rules->to_settings();
+	}
+
+	/**
+	 * Merges values into the option, creating it not autoloaded.
+	 *
+	 * @param array<string, mixed> $values Settings to set.
+	 */
+	private function merge( array $values ): void {
+		$settings = get_option( self::OPTION, null );
+		$exists   = is_array( $settings );
+		$settings = array_merge( $exists ? $settings : array(), $values );
 		if ( $exists ) {
 			update_option( self::OPTION, $settings, false );
 		} else {
 			add_option( self::OPTION, $settings, '', false );
 		}
 		wp_cache_delete( self::OPTION, 'options' );
-
-		return $this->retention_days() === $days;
 	}
 
 	/**
