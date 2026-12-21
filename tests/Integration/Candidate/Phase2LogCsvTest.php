@@ -335,14 +335,14 @@ final class Phase2LogCsvTest extends V2TestCase {
 	/**
 	 * Runs the export with queries matching $break made to fail.
 	 *
-	 * @param callable $break Whether a query must fail.
+	 * @param callable $fails Whether a query must fail.
 	 * @param int      $batch Rows per batch.
 	 * @return array{0: list<string>, 1: array{written: int, complete: bool, more: bool}} Rows seen and the result.
 	 *
-	 * @phpstan-param callable(string): bool $break
+	 * @phpstan-param callable(string): bool $fails
 	 */
-	private function export_breaking( callable $break, int $batch = 500 ): array {
-		$filter = static fn( string $query ): string => $break( $query ) ? 'SELECT broken FROM' : $query;
+	private function export_breaking( callable $fails, int $batch = 500 ): array {
+		$filter = static fn( string $query ): string => $fails( $query ) ? 'SELECT broken FROM' : $query;
 		$seen   = array();
 		add_filter( 'query', $filter );
 		try {
