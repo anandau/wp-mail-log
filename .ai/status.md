@@ -1,15 +1,16 @@
 # WP Mail Log status
 
 Updated 2026-12-21. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: `2.0.0-beta.3` version bump (D49, branch `release/2.0.0-beta.3`). Merged since beta.2: PR #43 side panel (`e2bbdc8`), #45 screenshots (`52b6714`), #46 list polish (`5f2ba0b`), #47 D48 migration wizard (`1a3e286`).
+- Active task: Phase 2 plan (D50, branch `docs/phase-2-plan`, `docs/PHASE_2_PLAN.md`). `v2.0.0-beta.3` released on GitHub (`854b26f`, PR #48); Anand is testing it.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
-- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3 (D05, D25 superseded; D30 withdrawn).
+- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3, D50 Phase 2 start (D05, D25 superseded; D30 withdrawn).
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: CI and Codex review of the beta.3 PR, then merge. Anand tags `v2.0.0-beta.3` on the merge commit; the release workflow builds the ZIP. WordPress.org publishing is Anand's.
-- Open: none. D13 A and D14 are decided (everything free; 2.0.0; beta first; GitHub builds the ZIP, Anand publishes to WordPress.org).
+- Next: CI and Codex review of the Phase 2 plan PR; Anand answers D51–D57. No Phase 2 code until the plan is merged and the decisions a checkpoint needs are answered.
+- Open: D51–D57 (Phase 2 plan).
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-21: `v2.0.0-beta.3` tagged on `854b26f` at Anand's instruction and released on GitHub (PR #48, Codex approved in round 1). Anand authorized Phase 2 (D50).
 - 2026-12-21: PR #47 D48 migration wizard merged (`1a3e286`; Codex approved in round 1). Screenshot report updated with 45 current screens.
 - 2026-12-21: `v2.0.0-beta.2` tagged on `45fa409` at Anand's instruction and released on GitHub; PRs #43, #45, #46 merged.
 - 2026-12-21: PR #44 merged (`45fa409`): version `2.0.0-beta.2` (D47), without the side panel.
