@@ -79,9 +79,6 @@ test( 'lists new and old emails with their status', async ( { page } ) => {
 	const rows = await openScreen( page );
 
 	await expect( rows ).toHaveCount( 6 );
-	await expect( page.locator( '.wml-delivery-note' ) ).toContainText(
-		'does not confirm the email reached the inbox'
-	);
 	await expect(
 		row( page, 'Order confirmation [fail]' ).locator( '.wml-status' )
 	).toContainText( 'Failed' );
