@@ -106,11 +106,18 @@ final class EmailCaptureService {
 			return;
 		}
 
-		// Privacy rules (2E, D53). A rule that cannot be evaluated throws into
-		// on_wp_mail(), which logs nothing: never more than the rules allow.
+		// Privacy rules (2E, D53), read from the database for every email so a
+		// change saved by another request applies at once. Unreadable rules,
+		// or a rule that cannot be evaluated, log nothing: never more than the
+		// rules allow. Sending is never affected.
+		$privacy = $this->settings->current_privacy();
+		if ( null === $privacy ) {
+			$this->record( Omission::CAPTURE_ERROR );
+			return;
+		}
 		$source     = $this->sources->resolve_current();
 		$recipients = json_decode( $content['recipients'], true, 512, JSON_THROW_ON_ERROR );
-		$decision   = $this->settings->privacy()->decide(
+		$decision   = $privacy->decide(
 			is_array( $recipients ) ? array_values( array_filter( $recipients, 'is_string' ) ) : array(),
 			$content['subject'],
 			$source['slug']

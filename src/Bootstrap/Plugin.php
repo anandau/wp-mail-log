@@ -169,7 +169,7 @@ final class Plugin {
 		$this->csv       = new OldLogCsv( $this->legacy );
 		$this->log_csv   = new LogCsv( new LogList( $this->store->emails, $this->legacy, $this->store->failures ) );
 		$this->notice    = new OldLogNotice( $this->overview, $this->remover );
-		$this->settings  = new SettingsStore();
+		$this->settings  = new SettingsStore( $db );
 		$this->retention = new RetentionService( $this->settings, $this->store->emails, new DeleteService( $this->store->emails ), $db );
 	}
 

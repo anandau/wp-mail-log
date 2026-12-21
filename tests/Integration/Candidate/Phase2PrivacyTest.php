@@ -205,6 +205,148 @@ final class Phase2PrivacyTest extends V2TestCase {
 	}
 
 	/**
+	 * Writes the settings option the way another request does: in the
+	 * database only, leaving this request's cache as it was.
+	 *
+	 * @param array<string, mixed> $settings Settings.
+	 */
+	private function save_elsewhere( array $settings ): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( "INSERT INTO %i (option_name, option_value, autoload) VALUES (%s, %s, 'off') ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)", $wpdb->options, SettingsStore::OPTION, maybe_serialize( $settings ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Simulates another request in the disposable database.
+	}
+
+	/**
+	 * The last email the mock mailer sent.
+	 *
+	 * @return array{to: string, subject: string, body: string, header: string}
+	 */
+	private static function sent(): array {
+		$mailer = tests_retrieve_phpmailer_instance();
+		$sent   = $mailer->get_sent( count( $mailer->mock_sent ) - 1 );
+
+		return array(
+			'to'      => (string) $sent->to[0][0],
+			'subject' => (string) $sent->subject,
+			'body'    => (string) $sent->body,
+			'header'  => (string) $sent->header,
+		);
+	}
+
+	/**
+	 * Review F1: capture reads the rules from the database for every email,
+	 * so a change saved by another request applies although this request
+	 * cached the old settings. What is sent is unchanged.
+	 */
+	public function test_a_change_saved_elsewhere_applies_at_once(): void {
+		$settings = new SettingsStore();
+		$this->assertTrue( $settings->privacy()->log_content, 'Defaults cached in this request.' );
+		$this->save_elsewhere(
+			array(
+				'log_content'   => false,
+				'privacy_rules' => array(),
+			)
+		);
+		$this->assertTrue( $settings->privacy()->log_content, 'The cache still says content is logged.' );
+
+		$this->assertTrue( wp_mail( 'a@example.test', 'Private', 'Secret body', 'X-Token: 1' ) );
+		$this->assertSame( 'Secret body', trim( self::sent()['body'] ) );
+		$this->assertStringContainsString( 'X-Token: 1', self::sent()['header'] );
+		$row = $this->stored()[0];
+		$this->assertSame( '', $row['message'] );
+		$this->assertSame( PrivacyRules::MARKER, $row['headers'] );
+
+		$this->save_elsewhere(
+			array(
+				'log_content'   => true,
+				'privacy_rules' => array( array( 'id' => 'r1' ) + self::rule( 'subject', 'drop', 'skip' ) ),
+			)
+		);
+		$this->assertTrue( wp_mail( 'b@example.test', 'Drop me', 'Body' ) );
+		$this->assertSame( 'Drop me', self::sent()['subject'] );
+		$this->assertCount( 1, $this->stored() );
+	}
+
+	/**
+	 * Review F1: unreadable rules log nothing (counted as a capture error);
+	 * the email is sent exactly as asked and wp_mail() returns as usual.
+	 */
+	public function test_unreadable_rules_log_nothing(): void {
+		$filter = static fn( string $query ): string => str_contains( $query, 'SELECT option_value FROM' ) && str_contains( $query, SettingsStore::OPTION ) ? 'SELECT broken FROM' : $query;
+		add_filter( 'query', $filter );
+		try {
+			$this->assertTrue( wp_mail( 'a@example.test', 'Hello', 'Body text', 'X-Token: 1' ) );
+		} finally {
+			remove_filter( 'query', $filter );
+		}
+
+		$this->assertSame( 'Hello', self::sent()['subject'] );
+		$this->assertSame( 'Body text', trim( self::sent()['body'] ) );
+		$this->assertSame( array(), $this->stored() );
+		$this->assertSame( 1, ( new \WPVibes\WPMailLog\Infrastructure\WordPress\OptionOmissionRecorder() )->totals()['capture_error']['count'] );
+	}
+
+	/**
+	 * Review F2: a save merges into the stored settings, not into a stale
+	 * copy, so saving retention keeps privacy saved elsewhere, and saving
+	 * privacy keeps retention saved elsewhere.
+	 */
+	public function test_saves_never_revert_the_other_section(): void {
+		$settings = new SettingsStore();
+		$settings->save_retention( 30 );
+		$this->assertSame( 30, $settings->retention_days() );
+		$this->assertTrue( $settings->privacy()->log_content );
+
+		// Privacy switched off elsewhere; this request saves retention.
+		$this->save_elsewhere(
+			array(
+				'retention_days' => 30,
+				'log_content'    => false,
+				'privacy_rules'  => array(),
+			)
+		);
+		$this->assertTrue( $settings->save_retention( 0 ) );
+		$this->assertFalse( $settings->privacy()->log_content );
+		$this->assertSame( 0, $settings->retention_days() );
+
+		// Retention switched on elsewhere; this request saves privacy.
+		$this->save_elsewhere(
+			array(
+				'retention_days' => 90,
+				'log_content'    => false,
+				'privacy_rules'  => array(),
+			)
+		);
+		$this->saved( true, array() );
+		$this->assertSame( 90, $settings->retention_days() );
+		$this->assertTrue( $settings->privacy()->log_content );
+	}
+
+	/**
+	 * Review F2: while another save holds the settings lock, a save fails
+	 * with an error instead of writing, and nothing changes.
+	 */
+	public function test_a_busy_save_is_refused(): void {
+		global $wpdb;
+		( new SettingsStore() )->save_retention( 30 );
+		$name = ( new \WPVibes\WPMailLog\Infrastructure\WordPress\MigrationLock( $wpdb, 'set' ) )->name();
+		$this->assertIsString( $name );
+		$other = new \wpdb( (string) DB_USER, (string) DB_PASSWORD, (string) DB_NAME, (string) DB_HOST );
+		$other->suppress_errors( true );
+		$this->assertSame( '1', (string) $other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $name ) ) );
+		try {
+			$store = new SettingsStore( null, 0 );
+			$this->assertFalse( $store->save_retention( 0 ) );
+			$this->assertFalse( $store->save_privacy( PrivacyRules::from_settings( array( 'log_content' => false ) ) ) );
+		} finally {
+			$other->get_var( $other->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
+			$other->close();
+		}
+
+		$this->assertSame( 30, ( new SettingsStore() )->retention_days() );
+		$this->assertTrue( ( new SettingsStore() )->privacy()->log_content );
+	}
+
+	/**
 	 * Invalid rules are refused and nothing is saved.
 	 */
 	public function test_invalid_rules_are_refused(): void {
