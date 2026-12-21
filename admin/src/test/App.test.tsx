@@ -805,9 +805,11 @@ describe( 'App', () => {
 		fetchMock.mockResolvedValueOnce( detail( item ) );
 		await click( labelled( 'Resend “Welcome”' ) );
 		expect( document.body.textContent ).toContain( 'Resend to 0' );
+		await click( button( 'Cancel' ) );
 		await act( async () => resolveLate( detail( item ) ) );
-		expect( document.body.textContent ).toContain( 'Resend to 0' );
-		expect( document.body.textContent ).not.toContain( 'Forward to' );
+		expect(
+			document.querySelector( '.components-modal__frame' )
+		).toBeNull();
 	} );
 
 	it( 'a dialog for another email starts with nothing ticked (F2)', async () => {
@@ -838,7 +840,7 @@ describe( 'App', () => {
 		expect( button( 'Resend to 0' ).disabled ).toBe( true );
 	} );
 
-	it( 'applying the filter panel keeps a tab or search changed meanwhile (F1)', async () => {
+	it( 'applying the filter panel keeps a status tab chosen meanwhile (F1)', async () => {
 		fetchMock.mockResolvedValue( page() );
 		await render();
 		await click( button( 'Filters' ) );

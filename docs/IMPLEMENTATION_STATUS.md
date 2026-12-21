@@ -57,8 +57,8 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
       - [x] D46, PR #39 (`71fcdbf`): the on-screen "Logged" delivery note is removed; the readme FAQ keeps the explanation.
       - [ ] D45 new email list layout, in slices:
         - [x] PR #40 (`917d35c`): `wml/v2/logs` `search` (To or Subject contains, AND-ed with the rest) and `status` (`all`, `logged`, `failed`, `old`); Codex approved in round 1.
-        - [ ] The screen (branch `feature/list-layout`): search box, status tabs, folded filter builder with every 1.1.6 date preset and chips, row actions, Bulk actions menu, failure banner, filters in the page address, menu label "Email Logs"; in review.
-        - [ ] Bulk resend (branch `feature/bulk-resend`): Resend in the Bulk actions menu, at most 50 at once; every recipient starts unticked, one "Send to all original recipients" box, any address can be unticked (D27 still applies); skipped emails say why; sent one at a time through the single-resend route, with a result per email.
+        - [x] PR #41 (`57d147f`): the screen: search box, status tabs, folded filter builder with every 1.1.6 date preset and chips, row actions, Bulk actions menu, failure banner, filters in the page address, menu label "Email Logs"; Codex approved in round 1.
+        - [ ] PR #42, bulk resend: Resend in the Bulk actions menu, at most 50 at once; every recipient starts unticked, one "Send to all original recipients" box, any address can be unticked (D27 still applies); skipped emails say why; sent one at a time through the single-resend route, with a result per email.
         - [ ] The email in a side panel.
 - [ ] Private dependency (review-reminder) packaging: D13 A decided 2026-12-20 (pinned version added at release build time); built in 1F-2. Needs Anand's read-only deploy key (docs/RELEASING.md).
 - [ ] Validate full data and behavior preservation, failure and correlation tests, secure preview and release gates.
