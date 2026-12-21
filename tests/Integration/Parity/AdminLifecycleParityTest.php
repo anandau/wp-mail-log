@@ -77,7 +77,14 @@ class AdminLifecycleParityTest extends ParityTestCase {
 		$this->assertSame( 'manage_options', $menu[25][1] );
 		$this->assertSame( 'wp-mail-log', $menu[25][2] );
 		$this->assertSame( 'dashicons-email-alt', $menu[25][6] );
-		$this->assertSame( 'Emails Logs', $submenu['wp-mail-log'][0][0] );
+		$this->assertSame( static::submenu_label(), $submenu['wp-mail-log'][0][0] );
+	}
+
+	/**
+	 * The first submenu item's label: v1.1.6's "Emails Logs".
+	 */
+	protected static function submenu_label(): string {
+		return 'Emails Logs';
 	}
 
 	/**

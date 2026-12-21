@@ -21,7 +21,7 @@ interface Props {
 	onReplay: ( mode: 'resend' | 'forward', email: Detail ) => void;
 }
 
-function blockerText( blocker: string ): string {
+export function blockerText( blocker: string ): string {
 	switch ( blocker ) {
 		case 'embeds':
 			return __(

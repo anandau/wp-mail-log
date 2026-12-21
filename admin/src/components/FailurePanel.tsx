@@ -1,4 +1,4 @@
-import { Button, Notice, Spinner } from '@wordpress/components';
+import { Button, Notice } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
@@ -8,15 +8,18 @@ import { failureLabel, omissionLabel } from '../status';
 interface Props {
 	reload: number;
 	onShowRequest: ( requestId: string ) => void;
+	onShowFailed: () => void;
 }
 
 /*
  * Site-level mail failures (D26, D32) and emails that could not be logged
  * (D31). Failures come with the request they happened in; the emails of that
  * request can be listed, but a failure is tied to one email only by the
- * server's "Failed" mark (D38).
+ * server's "Failed" mark (D38). With failures recorded, a one-line banner
+ * links to the Failed tab and to the failure details (D45); without any,
+ * nothing is shown.
  */
-export function FailurePanel( { reload, onShowRequest }: Props ) {
+export function FailurePanel( { reload, onShowRequest, onShowFailed }: Props ) {
 	const [ report, setReport ] = useState< FailureReport | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
 	const [ open, setOpen ] = useState( false );
@@ -52,13 +55,16 @@ export function FailurePanel( { reload, onShowRequest }: Props ) {
 		);
 	}
 	if ( ! report ) {
-		return <Spinner />;
+		return null;
 	}
 
 	const omissions = Object.entries( report.omissions ).filter(
 		( [ , entry ] ) => entry.count > 0
 	);
 	const failures = report.failures;
+	if ( omissions.length === 0 && failures.length === 0 ) {
+		return null;
+	}
 
 	return (
 		<section
@@ -82,33 +88,34 @@ export function FailurePanel( { reload, onShowRequest }: Props ) {
 				</Notice>
 			) ) }
 
-			<div className="wml-failures-summary">
-				<span>
-					{ failures.length === 0
-						? __( 'No mail failures recorded.', 'wpv-wml' )
-						: sprintf(
-								/* translators: %d: number of failures. */
-								_n(
-									'%d recent mail failure recorded.',
-									'%d recent mail failures recorded.',
-									failures.length,
-									'wpv-wml'
-								),
-								failures.length
-						  ) }
-				</span>
-				{ failures.length > 0 && (
+			{ failures.length > 0 && (
+				<div className="wml-failures-summary">
+					<strong>
+						{ sprintf(
+							/* translators: %d: number of failures. */
+							_n(
+								'%d recent mail failure recorded.',
+								'%d recent mail failures recorded.',
+								failures.length,
+								'wpv-wml'
+							),
+							failures.length
+						) }
+					</strong>
+					<Button variant="link" onClick={ onShowFailed }>
+						{ __( 'Show failed emails', 'wpv-wml' ) }
+					</Button>
 					<Button
 						variant="link"
 						aria-expanded={ open }
 						onClick={ () => setOpen( ! open ) }
 					>
 						{ open
-							? __( 'Hide failures', 'wpv-wml' )
-							: __( 'Show failures', 'wpv-wml' ) }
+							? __( 'Hide failure details', 'wpv-wml' )
+							: __( 'Show failure details', 'wpv-wml' ) }
 					</Button>
-				) }
-			</div>
+				</div>
+			) }
 
 			{ open && failures.length > 0 && (
 				<table className="widefat striped wml-failure-table">

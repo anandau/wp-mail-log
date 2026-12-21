@@ -24,4 +24,11 @@ final class CandidateAdminLifecycleParityTest extends AdminLifecycleParityTest {
 	protected static function make_runtime(): Runtime {
 		return new CandidateRuntime();
 	}
+
+	/**
+	 * The rebuilt runtime fixes the typo in the menu label (D45, Anand 2026-12-21).
+	 */
+	protected static function submenu_label(): string {
+		return 'Email Logs';
+	}
 }
