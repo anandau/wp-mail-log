@@ -101,23 +101,47 @@ test( 'email log', async ( { page } ) => {
 	await openLog( page );
 	await shot( page, 'log-01-list' );
 
+	const rows = page.locator( '.wml-log-table tbody tr' );
+	const toggle = page.locator( '.wml-filters-toggle' );
 	const filters = page.getByRole( 'form', { name: 'Filter emails' } );
-	await filters.getByRole( 'button', { name: 'Add condition' } ).click();
+	await toggle.click();
 	await filters.getByLabel( 'Field' ).selectOption( 'subject' );
 	await filters.getByLabel( 'Rule' ).selectOption( 'LIKE' );
 	await filters.getByLabel( 'Value' ).fill( 'Monthly' );
+	await shot( page, 'log-09-filters-open' );
 	await filters.getByRole( 'button', { name: 'Apply filters' } ).click();
-	await expect( page.locator( '.wml-log-table tbody tr' ) ).toHaveCount( 1 );
+	await expect( rows ).toHaveCount( 1 );
+	await expect( filters ).toHaveCount( 0 );
 	await shot( page, 'log-02-filtered' );
 
+	await toggle.click();
 	await filters.getByLabel( 'Value' ).fill( 'nothing matches this' );
 	await filters.getByRole( 'button', { name: 'Apply filters' } ).click();
-	await page.waitForTimeout( 800 );
+	await expect( page.locator( '.wml-empty' ) ).toContainText(
+		'No emails match these filters.'
+	);
 	await shot( page, 'log-03-no-matches' );
-	await filters.getByRole( 'button', { name: 'Clear' } ).click();
+	await page.locator( '.wml-empty' ).getByRole( 'button' ).click();
+	await expect( rows ).toHaveCount( 6 );
+
+	await page.getByRole( 'button', { name: 'Failed', exact: true } ).click();
+	await expect( rows ).toHaveCount( 1 );
+	await shot( page, 'log-10-failed-tab' );
+	await page.getByRole( 'button', { name: 'All', exact: true } ).click();
+	await expect( rows ).toHaveCount( 6 );
+
+	await page.getByLabel( 'Search To or Subject' ).fill( 'order' );
+	await expect( page.locator( '.wml-chips' ) ).toContainText( 'order' );
+	await shot( page, 'log-11-search' );
+	await page.getByLabel( 'Search To or Subject' ).fill( '' );
+	await expect( rows ).toHaveCount( 6 );
+
+	await rows.first().hover();
+	await expect( rows.first().locator( '.wml-row-actions' ) ).toBeVisible();
+	await shot( page, 'log-12-row-actions' );
 
 	const panel = page.getByRole( 'region', { name: 'Mail problems' } );
-	await panel.getByRole( 'button', { name: 'Show failures' } ).click();
+	await panel.getByRole( 'button', { name: 'Show failure details' } ).click();
 	await expect( panel ).toContainText( 'Critical mail library error' );
 	await shot( page, 'log-04-failures-open' );
 
@@ -200,7 +224,8 @@ test( 'resend, forward and delete dialogs', async ( { page } ) => {
 		.locator( '.wml-log-table tbody tr' )
 		.filter( { hasText: 'HTML newsletter' } );
 	await row.getByLabel( 'Select “HTML newsletter”' ).check();
-	await page.getByRole( 'button', { name: 'Delete selected (1)' } ).click();
+	await page.getByLabel( 'Bulk actions' ).selectOption( 'delete' );
+	await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
 	await expect(
 		page.getByRole( 'dialog', { name: 'Delete emails?' } )
 	).toBeVisible();
@@ -262,7 +287,8 @@ test( 'results of resend, forward and delete (simulated)', async ( {
 		.locator( '.wml-log-table tbody tr' )
 		.filter( { hasText: 'HTML newsletter' } );
 	await row.getByLabel( 'Select “HTML newsletter”' ).check();
-	await page.getByRole( 'button', { name: 'Delete selected (1)' } ).click();
+	await page.getByLabel( 'Bulk actions' ).selectOption( 'delete' );
+	await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
 	await page
 		.getByRole( 'dialog', { name: 'Delete emails?' } )
 		.getByRole( 'button', { name: 'Delete', exact: true } )

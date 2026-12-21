@@ -3,6 +3,7 @@ import {
 	Flex,
 	FlexItem,
 	Notice,
+	SearchControl,
 	SelectControl,
 	Spinner,
 } from '@wordpress/components';
@@ -13,40 +14,78 @@ import {
 	PAGE_SIZES,
 	deleteEmail,
 	errorMessage,
+	fetchDetail,
 	fetchList,
+	replayBlocker,
 	type Detail,
 	type ListPage,
+	type ListStatus,
 	type ReplayResult,
 	type Summary,
 } from './api';
 import { ConfirmDelete } from './components/ConfirmDelete';
-import { EmailDetail } from './components/EmailDetail';
+import { EmailDetail, blockerText } from './components/EmailDetail';
 import { FailurePanel } from './components/FailurePanel';
-import {
-	EMPTY_FILTERS,
-	Filters,
-	type FilterValues,
-} from './components/Filters';
+import { Filters } from './components/Filters';
 import { LogTable } from './components/LogTable';
 import { ReplayDialog } from './components/ReplayDialog';
+import {
+	EMPTY_FILTERS,
+	chips,
+	fromUrl,
+	panelCount,
+	toQuery,
+	toUrl,
+	withoutChip,
+	type ListFilters,
+	type PanelFilters,
+} from './listState';
 
 interface Message {
 	status: 'success' | 'error';
 	text: string;
 }
 
+const SEARCH_DELAY = 400;
+
+function statusLabel( status: ListStatus ): string {
+	switch ( status ) {
+		case 'logged':
+			return __( 'Logged', 'wpv-wml' );
+		case 'failed':
+			return __( 'Failed', 'wpv-wml' );
+		case 'old':
+			return __( 'Old log', 'wpv-wml' );
+		default:
+			return __( 'All', 'wpv-wml' );
+	}
+}
+
+const TABS: ListStatus[] = [ 'all', 'logged', 'failed', 'old' ];
+
+function initialFilters(): ListFilters {
+	return typeof window === 'undefined'
+		? EMPTY_FILTERS
+		: fromUrl( window.location.search );
+}
+
 /*
- * The email log screen (checkpoint 1E). Pages are reached one step at a
- * time ("Newer" and "Older"), so no request jumps deep into a large log.
+ * The email log screen (checkpoint 1E, layout D45). Quick search and status
+ * tabs are always shown; the full filter builder is folded behind the
+ * Filters button, and whatever is applied shows as removable chips. Filters
+ * are kept in the page address. Each row carries its own actions.
  *
- * The total can briefly undercount new emails (LogList caches it), so it is
- * never taken as proof that no older page exists: a full page always offers
- * "Older". Selections only ever hold rows of the page last loaded, and rows
- * cannot be selected or deleted while another page is loading.
+ * Pages are reached one step at a time ("Newer" and "Older"), so no request
+ * jumps deep into a large log. The total can briefly undercount new emails
+ * (LogList caches it), so it is never taken as proof that no older page
+ * exists: a full page always offers "Older". Selections only ever hold rows
+ * of the page last loaded, and rows cannot be selected or deleted while
+ * another page is loading.
  */
 export function App() {
-	const [ filters, setFilters ] = useState< FilterValues >( EMPTY_FILTERS );
-	const [ requestId, setRequestId ] = useState< string | null >( null );
+	const [ filters, setFilters ] = useState< ListFilters >( initialFilters );
+	const [ searchText, setSearchText ] = useState( filters.search );
+	const [ panelOpen, setPanelOpen ] = useState( false );
 	const [ replay, setReplay ] = useState< {
 		mode: 'resend' | 'forward';
 		email: Detail;
@@ -58,6 +97,7 @@ export function App() {
 	const [ loading, setLoading ] = useState( true );
 	const [ loadError, setLoadError ] = useState< string | null >( null );
 	const [ selected, setSelected ] = useState< Set< number > >( new Set() );
+	const [ bulk, setBulk ] = useState( '' );
 	const [ open, setOpen ] = useState< Summary | null >( null );
 	const [ pendingDelete, setPendingDelete ] = useState< Summary[] | null >(
 		null
@@ -70,7 +110,7 @@ export function App() {
 		const id = ++request.current;
 		setLoading( true );
 		setLoadError( null );
-		fetchList( { ...filters, requestId, page, perPage } ).then(
+		fetchList( toQuery( filters, page, perPage ) ).then(
 			( loaded ) => {
 				if ( id !== request.current ) {
 					return;
@@ -104,7 +144,33 @@ export function App() {
 				setLoading( false );
 			}
 		);
-	}, [ filters, requestId, page, perPage, reload ] );
+	}, [ filters, page, perPage, reload ] );
+
+	// Keep the applied filters in the page address (D45).
+	useEffect( () => {
+		const next = toUrl( window.location.href, filters );
+		if ( next !== window.location.href ) {
+			window.history.replaceState( window.history.state, '', next );
+		}
+	}, [ filters ] );
+
+	const applyFilters = useCallback( ( next: ListFilters ) => {
+		setFilters( next );
+		setPage( 1 );
+		setSelected( new Set() );
+	}, [] );
+
+	// The search box applies after a short pause in typing.
+	useEffect( () => {
+		if ( searchText.trim() === filters.search.trim() ) {
+			return;
+		}
+		const timer = window.setTimeout(
+			() => applyFilters( { ...filters, search: searchText } ),
+			SEARCH_DELAY
+		);
+		return () => window.clearTimeout( timer );
+	}, [ searchText, filters, applyFilters ] );
 
 	const items = list?.items ?? [];
 	const first = items.length === 0 ? 0 : ( page - 1 ) * perPage + 1;
@@ -112,15 +178,17 @@ export function App() {
 	const total = Math.max( list?.total ?? 0, last );
 	const hasOlder =
 		items.length > 0 && ( items.length === perPage || last < total );
-	const toDelete = items.filter(
+	const picked = items.filter(
 		( item ) => ! item.read_only && selected.has( item.id )
 	);
+	const applied = chips( filters );
+	const narrowed =
+		applied.length > 0 || filters.status !== 'all' || !! filters.requestId;
 
-	const applyFilters = useCallback( ( values: FilterValues ) => {
-		setFilters( values );
-		setPage( 1 );
-		setSelected( new Set() );
-	}, [] );
+	const applyPanel = ( panel: PanelFilters ) => {
+		applyFilters( { ...filters, ...panel } );
+		setPanelOpen( false );
+	};
 
 	const toggle = ( id: number, checked: boolean ) =>
 		setSelected( ( current ) => {
@@ -145,10 +213,47 @@ export function App() {
 		);
 
 	const showRequest = ( id: string | null ) => {
-		setRequestId( id );
-		setPage( 1 );
-		setSelected( new Set() );
+		applyFilters( { ...filters, requestId: id } );
 		setOpen( null );
+	};
+
+	const showStatus = ( status: ListStatus ) =>
+		applyFilters( { ...filters, status } );
+
+	const clearAll = ( status: ListStatus = filters.status ) => {
+		setSearchText( '' );
+		applyFilters( { ...EMPTY_FILTERS, status } );
+	};
+
+	// Resend or forward straight from a row: the email is loaded first, and
+	// one that cannot be replayed says why instead of opening the dialog.
+	const replayRow = async ( item: Summary, mode: 'resend' | 'forward' ) => {
+		try {
+			const email = await fetchDetail( item );
+			const blocker = replayBlocker( email );
+			if ( blocker ) {
+				setMessage( {
+					status: 'error',
+					text:
+						blocker === 'read_only'
+							? __(
+									'Entries in the old log are read-only.',
+									'wpv-wml'
+							  )
+							: blockerText( blocker ),
+				} );
+				return;
+			}
+			setReplay( { mode, email } );
+		} catch ( failure ) {
+			setMessage( {
+				status: 'error',
+				text: errorMessage(
+					failure,
+					__( 'The email could not be loaded.', 'wpv-wml' )
+				),
+			} );
+		}
 	};
 
 	const replayDone = ( result: ReplayResult ) => {
@@ -186,6 +291,12 @@ export function App() {
 		setSelected( new Set() );
 	};
 
+	const runBulk = () => {
+		if ( bulk === 'delete' && picked.length > 0 ) {
+			setPendingDelete( picked );
+		}
+	};
+
 	const runDelete = async ( rows: Summary[] ) => {
 		const ids = rows
 			.filter( ( row ) => ! row.read_only )
@@ -203,6 +314,7 @@ export function App() {
 		setDeleting( false );
 		setPendingDelete( null );
 		setSelected( new Set() );
+		setBulk( '' );
 		if ( open && ids.includes( open.id ) && ! open.read_only ) {
 			setOpen( null );
 		}
@@ -237,16 +349,129 @@ export function App() {
 		setReload( ( current ) => current + 1 );
 	};
 
+	const count = panelCount( filters );
+
 	return (
 		<div className="wml-admin">
-			<h1 className="wp-heading-inline">
-				{ __( 'Email Logs', 'wpv-wml' ) }
-			</h1>
-			<FailurePanel reload={ reload } onShowRequest={ showRequest } />
+			<div className="wml-header">
+				<h1 className="wp-heading-inline">
+					{ __( 'Email Logs', 'wpv-wml' ) }
+				</h1>
+				<div className="wml-search">
+					<SearchControl
+						__nextHasNoMarginBottom
+						label={ __( 'Search To or Subject', 'wpv-wml' ) }
+						placeholder={ __( 'Search To or Subject', 'wpv-wml' ) }
+						value={ searchText }
+						onChange={ ( value ) => setSearchText( value ?? '' ) }
+					/>
+					<Button
+						__next40pxDefaultSize
+						variant="secondary"
+						className="wml-filters-toggle"
+						aria-expanded={ panelOpen }
+						aria-controls="wml-filters"
+						onClick={ () => setPanelOpen( ! panelOpen ) }
+					>
+						{ __( 'Filters', 'wpv-wml' ) }
+						{ count > 0 && (
+							<span className="wml-count">
+								<span aria-hidden="true">{ count }</span>
+								<span className="screen-reader-text">
+									{ sprintf(
+										/* translators: %d: number of filters. */
+										_n(
+											'(%d filter on)',
+											'(%d filters on)',
+											count,
+											'wpv-wml'
+										),
+										count
+									) }
+								</span>
+							</span>
+						) }
+					</Button>
+				</div>
+			</div>
 
-			<Filters applied={ filters } onApply={ applyFilters } />
+			<FailurePanel
+				reload={ reload }
+				onShowRequest={ showRequest }
+				onShowFailed={ () => showStatus( 'failed' ) }
+			/>
 
-			{ requestId && (
+			<ul
+				className="subsubsub wml-tabs"
+				aria-label={ __( 'Status', 'wpv-wml' ) }
+			>
+				{ TABS.map( ( status, index ) => (
+					<li key={ status }>
+						<Button
+							variant="link"
+							className={
+								status === 'failed' ? 'wml-tab-failed' : ''
+							}
+							aria-current={
+								filters.status === status ? 'true' : undefined
+							}
+							onClick={ () => showStatus( status ) }
+						>
+							{ statusLabel( status ) }
+						</Button>
+						{ index < TABS.length - 1 && (
+							<span aria-hidden="true">{ ' | ' }</span>
+						) }
+					</li>
+				) ) }
+			</ul>
+
+			{ panelOpen && (
+				<Filters
+					applied={ filters }
+					onApply={ applyPanel }
+					onClose={ () => setPanelOpen( false ) }
+				/>
+			) }
+
+			{ applied.length > 0 && (
+				<ul
+					className="wml-chips"
+					aria-label={ __( 'Filters on', 'wpv-wml' ) }
+				>
+					{ applied.map( ( chip ) => (
+						<li key={ chip.key } className="wml-chip">
+							<span>{ chip.label }</span>
+							<Button
+								size="small"
+								icon="no-alt"
+								label={ sprintf(
+									/* translators: %s: a filter. */
+									__( 'Remove filter: %s', 'wpv-wml' ),
+									chip.label
+								) }
+								onClick={ () => {
+									if ( chip.key === 'search' ) {
+										setSearchText( '' );
+									}
+									applyFilters(
+										withoutChip( filters, chip.key )
+									);
+								} }
+							/>
+						</li>
+					) ) }
+					{ applied.length > 1 && (
+						<li>
+							<Button variant="link" onClick={ () => clearAll() }>
+								{ __( 'Clear all', 'wpv-wml' ) }
+							</Button>
+						</li>
+					) }
+				</ul>
+			) }
+
+			{ filters.requestId && (
 				<Notice
 					status="info"
 					isDismissible={ false }
@@ -276,22 +501,59 @@ export function App() {
 
 			<Flex className="wml-toolbar" justify="space-between" wrap>
 				<FlexItem>
-					<Button
-						__next40pxDefaultSize
-						variant="secondary"
-						isDestructive
-						disabled={ loading || toDelete.length === 0 }
-						onClick={ () => setPendingDelete( toDelete ) }
-					>
-						{ sprintf(
-							/* translators: %d: number of selected emails. */
-							__( 'Delete selected (%d)', 'wpv-wml' ),
-							toDelete.length
+					<Flex gap={ 2 } align="center" wrap>
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'Bulk actions', 'wpv-wml' ) }
+							hideLabelFromVision
+							value={ bulk }
+							options={ [
+								{
+									label: __( 'Bulk actions', 'wpv-wml' ),
+									value: '',
+								},
+								{
+									label: __( 'Delete', 'wpv-wml' ),
+									value: 'delete',
+								},
+							] }
+							onChange={ setBulk }
+						/>
+						<Button
+							__next40pxDefaultSize
+							variant="secondary"
+							disabled={
+								loading || bulk === '' || picked.length === 0
+							}
+							onClick={ runBulk }
+						>
+							{ __( 'Apply', 'wpv-wml' ) }
+						</Button>
+						{ picked.length > 0 && (
+							<span className="wml-selected">
+								{ sprintf(
+									/* translators: %d: number of selected emails. */
+									_n(
+										'%d selected',
+										'%d selected',
+										picked.length,
+										'wpv-wml'
+									),
+									picked.length
+								) }{ ' ' }
+								<Button
+									variant="link"
+									onClick={ () => setSelected( new Set() ) }
+								>
+									{ __( 'Clear selection', 'wpv-wml' ) }
+								</Button>
+							</span>
 						) }
-					</Button>
+					</Flex>
 				</FlexItem>
 				<FlexItem>
-					<Flex gap={ 2 } align="center">
+					<Flex gap={ 2 } align="center" wrap>
 						<span aria-live="polite">
 							{ loading && <Spinner /> }
 							{ ! loading &&
@@ -366,12 +628,22 @@ export function App() {
 							'wpv-wml'
 						) }
 					{ page === 1 &&
-						( filters === EMPTY_FILTERS && ! requestId
-							? __( 'No emails have been logged yet.', 'wpv-wml' )
-							: __(
+						( narrowed ? (
+							<>
+								{ __(
 									'No emails match these filters.',
 									'wpv-wml'
-							  ) ) }
+								) }{ ' ' }
+								<Button
+									variant="link"
+									onClick={ () => clearAll( 'all' ) }
+								>
+									{ __( 'Show all emails', 'wpv-wml' ) }
+								</Button>
+							</>
+						) : (
+							__( 'No emails have been logged yet.', 'wpv-wml' )
+						) ) }
 				</p>
 			) }
 
@@ -383,6 +655,8 @@ export function App() {
 					onToggleAll={ toggleAll }
 					disabled={ loading }
 					onOpen={ setOpen }
+					onReplay={ replayRow }
+					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
 				/>
 			) }
 

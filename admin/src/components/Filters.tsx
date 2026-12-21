@@ -58,7 +58,9 @@ export function Filters( { applied, onApply, onClose }: Props ) {
 		} ) );
 
 	const relationWord =
-		values.relation === 'OR' ? __( 'OR', 'wpv-wml' ) : __( 'AND', 'wpv-wml' );
+		values.relation === 'OR'
+			? __( 'OR', 'wpv-wml' )
+			: __( 'AND', 'wpv-wml' );
 
 	return (
 		<form
@@ -270,7 +272,12 @@ export function Filters( { applied, onApply, onClose }: Props ) {
 				/>
 			</div>
 
-			<Flex justify="flex-start" gap={ 2 } wrap className="wml-filter-actions">
+			<Flex
+				justify="flex-start"
+				gap={ 2 }
+				wrap
+				className="wml-filter-actions"
+			>
 				<Button
 					__next40pxDefaultSize
 					variant="secondary"

@@ -215,7 +215,10 @@ export function rangeDates(
 		case 'this_month':
 			return span( monthStart( now ) );
 		case 'last_month':
-			return span( monthStart( now, 1 ), addDays( monthStart( now ), -1 ) );
+			return span(
+				monthStart( now, 1 ),
+				addDays( monthStart( now ), -1 )
+			);
 		case 'this_quarter':
 			return span( quarter );
 		case 'last_quarter':
