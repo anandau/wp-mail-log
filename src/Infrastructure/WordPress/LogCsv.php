@@ -23,8 +23,10 @@ use WPVibes\WPMailLog\Application\Logs\StoredEmail;
  *
  * By default only the details are exported: date, recipients, subject,
  * status, source, context and failure. The message and headers are added
- * only when the administrator asks for them (D54 A). At most LIMIT rows go in
- * one file; a last line says when the file was cut short or a read failed.
+ * only when the administrator asks for them (D54 A), read one email at a
+ * time; a message or header block over LogList::MAX_CELL_BYTES is replaced
+ * by a note with its size. At most LIMIT rows go in one file; a last line
+ * says when the file was cut short or a read failed.
  *
  * The file holds personal data: only `manage_options` users with a valid
  * nonce get it, and it is sent with no-cache headers. Cells a spreadsheet
@@ -200,8 +202,8 @@ final class LogCsv {
 			$failure,
 		);
 		if ( $content ) {
-			$cells[] = $email->message;
-			$cells[] = implode( "\n", $email->headers );
+			$cells[] = is_string( $row['message_note'] ?? null ) ? $row['message_note'] : $email->message;
+			$cells[] = is_string( $row['headers_note'] ?? null ) ? $row['headers_note'] : implode( "\n", $email->headers );
 		}
 
 		return $cells;
@@ -226,8 +228,8 @@ final class LogCsv {
 			'',
 		);
 		if ( $content ) {
-			$cells[] = is_scalar( $row['message'] ?? null ) ? (string) $row['message'] : '';
-			$cells[] = is_scalar( $row['headers'] ?? null ) ? (string) $row['headers'] : '';
+			$cells[] = is_string( $row['message_note'] ?? null ) ? $row['message_note'] : ( is_scalar( $row['message'] ?? null ) ? (string) $row['message'] : '' );
+			$cells[] = is_string( $row['headers_note'] ?? null ) ? $row['headers_note'] : ( is_scalar( $row['headers'] ?? null ) ? (string) $row['headers'] : '' );
 		}
 
 		return $cells;

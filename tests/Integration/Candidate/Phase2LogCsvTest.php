@@ -333,6 +333,206 @@ final class Phase2LogCsvTest extends V2TestCase {
 	}
 
 	/**
+	 * Runs the export with queries matching $break made to fail.
+	 *
+	 * @param callable $break Whether a query must fail.
+	 * @param int      $batch Rows per batch.
+	 * @return array{0: list<string>, 1: array{written: int, complete: bool, more: bool}} Rows seen and the result.
+	 *
+	 * @phpstan-param callable(string): bool $break
+	 */
+	private function export_breaking( callable $break, int $batch = 500 ): array {
+		$filter = static fn( string $query ): string => $break( $query ) ? 'SELECT broken FROM' : $query;
+		$seen   = array();
+		add_filter( 'query', $filter );
+		try {
+			$result = $this->logs()->export(
+				LogQuery::from_v2( array() ),
+				static function ( array $row, string $type ) use ( &$seen ): void {
+					$seen[] = $type . ':' . (string) ( 'old' === $type ? $row['id'] : $row['email_id'] );
+				},
+				100,
+				false,
+				$batch
+			);
+		} finally {
+			remove_filter( 'query', $filter );
+		}
+
+		return array( $seen, $result );
+	}
+
+	/**
+	 * Review F1: a check that decides what belongs in the file and cannot be
+	 * read makes the export incomplete, with nothing written, instead of a
+	 * file that looks complete.
+	 *
+	 * @dataProvider failing_probes
+	 *
+	 * @param string $needle  Text of the query that fails.
+	 * @param string $needle2 More text it must contain.
+	 */
+	public function test_an_unreadable_check_makes_the_export_incomplete( string $needle, string $needle2 ): void {
+		$this->insert_email();
+		$copied = $this->insert_legacy();
+		$this->copy_legacy( $copied );
+		$this->insert_legacy();
+
+		list( $seen, $result ) = $this->export_breaking( static fn( string $query ): bool => str_contains( $query, $needle ) && str_contains( $query, $needle2 ) );
+
+		$this->assertSame( array(), $seen );
+		$this->assertSame(
+			array(
+				'written'  => 0,
+				'complete' => false,
+				'more'     => false,
+			),
+			$result
+		);
+	}
+
+	/**
+	 * The checks the export depends on.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function failing_probes(): array {
+		return array(
+			'email table presence' => array( 'SHOW TABLES', 'emails' ),
+			'highest email ID'     => array( 'MAX(email_id)', 'emails' ),
+			'old table presence'   => array( 'SHOW TABLES', 'entries' ),
+			'copied row count'     => array( 'COUNT(email_id)', 'legacy_id IS NOT NULL' ),
+		);
+	}
+
+	/**
+	 * Review F1: a batch that fails part way ends the file with the
+	 * incomplete note, after the rows already written.
+	 */
+	public function test_a_failed_later_batch_is_reported(): void {
+		for ( $i = 0; $i < 3; $i++ ) {
+			$this->insert_email();
+		}
+		$batches               = 0;
+		list( $seen, $result ) = $this->export_breaking(
+			static function ( string $query ) use ( &$batches ): bool {
+				if ( ! str_contains( $query, 'ORDER BY created_gmt DESC, email_id DESC LIMIT' ) ) {
+					return false;
+				}
+				++$batches;
+
+				return 2 === $batches;
+			},
+			2
+		);
+
+		$this->assertCount( 2, $seen );
+		$this->assertFalse( $result['complete'] );
+		$this->assertSame( 2, $result['written'] );
+
+		$out = fopen( 'php://memory', 'w+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- In-memory stream.
+		$this->assertIsResource( $out );
+		$filter = static fn( string $query ): string => str_contains( $query, 'ORDER BY created_gmt DESC, email_id DESC LIMIT' ) ? 'SELECT broken FROM' : $query;
+		add_filter( 'query', $filter );
+		try {
+			( new LogCsv( $this->logs() ) )->write( $out, LogQuery::from_v2( array() ), false );
+		} finally {
+			remove_filter( 'query', $filter );
+		}
+		rewind( $out );
+		$this->assertStringContainsString( 'Incomplete: the email log could not be read completely.', (string) stream_get_contents( $out ) );
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- In-memory stream.
+	}
+
+	/**
+	 * Review F2: an old row migrated while the export runs is still
+	 * exported, exactly once: its copy is beyond the export's boundary.
+	 */
+	public function test_an_old_row_migrated_during_the_export_appears_once(): void {
+		$email       = $this->insert_email();
+		$first       = $this->insert_legacy( array( 'subject' => 'Old one' ) );
+		$last        = $this->insert_legacy( array( 'subject' => 'Old two' ) );
+		$already     = $this->insert_legacy( array( 'subject' => 'Copied before' ) );
+		$before_copy = $this->copy_legacy( $already ); // Its copy is listed; the old row is not.
+
+		$seen   = array();
+		$copied = false;
+		$this->logs()->export(
+			LogQuery::from_v2( array() ),
+			function ( array $row, string $type ) use ( &$seen, &$copied, $first ): void {
+				$seen[] = $type . ':' . (string) ( 'old' === $type ? $row['id'] : $row['email_id'] );
+				if ( ! $copied ) {
+					$copied = true;
+					$this->copy_legacy( $first ); // Migrated mid-export.
+				}
+			},
+			100,
+			false,
+			1
+		);
+
+		$this->assertSame( array( 'email:' . $email, 'email:' . $before_copy, 'old:' . $last, 'old:' . $first ), $seen );
+	}
+
+	/**
+	 * Review F3: with content, each message is read on its own, so memory
+	 * holds about one message at a time, not a batch of them.
+	 */
+	public function test_content_is_read_one_email_at_a_time(): void {
+		$size = 2 * 1024 * 1024;
+		for ( $i = 0; $i < 12; $i++ ) {
+			$this->insert_email( array( 'message' => str_repeat( chr( 97 + $i ), $size ) ) );
+		}
+		$this->insert_legacy( array( 'message' => str_repeat( 'z', 60000 ) ) );
+
+		$base    = memory_get_usage();
+		$peak    = 0;
+		$lengths = array();
+		$result  = $this->logs()->export(
+			LogQuery::from_v2( array() ),
+			static function ( array $row ) use ( &$peak, &$lengths, $base ): void {
+				$lengths[] = strlen( (string) $row['message'] );
+				$peak      = max( $peak, memory_get_usage() - $base );
+			},
+			100,
+			true
+		);
+
+		$this->assertTrue( $result['complete'] );
+		$this->assertSame( array_merge( array_fill( 0, 12, $size ), array( 60000 ) ), $lengths );
+		$this->assertLessThan( 4 * $size, $peak, 'A batch of 12 messages (24 MiB) is never held at once.' );
+	}
+
+	/**
+	 * Review F3: a message over the per-cell limit is not read; a note with
+	 * its size takes its place, and the headers are still exported.
+	 */
+	public function test_an_oversized_message_is_replaced_by_a_note(): void {
+		$this->insert_email(
+			array(
+				'message' => str_repeat( 'x', 5000 ),
+				'headers' => array( 'X-Test: yes' ),
+			)
+		);
+		$rows = array();
+		$this->logs()->export(
+			LogQuery::from_v2( array() ),
+			static function ( array $row ) use ( &$rows ): void {
+				$rows[] = $row;
+			},
+			100,
+			true,
+			500,
+			4000
+		);
+
+		$this->assertSame( '', $rows[0]['message'] );
+		$this->assertSame( '[Not exported: 5,000 bytes, over the 4,000-byte limit for one cell.]', $rows[0]['message_note'] );
+		$this->assertSame( '["X-Test: yes"]', $rows[0]['headers'] );
+		$this->assertArrayNotHasKey( 'headers_note', $rows[0] );
+	}
+
+	/**
 	 * Only administrators with a valid nonce get the file.
 	 */
 	public function test_download_needs_the_capability_and_nonce(): void {
