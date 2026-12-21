@@ -474,3 +474,9 @@
 .wml-history-origin .components-button.is-link {
 	vertical-align: baseline;
 }
+
+/* An email whose attachments can no longer be sent (2G). */
+.wml-admin .wml-old-tag.wml-missing-tag {
+	background: #fcf0f1;
+	color: #8a2424;
+}
