@@ -56,7 +56,7 @@
 | D53 | Privacy controls for future emails | Same answer: **A**, content switch plus rules, future emails only |
 | D54 | Content of the email log CSV export | Same answer: **A**, metadata unless ticked |
 | D55 | Attachment storage (closes D09) | Same answer: **A**, references only; closes D09 |
-| D56 | Resend history storage (DDL under D20) | Same answer: **A**, `wml_replays` with the DDL in the Phase 2 plan (approved under D20) |
+| D56 | Resend history storage (DDL under D20) | Same answer: **A**, a `wml_replays` table. The first DDL (numeric IDs) was replaced in review (F1) by UUID links; the revised DDL in the Phase 2 plan 2F awaits Anand's approval under D20 before 2F is built |
 | D57 | Test email | Same answer: **A**, any address, logged as Test, 5 a minute |
 
 Accepted decisions and required constraints must not be silently changed. Design candidates are not authorization to implement later phases. Record changes with date and owner rationale in docs/adr/.
