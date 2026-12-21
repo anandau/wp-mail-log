@@ -31,7 +31,7 @@ import { ConfirmDelete } from './components/ConfirmDelete';
 import { EmailDetail, blockerText } from './components/EmailDetail';
 import { FailurePanel } from './components/FailurePanel';
 import { Filters } from './components/Filters';
-import { LogTable } from './components/LogTable';
+import { LogTable, rowKey } from './components/LogTable';
 import { ReplayDialog } from './components/ReplayDialog';
 import {
 	EMPTY_FILTERS,
@@ -201,6 +201,9 @@ export function App() {
 		( item ) => ! item.read_only && selected.has( item.id )
 	);
 	const applied = chips( filters );
+	const openIndex = open
+		? items.findIndex( ( item ) => rowKey( item ) === rowKey( open ) )
+		: -1;
 	const narrowed =
 		applied.length > 0 || filters.status !== 'all' || !! filters.requestId;
 
@@ -710,6 +713,7 @@ export function App() {
 					onToggleAll={ toggleAll }
 					disabled={ loading }
 					onOpen={ setOpen }
+					openKey={ open ? rowKey( open ) : null }
 					onReplay={ replayRow }
 					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
 				/>
@@ -719,6 +723,16 @@ export function App() {
 				<EmailDetail
 					item={ open }
 					onClose={ () => setOpen( null ) }
+					onPrevious={
+						openIndex > 0
+							? () => setOpen( items[ openIndex - 1 ] ?? null )
+							: undefined
+					}
+					onNext={
+						openIndex >= 0 && openIndex < items.length - 1
+							? () => setOpen( items[ openIndex + 1 ] ?? null )
+							: undefined
+					}
 					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
 					onReplay={ ( mode, email ) =>
 						openReplay( { mode, email } )

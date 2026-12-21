@@ -110,6 +110,19 @@ test( 'lists new and old emails with their status', async ( { page } ) => {
 	).toContainText( 'Welcome from the old log.' );
 	await expect( dialog.locator( '.wml-detail-actions' ) ).toHaveCount( 0 );
 	await expectAccessible( page );
+
+	// The side panel docks right and leaves the list visible (D45).
+	const panel = await dialog.boundingBox();
+	const viewport = page.viewportSize();
+	expect( panel && viewport ).toBeTruthy();
+	if ( panel && viewport ) {
+		expect( Math.round( panel.x + panel.width ) ).toBe( viewport.width );
+		expect( panel.width ).toBeLessThan( viewport.width );
+	}
+	// The dialog hides the page from role queries, so match the row by class.
+	await expect(
+		page.locator( '.wml-log-table tbody tr.wml-open' )
+	).toContainText( 'Old welcome' );
 } );
 
 test( 'filters by subject', async ( { page } ) => {

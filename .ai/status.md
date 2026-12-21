@@ -1,15 +1,16 @@
 # WP Mail Log status
 
 Updated 2026-12-21. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: `2.0.0-beta.2` version bump (new list screen and bulk resend; side panel PR #43 follows in a later build). After merge Anand tags `v2.0.0-beta.2`. PRs #40, #41, #42 merged.
+- Active task: D45 side panel, PR #43 (the last D45 slice; not in `2.0.0-beta.2`, goes into the next build). `2.0.0-beta.2` merged as `45fa409` (PR #44, D47); Anand tags `v2.0.0-beta.2` on `45fa409`. PRs #40, #41, #42 merged.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated) (D05, D25 superseded; D30 withdrawn).
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: Codex reviews PR #40 at its new head; merge after approval and green CI; then the screen PR. Tagging and WordPress.org publishing are Anand's.
+- Next: Anand tags `v2.0.0-beta.2` on `45fa409` and tests it. PR #43 (side panel) merges after Codex approves its new head; it ships in the build after beta.2. Tagging and WordPress.org publishing are Anand's.
 - Open: none. D13 A and D14 are decided (everything free; 2.0.0; beta first; GitHub builds the ZIP, Anand publishes to WordPress.org).
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-21: PR #44 merged (`45fa409`): version `2.0.0-beta.2` (D47), without the side panel.
 - 2026-12-21: PR #41 merged (`57d147f`) after Codex approval in round 1.
 - 2026-12-21: PR #40 merged (`917d35c`) after Codex approval in round 1.
 - 2026-12-21: D46 recorded and PR #39 merged (`71fcdbf`): on-screen "Logged" note removed. D45 (new list layout) decided by Anand; PR #40 opened (search and status), round-0 review: F1–F3 addressed.

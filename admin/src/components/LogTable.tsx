@@ -11,6 +11,8 @@ interface Props {
 	onToggle: ( id: number, checked: boolean ) => void;
 	onToggleAll: ( checked: boolean ) => void;
 	onOpen: ( item: Summary ) => void;
+	/** The row shown in the side panel, highlighted in the list. */
+	openKey?: string | null;
 	onReplay: ( item: Summary, mode: 'resend' | 'forward' ) => void;
 	onDelete: ( item: Summary ) => void;
 	disabled: boolean;
@@ -32,6 +34,7 @@ export function LogTable( {
 	onToggle,
 	onToggleAll,
 	onOpen,
+	openKey = null,
 	onReplay,
 	onDelete,
 	disabled,
@@ -91,9 +94,19 @@ export function LogTable( {
 						<tr
 							key={ rowKey( item ) }
 							className={
-								selected.has( item.id ) && ! item.read_only
-									? 'wml-picked'
-									: undefined
+								[
+									selected.has( item.id ) && ! item.read_only
+										? 'wml-picked'
+										: '',
+									openKey === rowKey( item )
+										? 'wml-open'
+										: '',
+								]
+									.filter( Boolean )
+									.join( ' ' ) || undefined
+							}
+							aria-current={
+								openKey === rowKey( item ) ? 'true' : undefined
 							}
 						>
 							<th scope="row" className="check-column">
