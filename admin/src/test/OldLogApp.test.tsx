@@ -176,6 +176,18 @@ describe( 'wizardStep (D48)', () => {
 		expect(
 			wizardStep( { ...ABSENT, cleanup_pending: true }, null, false )
 		).toBe( 3 );
+		// An unfinished delete wins over a paused migration (review F1).
+		expect(
+			wizardStep(
+				{
+					...ABSENT,
+					cleanup_pending: true,
+					migration: migration( { status: 'paused' } ),
+				},
+				null,
+				false
+			)
+		).toBe( 3 );
 		expect( wizardStep( ABSENT, null, false ) ).toBe( 4 );
 		expect(
 			wizardStep( { ...ABSENT, old_log_absent: false }, null, false )
@@ -552,6 +564,31 @@ describe( 'OldLogApp', () => {
 		} );
 		expect( container.textContent ).toContain(
 			'The old table was deleted.'
+		);
+	} );
+
+	it( 'offers to finish a delete left unfinished with a paused migration', async () => {
+		mockApi
+			.mockResolvedValueOnce( {
+				...ABSENT,
+				cleanup_pending: true,
+				migration: migration( { status: 'paused' } ),
+			} )
+			.mockResolvedValueOnce( ABSENT );
+		await render();
+
+		expect( current() ).toContain( 'Clean up' );
+		expect( () => button( 'Resume' ) ).toThrow();
+		await click( button( 'Finish deleting' ) );
+
+		expect( calls()[ 1 ] ).toEqual( {
+			path: '/wml/v2/old-log',
+			method: 'DELETE',
+			data: { confirm: true },
+		} );
+		expect( heading() ).toBe( 'Step 4 of 4: Done' );
+		expect( container.textContent ).toContain(
+			'The old table was deleted. Every email is logged in the new table.'
 		);
 	} );
 

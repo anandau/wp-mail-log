@@ -64,12 +64,15 @@ export function wizardStep(
 	choice: Choice,
 	deleted: boolean
 ): WizardStep {
+	// An unfinished delete comes first: a delete accepted while a migration
+	// was paused can drop the table yet leave the paused migration behind,
+	// and only Clean up offers "Finish deleting".
+	if ( state.cleanup_pending ) {
+		return 3;
+	}
 	const status = state.migration?.status;
 	if ( status === 'running' || status === 'paused' ) {
 		return 2;
-	}
-	if ( state.cleanup_pending ) {
-		return 3;
 	}
 	if ( ! state.old_log ) {
 		return deleted || state.old_log_absent ? 4 : 1;
