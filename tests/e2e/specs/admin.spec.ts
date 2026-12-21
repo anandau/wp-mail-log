@@ -324,6 +324,40 @@ test( 'status tabs, quick search and row actions (D45)', async ( { page } ) => {
 	await expect( dialog ).toHaveCount( 0 );
 } );
 
+test( 'bulk resend starts with every recipient unticked (D45)', async ( {
+	page,
+} ) => {
+	await openScreen( page );
+	for ( const subject of [ 'Plain notice', 'HTML newsletter' ] ) {
+		await row( page, subject )
+			.first()
+			.getByLabel( `Select “${ subject }”` )
+			.check();
+	}
+	await page.getByLabel( 'Bulk actions' ).selectOption( 'resend' );
+	await page.getByRole( 'button', { name: 'Apply', exact: true } ).click();
+
+	const dialog = page.getByRole( 'dialog', { name: 'Resend emails' } );
+	const boxes = dialog.locator( '.wml-bulk-list input[type=checkbox]' );
+	await expect( boxes.first() ).toBeVisible();
+	for ( const box of await boxes.all() ) {
+		await expect( box ).not.toBeChecked();
+	}
+	await expect(
+		dialog.getByRole( 'button', { name: 'Send 0 emails' } )
+	).toBeDisabled();
+	await dialog.getByLabel( 'Send to all original recipients' ).check();
+	for ( const box of await boxes.all() ) {
+		await expect( box ).toBeChecked();
+	}
+	await expect(
+		dialog.getByRole( 'button', { name: 'Send 2 emails' } )
+	).toBeEnabled();
+	await expectAccessible( page );
+	await dialog.getByRole( 'button', { name: 'Cancel' } ).click();
+	await expect( dialog ).toHaveCount( 0 );
+} );
+
 test( 'deletes only after confirmation', async ( { page } ) => {
 	await openScreen( page );
 	const target = row( page, 'HTML newsletter' );

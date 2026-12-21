@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import type { Summary } from '../api';
 import { App } from '../App';
 import { detail, oldRow, summary } from '../testing/fixtures';
 
@@ -805,9 +806,11 @@ describe( 'App', () => {
 		fetchMock.mockResolvedValueOnce( detail( item ) );
 		await click( labelled( 'Resend “Welcome”' ) );
 		expect( document.body.textContent ).toContain( 'Resend to 0' );
+		await click( button( 'Cancel' ) );
 		await act( async () => resolveLate( detail( item ) ) );
-		expect( document.body.textContent ).toContain( 'Resend to 0' );
-		expect( document.body.textContent ).not.toContain( 'Forward to' );
+		expect(
+			document.querySelector( '.components-modal__frame' )
+		).toBeNull();
 	} );
 
 	it( 'a dialog for another email starts with nothing ticked (F2)', async () => {
@@ -838,7 +841,7 @@ describe( 'App', () => {
 		expect( button( 'Resend to 0' ).disabled ).toBe( true );
 	} );
 
-	it( 'applying the filter panel keeps a tab or search changed meanwhile (F1)', async () => {
+	it( 'applying the filter panel keeps a status tab chosen meanwhile (F1)', async () => {
 		fetchMock.mockResolvedValue( page() );
 		await render();
 		await click( button( 'Filters' ) );
@@ -950,6 +953,212 @@ describe( 'App', () => {
 			'/wml/v2/logs?page=1&per_page=20&status=logged&filter[0][key]=subject&filter[0][operator]=LIKE&filter[0][value]=Invoice&relation=AND'
 		);
 		expect( window.location.search ).toContain( 'page=wp-mail-log' );
+	} );
+
+	it( 'resends several emails only to the ticked recipients (D45)', async () => {
+		const first = summary( {
+			id: 1,
+			subject: 'First',
+			recipients: [ 'a@example.test', 'b@example.test' ],
+		} );
+		const second = summary( { id: 2, subject: 'Second', embed_count: 1 } );
+		const third = summary( {
+			id: 3,
+			subject: 'Third',
+			recipients: [ 'c@example.test' ],
+		} );
+		const details: Record< string, unknown > = {
+			'/wml/v2/logs/1': detail( first, {
+				headers: [ 'Cc: hidden@example.test' ],
+			} ),
+			'/wml/v2/logs/2': detail( second, {
+				embeds: [ { cid: 'logo', name: 'logo.png' } ],
+			} ),
+			'/wml/v2/logs/3': detail( third ),
+		};
+		const sent: unknown[] = [];
+		fetchMock.mockImplementation(
+			( options: { path: string; method?: string; data?: unknown } ) => {
+				if ( options.method === 'POST' ) {
+					sent.push( [ options.path, options.data ] );
+					return Promise.resolve( { type: 'resend', sent: true } );
+				}
+				return Promise.resolve(
+					details[ options.path ] ?? page( [ first, second, third ] )
+				);
+			}
+		);
+		await render();
+		const select = container.querySelector< HTMLSelectElement >(
+			'.wml-toolbar select'
+		) as HTMLSelectElement;
+		await act( async () => {
+			select.value = 'resend';
+			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+		for ( const box of container.querySelectorAll< HTMLInputElement >(
+			'tbody input[type=checkbox]'
+		) ) {
+			await click( box );
+		}
+		await click( bulkApply() );
+
+		const dialog = document.querySelector(
+			'.wml-bulk-resend'
+		) as HTMLElement;
+		expect( dialog.textContent ).toContain(
+			'Skipped: This email had inline images'
+		);
+		expect( dialog.textContent ).not.toContain( 'hidden@example.test' );
+		const boxes = [
+			...dialog.querySelectorAll< HTMLInputElement >(
+				'.wml-bulk-list input[type=checkbox]'
+			),
+		];
+		expect( boxes ).toHaveLength( 3 );
+		expect( boxes.every( ( box ) => ! box.checked ) ).toBe( true );
+		expect( button( 'Send 0 emails' ).disabled ).toBe( true );
+
+		// Tick all, then untick one address again.
+		await click(
+			dialog.querySelector< HTMLInputElement >(
+				'.wml-bulk-all input'
+			) as HTMLInputElement
+		);
+		await click( boxes[ 1 ] as HTMLInputElement );
+		await click( button( 'Send 2 emails' ) );
+
+		expect( sent ).toEqual( [
+			[ '/wml/v2/logs/1/resend', { recipients: [ 'a@example.test' ] } ],
+			[ '/wml/v2/logs/3/resend', { recipients: [ 'c@example.test' ] } ],
+		] );
+		expect( dialog.textContent ).toContain(
+			'WordPress accepted 2 of 2 emails for sending.'
+		);
+		const before = fetchMock.mock.calls.length;
+		await click( button( 'Close' ) );
+		expect( fetchMock.mock.calls.length ).toBe( before + 1 );
+		expect( document.querySelector( '.wml-bulk-resend' ) ).toBeNull();
+	} );
+
+	it( 'reports each email that could not be resent', async () => {
+		const item = summary( { recipients: [ 'a@example.test' ] } );
+		fetchMock.mockImplementation(
+			( options: { path: string; method?: string } ) => {
+				if ( options.method === 'POST' ) {
+					return Promise.resolve( { type: 'resend', sent: false } );
+				}
+				return Promise.resolve(
+					options.path === '/wml/v2/logs/1'
+						? detail( item )
+						: page( [ item ] )
+				);
+			}
+		);
+		await render();
+		const select = container.querySelector< HTMLSelectElement >(
+			'.wml-toolbar select'
+		) as HTMLSelectElement;
+		await act( async () => {
+			select.value = 'resend';
+			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+		await click(
+			container.querySelector< HTMLInputElement >(
+				'tbody input[type=checkbox]'
+			) as HTMLInputElement
+		);
+		await click( bulkApply() );
+		await click(
+			document.querySelector< HTMLInputElement >(
+				'.wml-bulk-all input'
+			) as HTMLInputElement
+		);
+		await click( button( 'Send 1 email' ) );
+		const dialog = document.querySelector(
+			'.wml-bulk-resend'
+		) as HTMLElement;
+		expect( dialog.textContent ).toContain(
+			'WordPress accepted 0 of 1 emails'
+		);
+		expect( dialog.textContent ).toContain( 'WordPress could not send it' );
+	} );
+
+	it( 'a lost response is reported as unconfirmed, a refusal as not sent (F1)', async () => {
+		const make = ( id: number, subject: string ) =>
+			summary( { id, subject, recipients: [ `${ id }@example.test` ] } );
+		const rows = [ make( 1, 'One' ), make( 2, 'Two' ), make( 3, 'Three' ) ];
+		const posts: string[] = [];
+		fetchMock.mockImplementation(
+			( options: { path: string; method?: string } ) => {
+				if ( options.method === 'POST' ) {
+					posts.push( options.path );
+					if ( options.path === '/wml/v2/logs/1/resend' ) {
+						return Promise.reject( {
+							code: 'fetch_error',
+							message: 'You are probably offline.',
+						} );
+					}
+					if ( options.path === '/wml/v2/logs/2/resend' ) {
+						return Promise.reject( {
+							code: 'wml_replay_incomplete',
+							message: 'This email cannot be resent.',
+						} );
+					}
+					return Promise.resolve( { type: 'resend', sent: true } );
+				}
+				const match = /\/wml\/v2\/logs\/(\d)$/.exec( options.path );
+				return Promise.resolve(
+					match
+						? detail( rows[ Number( match[ 1 ] ) - 1 ] as Summary )
+						: page( rows )
+				);
+			}
+		);
+		await render();
+		const select = container.querySelector< HTMLSelectElement >(
+			'.wml-toolbar select'
+		) as HTMLSelectElement;
+		await act( async () => {
+			select.value = 'resend';
+			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+		for ( const box of container.querySelectorAll< HTMLInputElement >(
+			'tbody input[type=checkbox]'
+		) ) {
+			await click( box );
+		}
+		await click( bulkApply() );
+		await click(
+			document.querySelector< HTMLInputElement >(
+				'.wml-bulk-all input'
+			) as HTMLInputElement
+		);
+		await click( button( 'Send 3 emails' ) );
+
+		// One attempt each, in order, no retry after the lost response.
+		expect( posts ).toEqual( [
+			'/wml/v2/logs/1/resend',
+			'/wml/v2/logs/2/resend',
+			'/wml/v2/logs/3/resend',
+		] );
+		const dialog = document.querySelector(
+			'.wml-bulk-resend'
+		) as HTMLElement;
+		const lines = [ ...dialog.querySelectorAll( '.wml-bulk-list li' ) ].map(
+			( line ) => line.textContent
+		);
+		expect( lines ).toEqual( [
+			'One: Could not confirm the result; this email may have been sent',
+			'Two: Refused, not sent',
+			'Three: Accepted for sending',
+		] );
+		expect( dialog.textContent ).toContain(
+			'WordPress accepted 1 of 3 emails for sending.'
+		);
+		expect( dialog.textContent ).toContain(
+			'1 result could not be confirmed'
+		);
 	} );
 
 	it( 'shows a load error', async () => {

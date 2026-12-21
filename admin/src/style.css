@@ -274,3 +274,31 @@
 .wml-modal-actions {
 	margin-top: 16px;
 }
+
+.wml-bulk-resend .wml-bulk-all {
+	margin-bottom: 8px;
+	font-weight: 600;
+}
+.wml-bulk-resend .wml-bulk-list {
+	margin: 8px 0;
+	padding: 0;
+	list-style: none;
+}
+.wml-bulk-resend .wml-bulk-list > li {
+	margin: 0 0 8px;
+	padding: 8px 12px;
+	border: 1px solid #dcdcde;
+	border-radius: 2px;
+}
+.wml-bulk-resend .wml-bulk-list > li.is-skipped {
+	background: #f6f7f7;
+	color: #50575e;
+}
+.wml-bulk-resend .wml-bulk-list fieldset {
+	margin: 4px 0 0;
+	padding: 0;
+	border: 0;
+}
+.wml-bulk-resend .wml-bulk-list p {
+	margin: 4px 0 0;
+}
