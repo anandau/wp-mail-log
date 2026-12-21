@@ -181,9 +181,16 @@ export function BulkResendDialog( { rows, onDone, onCancel }: Props ) {
 	return (
 		<Modal
 			title={ __( 'Resend emails', 'wpv-wml' ) }
-			onRequestClose={
-				busy ? () => undefined : outcomes ? onDone : onCancel
-			}
+			onRequestClose={ () => {
+				if ( busy ) {
+					return;
+				}
+				if ( outcomes ) {
+					onDone();
+				} else {
+					onCancel();
+				}
+			} }
 			size="medium"
 			className="wml-bulk-resend"
 		>
