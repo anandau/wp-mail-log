@@ -202,11 +202,10 @@ final class Phase2TestEmailTest extends V2TestCase {
 	}
 
 	/**
-	 * When two emails to the recipient both look like the test (one sent
-	 * from a filter that runs before the tag's), neither is marked and no ID
-	 * is returned: the result fails closed.
+	 * An email sent from a `wp_mail` filter that runs before every other
+	 * one is still nested inside the test's call, so only the test is marked.
 	 */
-	public function test_an_ambiguous_test_is_not_marked(): void {
+	public function test_an_email_sent_from_the_earliest_filter_is_not_marked(): void {
 		$early = static function ( array $atts ): array {
 			static $done = false;
 			if ( ! $done ) {
@@ -224,8 +223,121 @@ final class Phase2TestEmailTest extends V2TestCase {
 		}
 
 		$this->assertTrue( $data['sent'] );
+		$stored = $this->stored();
+		$this->assertSame( array( 'captured', 'test' ), array_column( $stored, 'origin' ) );
+		$this->assertSame( (int) $stored[1]['email_id'], $data['email_id'] );
+	}
+
+	/**
+	 * Review round 1 F1: when the test's own copy was not logged (here its
+	 * insert fails), an email to the same recipient sent later in the call,
+	 * from `pre_wp_mail`, is not taken for it.
+	 */
+	public function test_a_later_nested_email_is_not_marked_when_the_test_was_not_logged(): void {
+		$break_insert = static function ( string $query ): string {
+			return str_starts_with( ltrim( $query ), 'INSERT' ) && str_contains( $query, 'Test email from WP Mail Log' ) ? 'SELECT broken FROM' : $query;
+		};
+		$later        = static function ( $short_circuit ) {
+			static $done = false;
+			if ( ! $done ) {
+				$done = true;
+				wp_mail( 'admin@example.test', 'Sent from pre_wp_mail', 'Body' );
+			}
+
+			return $short_circuit;
+		};
+		add_filter( 'query', $break_insert );
+		add_filter( 'pre_wp_mail', $later, 1 );
+		try {
+			$data = $this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
+		} finally {
+			remove_filter( 'query', $break_insert );
+			remove_filter( 'pre_wp_mail', $later, 1 );
+		}
+
+		$this->assertTrue( $data['sent'] );
 		$this->assertNull( $data['email_id'] );
-		$this->assertSame( array( 'captured', 'captured' ), array_column( $this->stored(), 'origin' ) );
+		$this->assertSame( array( 'Sent from pre_wp_mail' => 'captured' ), array_column( $this->stored(), 'origin', 'subject' ) );
+	}
+
+	/**
+	 * Review round 1 F1: when a filter rewrites the test's recipient, an
+	 * email to the original recipient sent later in the call is not taken
+	 * for it, and the test is not marked.
+	 */
+	public function test_a_later_nested_email_is_not_marked_when_the_recipient_was_rewritten(): void {
+		$redirect = static function ( array $atts ): array {
+			if ( 'Test email from WP Mail Log' === $atts['subject'] ) {
+				$atts['to'] = 'staging@example.test';
+			}
+
+			return $atts;
+		};
+		$later    = static function ( $short_circuit ) {
+			static $done = false;
+			if ( ! $done ) {
+				$done = true;
+				wp_mail( 'admin@example.test', 'Sent from pre_wp_mail', 'Body' );
+			}
+
+			return $short_circuit;
+		};
+		add_filter( 'wp_mail', $redirect, 10 );
+		add_filter( 'pre_wp_mail', $later, 1 );
+		try {
+			$data = $this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
+		} finally {
+			remove_filter( 'wp_mail', $redirect, 10 );
+			remove_filter( 'pre_wp_mail', $later, 1 );
+		}
+
+		$this->assertTrue( $data['sent'] );
+		$this->assertNull( $data['email_id'] );
+		$this->assertSame(
+			array(
+				'Test email from WP Mail Log' => 'captured',
+				'Sent from pre_wp_mail'       => 'captured',
+			),
+			array_column( $this->stored(), 'origin', 'subject' )
+		);
+	}
+
+	/**
+	 * Review round 1 F1: an email to the same recipient sent from a send
+	 * result hook after the test is not marked; the test is.
+	 */
+	public function test_an_email_sent_from_a_result_hook_is_not_marked(): void {
+		$this->transport_result = false;
+		$after                  = static function (): void {
+			static $done = false;
+			if ( ! $done ) {
+				$done = true;
+				wp_mail( 'admin@example.test', 'Sent from wp_mail_failed', 'Body' );
+			}
+		};
+		$fail                   = static function ( $short_circuit ) {
+			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'Synthetic failure' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
+
+			return $short_circuit;
+		};
+		add_action( 'wp_mail_failed', $after );
+		add_filter( 'pre_wp_mail', $fail, 9 );
+		try {
+			$data = $this->result( $this->send( array( 'to' => 'admin@example.test' ) ) );
+		} finally {
+			remove_action( 'wp_mail_failed', $after );
+			remove_filter( 'pre_wp_mail', $fail, 9 );
+		}
+
+		$stored = $this->stored();
+		$this->assertSame(
+			array(
+				'Test email from WP Mail Log' => 'test',
+				'Sent from wp_mail_failed'    => 'captured',
+			),
+			array_column( $stored, 'origin', 'subject' )
+		);
+		$this->assertSame( (int) $stored[0]['email_id'], $data['email_id'] );
 	}
 
 	/**

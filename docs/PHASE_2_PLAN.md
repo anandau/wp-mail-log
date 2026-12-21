@@ -42,7 +42,7 @@ Status: plan for review ([issue #6](https://github.com/anandau/wp-mail-log/issue
   - any `wp_mail_failed` error reported during that call, with its code and message;
   - a link to the logged email.
 - **How it's logged:** as an ordinary email, marked "Test" in the list (`origin = 'test'`, which fits the existing `VARCHAR(10)` column; no DDL).
-  - The mark goes only to the test's own copy: the email logged by the outermost `wp_mail()` call, addressed to the test recipient alone. An email another plugin sends from inside that call is logged as usual, even to the same recipient with the same content.
+  - The mark goes only to the test's own copy: the email captured directly in the plugin's own `wp_mail()` call (identified by the running hook stack) and addressed to the test recipient alone. An email another plugin sends from anywhere inside that call (a filter, `pre_wp_mail`, the transport or a result hook) is logged as usual, even to the same recipient with the same content.
   - It fails closed: when that copy can't be told apart from another email, or a filter rewrote the recipient before capture (such as a staging redirect), nothing is marked and the result says so.
   - The result links to that email in Email Logs (`wml_email` in the log's address opens it).
 - **Limit:** at most 5 tests a minute per administrator, checked and reserved under a per-administrator database lock so concurrent requests can't exceed it; if the lock or the reservation fails, nothing is sent. Nonce and capability are checked on the route.
