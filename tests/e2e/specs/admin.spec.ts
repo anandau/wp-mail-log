@@ -119,7 +119,10 @@ test( 'lists new and old emails with their status', async ( { page } ) => {
 		expect( Math.round( panel.x + panel.width ) ).toBe( viewport.width );
 		expect( panel.width ).toBeLessThan( viewport.width );
 	}
-	await expect( row( page, 'Old welcome' ) ).toHaveClass( /wml-open/ );
+	// The dialog hides the page from role queries, so match the row by class.
+	await expect(
+		page.locator( '.wml-log-table tbody tr.wml-open' )
+	).toContainText( 'Old welcome' );
 } );
 
 test( 'filters by subject', async ( { page } ) => {
