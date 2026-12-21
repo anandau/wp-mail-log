@@ -109,6 +109,11 @@ final class CaptureTag {
 	private static function current_stack(): array {
 		global $wp_current_filter;
 
-		return array_values( array_map( 'strval', is_array( $wp_current_filter ) ? $wp_current_filter : array() ) );
+		$stack = array();
+		foreach ( is_array( $wp_current_filter ) ? $wp_current_filter : array() as $hook ) {
+			$stack[] = is_scalar( $hook ) ? (string) $hook : '';
+		}
+
+		return $stack;
 	}
 }
