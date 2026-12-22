@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta.4] - beta
+
 ### Added
 - Settings screen (Phase 2, under WP Mail Log, administrators only) with "Send a test email": sends through the site's own mail setup, shows what WordPress reported (including the mail error), and logs the email marked "Test" (D57). At most 5 tests a minute per administrator.
 - `POST wml/v2/test-email`.

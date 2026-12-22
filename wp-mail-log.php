@@ -4,7 +4,7 @@
  * Description: WP Mail Log helps you to Log and view all emails from WordPress.
  * Plugin URI: https://wpvibes.com/
  * Author: WPVibes
- * Version: 2.0.0-beta.3
+ * Version: 2.0.0-beta.4
  * Requires at least: 6.9
  * Requires PHP: 8.1
  * Author URI: https://wpvibes.com/
@@ -29,7 +29,7 @@ define( 'WML_URL', plugins_url( '/', __FILE__ ) );
 define( 'WML_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WML_BASE', plugin_basename( __FILE__ ) );
 define( 'WML_FILE', __FILE__ );
-define( 'WML_VERSION', '2.0.0-beta.3' );
+define( 'WML_VERSION', '2.0.0-beta.4' );
 
 /**
  * Whether this site meets the minimum PHP and WordPress versions.
