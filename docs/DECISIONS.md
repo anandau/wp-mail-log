@@ -58,5 +58,6 @@
 | D55 | Attachment storage (closes D09) | Same answer: **A**, references only; closes D09 |
 | D56 | Resend history storage (DDL under D20) | Same answer: **A**, a `wml_replays` table. The first DDL (numeric IDs) was replaced in review (F1) by UUID links; the revised DDL in the Phase 2 plan 2F was approved under D20 (Anand 2026-12-21, asked to approve the revised table (UUID links): "Approve (Recommended)") |
 | D57 | Test email | Same answer: **A**, any address, logged as Test, 5 a minute |
+| D58 | Ship `2.0.0-beta.4` from `modernization` with Phase 2 (2A–2G, PRs #50–#56) for beta testing before 2.0.0 final (D51 C); same beta-first flow as D14 | Anand 2026-12-22, asked "Should I prepare the 2.0.0-beta.4 version bump so you can test the Phase 2 features?": "Yes" |
 
 Accepted decisions and required constraints must not be silently changed. Design candidates are not authorization to implement later phases. Record changes with date and owner rationale in docs/adr/.

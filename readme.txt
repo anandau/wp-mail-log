@@ -3,7 +3,7 @@ Contributors: wpvibes , anandau14, hardiksharma
 Tags: email, email log, mail, email logger, mail log
 Requires at least: 6.9
 Tested up to: 7.0
-Stable tag: 2.0.0-beta.3
+Stable tag: 2.0.0-beta.4
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,6 +48,15 @@ No. "Logged" means WordPress handed the email to your site's mail system. The pl
 
 
 == Changelog ==
+
+= 2.0.0-beta.4 - beta =
+* New: Settings screen (WP Mail Log > Settings, administrators only).
+* New: Send a test email from Settings and see straight away what WordPress reported, including the mail error if it failed. Test emails are logged and marked "Test".
+* New: Export the email log to a CSV file. It contains exactly what your current search and filters show; message content only if you tick it.
+* New: Automatic clean-up of emails older than a chosen number of days. Off until you turn it on, and it shows how many emails would be deleted before you confirm. The old table is never touched.
+* New: Privacy rules: stop logging message content, or choose "Don't log" or "Log without content" for emails from a plugin, to a recipient or with a subject. Emails are always still sent.
+* New: Resend history: each email lists when it was resent or forwarded, by whom, with a link to the new email.
+* New: Emails whose attachment file is missing or unreadable are marked "Attachment missing" in the list, and the details explain why.
 
 = 2.0.0-beta.3 - beta =
 * New: The email opens in a side panel next to the list, with Previous and Next to move through the emails.

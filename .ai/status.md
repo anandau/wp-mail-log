@@ -1,15 +1,16 @@
 # WP Mail Log status
 
 Updated 2026-12-22. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: Phase 2 wrap-up (branch `feature/phase-2-wrap-up`): the plan's remaining gates (resend history across beta.3, browser check and screenshots) and PR #55's F1 wording. 2A–2G merged (PRs #50–#55).
+- Active task: `2.0.0-beta.4` version bump (D58, branch `release/2.0.0-beta.4`). Phase 2 complete (PRs #49–#56).
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
-- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3, D50 Phase 2 start (D05, D25 superseded; D30 withdrawn).
+- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3, D50 Phase 2 start (D05, D25 superseded; D30 withdrawn), D51 C, D52–D57 A, D58 beta.4.
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: CI and Codex review of the wrap-up PR. Phase 2 is then complete: Anand's beta testing (a beta.4 build from modernization if wanted) and the 2.0.0 release (D51 C).
+- Next: CI and Codex review of the beta.4 PR, merge, then Anand tags `v2.0.0-beta.4` and tests on real sites; then the 2.0.0 release (D51 C).
 - Open: none. D51 C (2.0.0 ships after Phase 2) and D52–D57 A decided 2026-12-21.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-22: Phase 2 wrap-up merged (PR #56, `261e5ae`): resend history across beta.3, browser checks, attachment wording; Codex approved in round 0. Phase 2 complete. Anand asked for beta.4 (D58).
 - 2026-12-22: Phase 2 2G merged (PR #55, `9f694c4`): attachment states; Codex approved in round 0 (F1 low wording note, fixed in the wrap-up).
 - 2026-12-22: Phase 2 2F merged (PR #54, `9baaa3d`): resend history; Codex approved in round 1 (F1 history deleted before emails, F2 bounded pruning).
 - 2026-12-22: Phase 2 2E merged (PR #53, `c5f2c94`): privacy rules; Codex approved in round 1 (F1 uncached policy reads, F2 locked settings saves, F3 beta.3 round trip); F4 wording follows in 2F.
