@@ -144,3 +144,16 @@
 .wml-tooltip:hover .wml-tooltiptext {
   visibility: visible;
 }
+/* Phones: the WordPress toolbar scrolls with the page and the page content
+   is padded below it, but the top bar sits above that content (QA-4). Move
+   it down over the padding without changing the layout around it. */
+@media screen and (max-width: 600px) {
+  .wml-topbar {
+    position: relative;
+    top: 46px;
+    margin-bottom: 46px;
+  }
+  .wml-topbar ~ #wpbody {
+    padding-top: 0;
+  }
+}

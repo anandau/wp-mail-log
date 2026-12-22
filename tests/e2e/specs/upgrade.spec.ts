@@ -224,6 +224,17 @@ test( 'deletes the old table only after the warning is confirmed', async ( {
 	).toBeVisible();
 	await expectAccessible( page, '#wml-old-log-root' );
 
+	// A reload opens on Done, not on "not allowed" (QA-2).
+	await page.reload();
+	await expect(
+		page.getByRole( 'heading', { name: 'Step 4 of 4: Done' } )
+	).toBeVisible();
+	await expect(
+		page.getByText(
+			'There is no old table on this site. Every email is logged in the new table.'
+		)
+	).toBeVisible();
+
 	// The copies stay; the menu entry is gone.
 	await page.goto( LOG );
 	await expect(

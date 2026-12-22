@@ -69,12 +69,18 @@ export function LogTable( {
 						/>
 					</td>
 					<th scope="col">{ __( 'Subject', 'wpv-wml' ) }</th>
-					<th scope="col">{ __( 'To', 'wpv-wml' ) }</th>
+					<th scope="col" className="wml-col-to">
+						{ __( 'To', 'wpv-wml' ) }
+					</th>
 					<th scope="col" className="wml-col-source">
 						{ __( 'Source', 'wpv-wml' ) }
 					</th>
-					<th scope="col">{ __( 'Status', 'wpv-wml' ) }</th>
-					<th scope="col">{ __( 'Date', 'wpv-wml' ) }</th>
+					<th scope="col" className="wml-col-status">
+						{ __( 'Status', 'wpv-wml' ) }
+					</th>
+					<th scope="col" className="wml-col-date">
+						{ __( 'Date', 'wpv-wml' ) }
+					</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -246,16 +252,27 @@ export function LogTable( {
 									) }
 								</div>
 							</td>
-							<td className="wml-recipients">
-								{ item.recipients.join( ', ' ) }
+							<td
+								className="wml-recipients wml-col-to"
+								data-colname={ __( 'To', 'wpv-wml' ) }
+							>
+								<span className="wml-recipients-list">
+									{ item.recipients.join( ', ' ) }
+								</span>
 							</td>
 							<td className="wml-col-source">
 								{ rowSource( item ) }
 							</td>
-							<td>
+							<td
+								className="wml-col-status"
+								data-colname={ __( 'Status', 'wpv-wml' ) }
+							>
 								<StatusBadge status={ rowStatus( item ) } />
 							</td>
-							<td className="wml-col-date">
+							<td
+								className="wml-col-date"
+								data-colname={ __( 'Date', 'wpv-wml' ) }
+							>
 								{ item.date ?? __( 'Unknown', 'wpv-wml' ) }
 							</td>
 						</tr>

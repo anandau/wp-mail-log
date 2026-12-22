@@ -86,6 +86,7 @@ final class AdminPage {
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		add_action( 'admin_head', array( $this, 'hide_old_log_entry' ) );
 		add_action( 'in_admin_header', array( $this, 'top_bar' ) );
 	}
 
@@ -103,10 +104,24 @@ final class AdminPage {
 			25
 		);
 		add_submenu_page( self::SLUG, __( 'WP Mail Logs', 'wpv-wml' ), __( 'Email Logs', 'wpv-wml' ), self::CAPABILITY, self::SLUG, array( $this, 'render' ), 1 );
-		if ( current_user_can( self::CAPABILITY ) && ( $this->old_log_exists )() ) {
-			add_submenu_page( self::SLUG, __( 'Migrate old table', 'wpv-wml' ), __( 'Migrate old table', 'wpv-wml' ), self::CAPABILITY, self::OLD_LOG_SLUG, array( $this, 'render_old_log' ), 2 );
-		}
+		// Always registered, so the wizard's address keeps working once the old
+		// table is gone (its Done step, after a reload); hide_old_log_entry()
+		// then takes it out of the menu everywhere else.
+		add_submenu_page( self::SLUG, __( 'Migrate old table', 'wpv-wml' ), __( 'Migrate old table', 'wpv-wml' ), self::CAPABILITY, self::OLD_LOG_SLUG, array( $this, 'render_old_log' ), 2 );
 		add_submenu_page( self::SLUG, __( 'WP Mail Log Settings', 'wpv-wml' ), __( 'Settings', 'wpv-wml' ), self::CAPABILITY, self::SETTINGS_SLUG, array( $this, 'render_settings' ), 3 );
+	}
+
+	/**
+	 * Takes "Migrate old table" out of the menu when there is no old table,
+	 * except on the wizard itself. Runs on admin_head: after WordPress has
+	 * checked access to the current page, before it prints the menu.
+	 */
+	public function hide_old_log_entry(): void {
+		$screen = get_current_screen();
+		if ( ( null !== $screen && self::OLD_LOG_SCREEN === $screen->id ) || ( $this->old_log_exists )() ) {
+			return;
+		}
+		remove_submenu_page( self::SLUG, self::OLD_LOG_SLUG );
 	}
 
 	/**
@@ -228,10 +243,11 @@ final class AdminPage {
 			return; // The old-log screen is not added to the public wml/nav_links list.
 		}
 		printf(
-			'<div class="wml-topbar"><div class="wml-branding"><div class="wml-logo"><img src="%1$s" alt="" width="48" height="45" /></div><h2>%2$s</h2><span class="wml-version">%3$s</span></div></div>',
+			'<div class="wml-topbar" role="region" aria-label="%4$s"><div class="wml-branding"><div class="wml-logo"><img src="%1$s" alt="" width="48" height="45" /></div><h2>%2$s</h2><span class="wml-version">%3$s</span></div></div>',
 			esc_url( $this->plugin_url . 'assets/images/wp-mail-log-logo.svg' ),
 			esc_html__( 'WP Mail Log', 'wpv-wml' ),
-			esc_html( 'v ' . $this->version() )
+			esc_html( 'v ' . $this->version() ),
+			esc_attr__( 'WP Mail Log', 'wpv-wml' )
 		);
 	}
 
