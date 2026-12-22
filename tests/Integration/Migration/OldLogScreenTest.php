@@ -70,7 +70,9 @@ final class OldLogScreenTest extends MigrationTestCase {
 	private function submenu_slugs(): array {
 		global $submenu;
 		unset( $submenu[ AdminPage::SLUG ] );
-		$this->page()->menu();
+		$page = $this->page();
+		$page->menu();
+		$page->hide_old_log_entry();
 
 		return array_values( array_map( static fn( array $item ): string => (string) $item[2], $submenu[ AdminPage::SLUG ] ?? array() ) );
 	}
@@ -147,6 +149,10 @@ final class OldLogScreenTest extends MigrationTestCase {
 
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', self::legacy_table() ) );
 		$this->assertNotContains( AdminPage::OLD_LOG_SLUG, $this->submenu_slugs(), 'No old log, no entry.' );
+
+		set_current_screen( AdminPage::OLD_LOG_SCREEN );
+		$this->assertContains( AdminPage::OLD_LOG_SLUG, $this->submenu_slugs(), 'On the wizard itself the page stays, so a reload of its Done step works.' );
+		set_current_screen( 'dashboard' );
 
 		update_option( LegacyTableRemover::REMOVAL_OPTION, '2026-12-20 12:00:00', false );
 		$this->assertContains( AdminPage::OLD_LOG_SLUG, $this->submenu_slugs(), 'An unfinished delete keeps the screen reachable.' );

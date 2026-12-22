@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Findings from the beta.4 QA pass (Codex, 2026-12-22):
+  - QA-1: on phones (600 px and narrower) each email in Email Logs is one stacked block with labelled To, Status and Date, instead of columns too narrow to read; a long recipient list shows its first three lines.
+  - QA-2: reloading the migration wizard after deleting the old table opens on Done instead of "Sorry, you are not allowed to access this page". The page stays registered; its menu entry is still hidden when there is no old table.
+  - QA-3: "Try again" buttons in error notices have a white background, so their text meets contrast requirements.
+  - QA-4: on phones the plugin's top bar is no longer hidden under the WordPress toolbar.
+  - QA-5: the email details' section headings are level 2 under the panel title.
+  - QA-6: the plugin's top bar is a labelled region.
+
 ## [2.0.0-beta.4] - beta
 
 ### Added

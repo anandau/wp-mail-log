@@ -480,3 +480,70 @@
 	background: #fcf0f1;
 	color: #8a2424;
 }
+
+/* Phones: each email is one stacked block (subject, then To, Status and Date
+   with their labels) instead of columns too narrow to read (QA-1). A long
+   recipient list shows its first lines; the details show them all. Core's
+   own phone rules for list tables (data-colname labels in a 35% gutter) are
+   overridden, hence the !important. */
+@media screen and (max-width: 600px) {
+	.wml-admin .wml-log-table,
+	.wml-admin .wml-log-table thead,
+	.wml-admin .wml-log-table tbody {
+		display: block;
+		width: 100%;
+	}
+	.wml-admin .wml-log-table tr {
+		display: grid !important;
+		grid-template-columns: 2.2em minmax(0, 1fr);
+		padding: 6px 0;
+	}
+	.wml-admin .wml-log-table thead .wml-col-to,
+	.wml-admin .wml-log-table thead .wml-col-source,
+	.wml-admin .wml-log-table thead .wml-col-status,
+	.wml-admin .wml-log-table thead .wml-col-date,
+	.wml-admin .wml-log-table tbody td.wml-col-source {
+		display: none !important;
+	}
+	.wml-admin .wml-log-table tbody .check-column {
+		grid-row: 1 / span 4;
+		width: auto;
+	}
+	.wml-admin .wml-log-table thead th,
+	.wml-admin .wml-log-table tbody td {
+		display: block !important;
+		grid-column: 2;
+		width: auto !important;
+		padding: 2px 10px !important;
+	}
+	.wml-admin .wml-log-table tbody td.wml-col-subject {
+		padding-top: 6px !important;
+	}
+	.wml-admin .wml-log-table tbody td::before {
+		content: none !important;
+	}
+	.wml-admin .wml-log-table tbody td[data-colname]::before {
+		position: static !important;
+		display: inline !important;
+		width: auto !important;
+		overflow: visible !important;
+		content: attr(data-colname) ": " !important;
+		color: #50575e;
+		font-weight: 600;
+	}
+	.wml-admin .wml-log-table tbody td.wml-col-to {
+		display: -webkit-box !important;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+	}
+	.wml-admin .wml-log-table .wml-col-date {
+		white-space: normal;
+	}
+}
+
+/* "Try again" inside an error notice: a solid background keeps the blue
+   text readable on the notice's pink (QA-3). */
+.wml-admin .components-notice .components-button.is-secondary {
+	background: #fff;
+}

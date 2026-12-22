@@ -178,7 +178,7 @@ export function EmailDetail( {
 
 					{ detail.content_not_logged ? (
 						<>
-							<h3>{ __( 'Message', 'wpv-wml' ) }</h3>
+							<h2>{ __( 'Message', 'wpv-wml' ) }</h2>
 							<p className="wml-not-logged">
 								{ __(
 									'Content not logged (privacy rule): the message, headers and attachments of this email were not stored.',
@@ -257,7 +257,7 @@ function ReplayHistory( {
 
 	return (
 		<>
-			<h3>{ __( 'Resend history', 'wpv-wml' ) }</h3>
+			<h2>{ __( 'Resend history', 'wpv-wml' ) }</h2>
 			{ history.origin && (
 				<p className="wml-history-origin">
 					{ sprintf(
@@ -323,7 +323,7 @@ function DetailContent( {
 } ) {
 	return (
 		<>
-			<h3>{ __( 'Message', 'wpv-wml' ) }</h3>
+			<h2>{ __( 'Message', 'wpv-wml' ) }</h2>
 			{ preview ? (
 				<iframe
 					className="wml-preview"
@@ -338,7 +338,7 @@ function DetailContent( {
 				</Notice>
 			) }
 
-			<h3>{ __( 'Headers', 'wpv-wml' ) }</h3>
+			<h2>{ __( 'Headers', 'wpv-wml' ) }</h2>
 			{ detail.headers.length === 0 ? (
 				<p>{ __( 'None', 'wpv-wml' ) }</p>
 			) : (
@@ -347,7 +347,7 @@ function DetailContent( {
 				</pre>
 			) }
 
-			<h3>{ __( 'Attachments', 'wpv-wml' ) }</h3>
+			<h2>{ __( 'Attachments', 'wpv-wml' ) }</h2>
 			{ detail.attachments.length === 0 && detail.embeds.length === 0 ? (
 				<p>{ __( 'None', 'wpv-wml' ) }</p>
 			) : (
