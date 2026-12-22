@@ -74,7 +74,8 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [x] 2D: automatic clean-up (PR #52, `d302930`).
   - [x] 2E: privacy rules for future emails (PR #53, `c5f2c94`).
   - [x] 2F: resend history (PR #54, `9baaa3d`).
-  - [ ] 2G: attachment states (branch `feature/phase-2g-attachments`).
+  - [x] 2G: attachment states (PR #55, `9f694c4`).
+  - [x] Phase 2 gates: resend history beta.3 round trip (`tests/compatibility/replay-roundtrip.php`) and resend history browser check (branch `feature/phase-2-wrap-up`).
 - [ ] Phases 3–4: not begun ([#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 
 Since 1F-1 the plugin loads the rebuilt runtime. Phase 0B-2 proofs were also run locally against a disposable MySQL 8.0.35 (own data directory and port, started from LocalWP binaries, no site touched), which was stopped and deleted afterwards. CI is the reproducible environment. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.

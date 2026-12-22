@@ -442,3 +442,10 @@ jobs:
           privacy check beta3
           install_version candidate
           privacy check candidate
+          # Phase 2 resend history (2F, D56): beta.3 leaves the history alone; after its deletions and the re-upgrade, a link to a deleted email reads as deleted and orphans are pruned.
+          replay() { WML_REPLAY_ACTION="$1" WML_REPLAY_SNAPSHOT="$RUNNER_TEMP/wml-replay.json" wp --path="$WP_ROOT" eval-file "$GITHUB_WORKSPACE/tests/compatibility/replay-roundtrip.php"; }
+          replay seed
+          install_version beta3
+          replay beta3
+          install_version candidate
+          replay check

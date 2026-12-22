@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
 
+use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
+use WPVibes\WPMailLog\Tests\Integration\Parity\CandidateRuntime;
+
 /**
  * Attachments are references to files on the site, never copies (D55 A).
  * The list counts, per email, the attachments that cannot be attached
@@ -91,6 +94,35 @@ final class Phase2AttachmentStateTest extends V2TestCase {
 			array_map( static fn( array $file ): array => array( $file['name'], $file['exists'], $file['outside_uploads'] ), $detail['attachments'] )
 		);
 		$this->assertSame( 2, $detail['attachments_unavailable'] );
+	}
+
+	/**
+	 * A file that exists but cannot be read counts as unavailable too: it
+	 * could not be attached again (PR #55 review F1). A fake readability
+	 * check marks it unreadable, so the test does not depend on permissions.
+	 */
+	public function test_an_unreadable_file_counts_as_unavailable(): void {
+		$base   = trailingslashit( wp_get_upload_dir()['basedir'] );
+		$locked = $this->upload_file( 'wml-2g/locked.pdf' );
+		remove_action( 'rest_api_init', array( $this->runtime, 'boot_rest' ) );
+		$this->runtime = new CandidateRuntime( new SiteUploads( static fn( string $path ): bool => realpath( $base . $locked ) !== $path && is_readable( $path ) ) );
+		$this->boot_rest();
+
+		$id = $this->insert_email(
+			array(
+				'attachments' => array(
+					array(
+						'path' => $base . $locked,
+						'name' => null,
+					),
+				),
+			)
+		);
+		$this->assertFileExists( $base . $locked );
+		$detail = $this->data( "/wml/v2/logs/{$id}" );
+		$this->assertSame( 1, $detail['attachments_unavailable'] );
+		$this->assertFalse( $detail['attachments'][0]['exists'] );
+		$this->assertFalse( $detail['attachments'][0]['outside_uploads'] );
 	}
 
 	/**

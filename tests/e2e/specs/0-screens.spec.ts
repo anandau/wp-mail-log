@@ -202,6 +202,72 @@ test( 'email details that cannot be resent', async ( { page } ) => {
 	await shot( page, 'detail-06-attachment-missing' );
 } );
 
+test( 'resend history and missing attachments (simulated)', async ( {
+	page,
+} ) => {
+	// The real records, with history added to one and an attachment marked missing in the list.
+	await page.route(
+		( url ) =>
+			/\/wml\/v2\/logs(?:\/\d+)?(?:[?&]|$)/.test(
+				decodeURIComponent( url.toString() )
+			),
+		async ( route ) => {
+			const response = await route.fetch();
+			const body = await response.json();
+			if ( Array.isArray( body.items ) ) {
+				body.items = body.items.map(
+					( item: Record< string, unknown > ) =>
+						item.subject === 'Monthly report'
+							? { ...item, attachments_unavailable: 1 }
+							: item
+				);
+			} else if ( body.subject === 'Plain notice' ) {
+				body.history = {
+					origin: null,
+					replays: [
+						{
+							kind: 'resend',
+							user: 'admin',
+							date: '2026-12-22 10:00:00',
+							state: 'linked',
+							id: body.id,
+						},
+						{
+							kind: 'forward',
+							user: 'admin',
+							date: '2026-12-22 11:30:00',
+							state: 'deleted',
+							id: null,
+						},
+						{
+							kind: 'resend',
+							user: 'admin',
+							date: '2026-12-22 12:15:00',
+							state: 'not_logged',
+							id: null,
+						},
+					],
+				};
+			}
+			return route.fulfill( { response, json: body } );
+		}
+	);
+	await openLog( page );
+	await expect(
+		page.locator( '.wml-missing-tag', { hasText: 'Attachment missing' } )
+	).toHaveCount( 1 );
+	await shot( page, 'log-06-attachment-missing' );
+	await openEmail( page, 'Plain notice' );
+	await expect( page.getByRole( 'dialog' ) ).toContainText(
+		'Resend history'
+	);
+	await page
+		.getByRole( 'dialog' )
+		.getByRole( 'heading', { name: 'Resend history' } )
+		.scrollIntoViewIfNeeded();
+	await shot( page, 'detail-07-resend-history' );
+} );
+
 test( 'resend, forward and delete dialogs', async ( { page } ) => {
 	await openLog( page );
 	await openEmail( page, 'Plain notice' );

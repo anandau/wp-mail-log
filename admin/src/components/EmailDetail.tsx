@@ -62,7 +62,7 @@ function attachmentNote( attachment: Attachment ): string {
 	return attachment.exists
 		? __( 'file present', 'wpv-wml' )
 		: __(
-				'deleted from the site, so it cannot be attached again',
+				'missing or unreadable on the site, so it cannot be attached again',
 				'wpv-wml'
 		  );
 }

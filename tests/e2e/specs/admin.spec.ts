@@ -265,6 +265,20 @@ test( 'resends only to the confirmed recipient', async ( { page } ) => {
 	await expect( copies.first().locator( '.wml-recipients' ) ).toHaveText(
 		'alice@example.test'
 	);
+
+	// Resend history (Phase 2, 2F): the original lists the resend and links to the copy.
+	await copies
+		.last()
+		.getByRole( 'button', { name: 'Plain notice', exact: true } )
+		.click();
+	const original = page.getByRole( 'dialog', { name: 'Plain notice' } );
+	await expect( original ).toContainText( 'Resend history' );
+	await expect( original ).toContainText( 'Resent by' );
+	await expectAccessible( page );
+	await original.getByRole( 'button', { name: 'View', exact: true } ).click();
+	await expect(
+		page.getByRole( 'dialog', { name: 'Plain notice' } )
+	).toContainText( 'from another email' );
 } );
 
 test( 'forwards with the chosen attachment', async ( { page } ) => {
