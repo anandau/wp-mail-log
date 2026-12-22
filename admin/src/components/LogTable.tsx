@@ -172,7 +172,7 @@ export function LogTable( {
 									<span
 										className="wml-old-tag wml-missing-tag"
 										title={ __(
-											'An attachment was deleted from the site or is outside the uploads folder, so this email cannot be resent or forwarded.',
+											'An attachment is missing or unreadable on the site, or outside the uploads folder, so this email cannot be resent or forwarded.',
 											'wpv-wml'
 										) }
 									>

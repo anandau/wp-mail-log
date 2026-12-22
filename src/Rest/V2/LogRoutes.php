@@ -621,7 +621,7 @@ final class LogRoutes {
 
 	/**
 	 * How many of these attachments cannot be attached again (2G, D55):
-	 * deleted from the site or outside the uploads folder. Files are not
+	 * missing or unreadable on the site, or outside the uploads folder. Files are not
 	 * copied into the log, so these make the email impossible to resend.
 	 *
 	 * @param list<array{path: string|null, ref: string|null, name: string|null}> $attachments Attachments.
