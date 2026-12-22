@@ -41,6 +41,8 @@ export interface Summary {
 	recipients: string[];
 	subject: string;
 	attachment_count: number;
+	/** Attachments deleted from the site or outside uploads (2G); absent from older servers. */
+	attachments_unavailable?: number;
 	embed_count: number;
 	source: {
 		type: string | null;

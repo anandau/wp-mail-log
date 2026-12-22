@@ -234,7 +234,7 @@ final class LogRoutes {
 			);
 		}
 		foreach ( $page['old'] as $row ) {
-			$items[] = self::old_summary( $row );
+			$items[] = $this->old_summary( $row );
 		}
 
 		$total    = $page['total_new'] + $page['total_old'];
@@ -380,7 +380,7 @@ final class LogRoutes {
 		if ( null === $row ) {
 			return self::not_found();
 		}
-		$data            = self::old_summary( $row );
+		$data            = $this->old_summary( $row );
 		$data['message'] = $row['message'] ?? '';
 		$data['headers'] = self::lines( $row['headers'] ?? '' );
 
@@ -521,31 +521,32 @@ final class LogRoutes {
 		$legacy_id = $row['legacy_id'] ?? null;
 
 		return array(
-			'type'               => 'email',
-			'id'                 => $email->email_id,
-			'date_gmt'           => $email->created_gmt,
-			'date'               => get_date_from_gmt( $email->created_gmt, 'Y-m-d H:i:s' ),
-			'origin'             => self::text( $row['origin'] ?? null ),
-			'legacy_id'          => is_numeric( $legacy_id ) ? (int) $legacy_id : null,
-			'recipients'         => $email->recipients,
-			'subject'            => $email->subject,
-			'attachment_count'   => count( $email->attachments ),
-			'embed_count'        => $email->embeds,
-			'source'             => array(
+			'type'                    => 'email',
+			'id'                      => $email->email_id,
+			'date_gmt'                => $email->created_gmt,
+			'date'                    => get_date_from_gmt( $email->created_gmt, 'Y-m-d H:i:s' ),
+			'origin'                  => self::text( $row['origin'] ?? null ),
+			'legacy_id'               => is_numeric( $legacy_id ) ? (int) $legacy_id : null,
+			'recipients'              => $email->recipients,
+			'subject'                 => $email->subject,
+			'attachment_count'        => count( $email->attachments ),
+			'attachments_unavailable' => $this->unavailable( $email->attachments ),
+			'embed_count'             => $email->embeds,
+			'source'                  => array(
 				'type'       => self::text( $row['source_type'] ?? null ),
 				'slug'       => self::text( $row['source_slug'] ?? null ),
 				'confidence' => self::text( $row['source_confidence'] ?? null ),
 			),
-			'context'            => self::text( $row['context'] ?? null ),
-			'request_id'         => self::text( $row['request_id'] ?? null ),
-			'intact'             => $email->intact,
-			'content_not_logged' => $email->not_logged,
-			'read_only'          => false,
-			'failed'             => null === $marks['failed'] ? null : array(
+			'context'                 => self::text( $row['context'] ?? null ),
+			'request_id'              => self::text( $row['request_id'] ?? null ),
+			'intact'                  => $email->intact,
+			'content_not_logged'      => $email->not_logged,
+			'read_only'               => false,
+			'failed'                  => null === $marks['failed'] ? null : array(
 				'code'     => $marks['failed']['code'],
 				'date_gmt' => $marks['failed']['failed_gmt'],
 			),
-			'request_failures'   => null === $marks['request'] ? null : array(
+			'request_failures'        => null === $marks['request'] ? null : array(
 				'failures' => $marks['request']['failures'],
 				'emails'   => $marks['request']['emails'],
 			),
@@ -558,29 +559,39 @@ final class LogRoutes {
 	 * @param array<string, string|null> $row Old row.
 	 * @return array<string, mixed>
 	 */
-	private static function old_summary( array $row ): array {
+	private function old_summary( array $row ): array {
 		$to   = $row['to_email'] ?? '';
 		$sent = $row['sent_date'] ?? '';
 
 		return array(
-			'type'               => 'old',
-			'id'                 => (int) ( $row['id'] ?? 0 ),
-			'date_gmt'           => self::old_gmt( $row['captured_gmt'] ?? null, $sent ),
-			'date'               => $sent,
-			'origin'             => 'old_log',
-			'legacy_id'          => (int) ( $row['id'] ?? 0 ),
-			'recipients'         => '' === (string) $to ? array() : explode( ', ', (string) $to ),
-			'subject'            => (string) ( $row['subject'] ?? '' ),
-			'attachment_count'   => count( self::references( $row['attachments_file'] ?? null ) ),
-			'embed_count'        => 0,
-			'source'             => null,
-			'context'            => null,
-			'request_id'         => null,
-			'intact'             => true,
-			'content_not_logged' => null,
-			'read_only'          => true,
-			'failed'             => null,
-			'request_failures'   => null,
+			'type'                    => 'old',
+			'id'                      => (int) ( $row['id'] ?? 0 ),
+			'date_gmt'                => self::old_gmt( $row['captured_gmt'] ?? null, $sent ),
+			'date'                    => $sent,
+			'origin'                  => 'old_log',
+			'legacy_id'               => (int) ( $row['id'] ?? 0 ),
+			'recipients'              => '' === (string) $to ? array() : explode( ', ', (string) $to ),
+			'subject'                 => (string) ( $row['subject'] ?? '' ),
+			'attachment_count'        => count( self::references( $row['attachments_file'] ?? null ) ),
+			'attachments_unavailable' => $this->unavailable(
+				array_map(
+					static fn( string $reference ): array => array(
+						'path' => null,
+						'ref'  => $reference,
+						'name' => null,
+					),
+					self::references( $row['attachments_file'] ?? null )
+				)
+			),
+			'embed_count'             => 0,
+			'source'                  => null,
+			'context'                 => null,
+			'request_id'              => null,
+			'intact'                  => true,
+			'content_not_logged'      => null,
+			'read_only'               => true,
+			'failed'                  => null,
+			'request_failures'        => null,
 		);
 	}
 
@@ -606,6 +617,22 @@ final class LogRoutes {
 			'exists'          => null !== $reference && null !== $this->uploads->resolve( $reference ),
 			'outside_uploads' => null === $reference,
 		);
+	}
+
+	/**
+	 * How many of these attachments cannot be attached again (2G, D55):
+	 * deleted from the site or outside the uploads folder. Files are not
+	 * copied into the log, so these make the email impossible to resend.
+	 *
+	 * @param list<array{path: string|null, ref: string|null, name: string|null}> $attachments Attachments.
+	 */
+	private function unavailable( array $attachments ): int {
+		$count = 0;
+		foreach ( $attachments as $attachment ) {
+			$count += $this->attachment( $attachment )['exists'] ? 0 : 1;
+		}
+
+		return $count;
 	}
 
 	/**

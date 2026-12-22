@@ -11,6 +11,7 @@ export function summary( overrides: Partial< Summary > = {} ): Summary {
 		recipients: [ 'one@example.test' ],
 		subject: 'Welcome',
 		attachment_count: 0,
+		attachments_unavailable: 0,
 		embed_count: 0,
 		source: { type: 'plugin', slug: 'shop', confidence: 'high' },
 		context: 'frontend',

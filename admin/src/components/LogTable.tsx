@@ -1,5 +1,5 @@
 import { Button } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import type { Summary } from '../api';
 import { rowSource, rowStatus } from '../status';
@@ -164,6 +164,22 @@ export function LogTable( {
 									>
 										{ __(
 											'Content not logged',
+											'wpv-wml'
+										) }
+									</span>
+								) }
+								{ ( item.attachments_unavailable ?? 0 ) > 0 && (
+									<span
+										className="wml-old-tag wml-missing-tag"
+										title={ __(
+											'An attachment was deleted from the site or is outside the uploads folder, so this email cannot be resent or forwarded.',
+											'wpv-wml'
+										) }
+									>
+										{ _n(
+											'Attachment missing',
+											'Attachments missing',
+											item.attachments_unavailable ?? 0,
 											'wpv-wml'
 										) }
 									</span>

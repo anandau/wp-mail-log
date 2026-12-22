@@ -54,11 +54,17 @@ export function blockerText( blocker: string ): string {
 
 function attachmentNote( attachment: Attachment ): string {
 	if ( attachment.outside_uploads ) {
-		return __( 'outside the uploads folder', 'wpv-wml' );
+		return __(
+			'outside the uploads folder, so it cannot be attached again',
+			'wpv-wml'
+		);
 	}
 	return attachment.exists
 		? __( 'file present', 'wpv-wml' )
-		: __( 'file missing', 'wpv-wml' );
+		: __(
+				'deleted from the site, so it cannot be attached again',
+				'wpv-wml'
+		  );
 }
 
 /*
@@ -366,6 +372,14 @@ function DetailContent( {
 						</li>
 					) ) }
 				</ul>
+			) }
+			{ detail.attachments.length > 0 && (
+				<p className="description">
+					{ __(
+						'Attachments are not copied into the log: it keeps a link to each file in the uploads folder. If a file is deleted from the site, this email can no longer be resent or forwarded.',
+						'wpv-wml'
+					) }
+				</p>
 			) }
 		</>
 	);

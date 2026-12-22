@@ -159,6 +159,24 @@ describe( 'App', () => {
 		expect( container.textContent ).toContain( '1–2 of 2' );
 	} );
 
+	it( 'marks emails whose attachments can no longer be sent (Phase 2, 2G)', async () => {
+		fetchMock.mockResolvedValueOnce(
+			page( [
+				summary( { attachment_count: 2, attachments_unavailable: 1 } ),
+				summary( { id: 2, subject: 'Fine', attachment_count: 1 } ),
+			] )
+		);
+		await render();
+
+		const rows = container.querySelectorAll( 'tbody tr' );
+		const tag = rows[ 0 ]?.querySelector( '.wml-missing-tag' );
+		expect( tag?.textContent ).toBe( 'Attachment missing' );
+		expect( tag?.getAttribute( 'title' ) ).toContain(
+			'cannot be resent or forwarded'
+		);
+		expect( rows[ 1 ]?.querySelector( '.wml-missing-tag' ) ).toBeNull();
+	} );
+
 	it( 'steps to older and newer pages one at a time', async () => {
 		const many = Array.from( { length: 20 }, ( _, index ) =>
 			summary( { id: 100 - index } )
