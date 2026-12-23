@@ -92,6 +92,8 @@ export interface ListPage {
 	total_old: number;
 	page: number;
 	per_page: number;
+	/** Whether the old table exists; absent from older servers. */
+	old_available?: boolean;
 }
 
 export interface AdminConfig {
@@ -99,6 +101,8 @@ export interface AdminConfig {
 	nonce: string;
 	logUrl?: string;
 	oldLogUrl?: string;
+	/** Whether the old table existed when the page loaded. */
+	hasOldTable?: boolean;
 	/** The CSV export address with its nonce (Phase 2, 2C). */
 	exportUrl?: string;
 	/** The current administrator's address, the test email's default. */

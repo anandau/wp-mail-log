@@ -338,8 +338,13 @@
 	border-radius: 0;
 	box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15);
 }
+/* The content fills the panel below its header, not the panel's full
+   height: 100% pushed the last 72px (the action buttons) past the panel's
+   clipped edge on long emails (beta test bug 2). */
 .wml-detail-overlay .wml-detail-panel .components-modal__content {
-	height: 100%;
+	height: auto;
+	flex: 1 1 auto;
+	min-height: 0;
 }
 .wml-admin .wml-log-table tr.wml-open > * {
 	background: #f0f6fc;
