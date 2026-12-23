@@ -148,15 +148,15 @@ final class AdminPage {
 			self::SCRIPT,
 			'window.wmlAdmin = ' . wp_json_encode(
 				array(
-					'restRoot'  => esc_url_raw( rest_url( 'wml/v2/' ) ),
-					'nonce'     => wp_create_nonce( 'wp_rest' ),
-					'logUrl'    => esc_url_raw( admin_url( 'admin.php?page=' . self::SLUG ) ),
-					'oldLogUrl' => esc_url_raw( self::old_log_url() ),
+					'restRoot'    => esc_url_raw( rest_url( 'wml/v2/' ) ),
+					'nonce'       => wp_create_nonce( 'wp_rest' ),
+					'logUrl'      => esc_url_raw( admin_url( 'admin.php?page=' . self::SLUG ) ),
+					'oldLogUrl'   => esc_url_raw( self::old_log_url() ),
 					'hasOldTable' => ( $this->old_log_exists )(),
-					'exportUrl' => esc_url_raw( LogCsv::url() ),
-					'userEmail' => wp_get_current_user()->user_email,
-					'today'     => wp_date( 'Y-m-d' ),
-					'weekStart' => $this->week_start(),
+					'exportUrl'   => esc_url_raw( LogCsv::url() ),
+					'userEmail'   => wp_get_current_user()->user_email,
+					'today'       => wp_date( 'Y-m-d' ),
+					'weekStart'   => $this->week_start(),
 				)
 			) . ';',
 			'before'

@@ -1097,7 +1097,10 @@ describe( 'App', () => {
 	} );
 
 	it( 'hides the Old table tab once the old table is gone', async () => {
-		fetchMock.mockResolvedValue( { ...page( [ summary() ] ), old_available: false } );
+		fetchMock.mockResolvedValue( {
+			...page( [ summary() ] ),
+			old_available: false,
+		} );
 		await render();
 		const tabs = () =>
 			[ ...container.querySelectorAll( '.wml-tabs button' ) ].map(
