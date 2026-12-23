@@ -202,6 +202,66 @@ final class D34CaptureTest extends CandidateTestCase {
 	}
 
 	/**
+	 * Values with spaces and the "is" rule use a cheap check on the value's
+	 * ASCII runs before the full comparison; results must equal the list as
+	 * shown, including where the collation treats `ß` as `ss` for "is" but
+	 * not for "contains" (beta.5 test report).
+	 */
+	public function test_prechecked_recipient_match_equals_the_shown_list(): void {
+		wp_mail( 'Need help <help@example.test>', 'Help', 'M' );
+		wp_mail( array( 'a@example.test', ' b@example.test' ), 'Pair', 'M' );
+		wp_mail( 'straße@example.test', 'Eszett', 'M' );
+		wp_mail( '  AI-Agent@Gmail.test ', 'Agent', 'M' );
+
+		$listed = function ( string $operator, string $value ): array {
+			$data = $this->post_json(
+				'/wml/v1/wml_logs',
+				array(
+					'pageIndex' => 0,
+					'pageSize'  => 100,
+					'filter'    => array(
+						array(
+							'key'      => 'to_email',
+							'operator' => $operator,
+							'value'    => $value,
+						),
+					),
+				)
+			)->get_data();
+			$this->assertSame( count( $data['data'] ), (int) $data['totalRows'], 'The total follows the filter.' );
+
+			return array_column( $data['data'], 'subject' );
+		};
+		$all    = array( 'Agent', 'Eszett', 'Pair', 'Help' );
+		$cases  = array(
+			array( 'LIKE', 'Need help', array( 'Help' ) ),
+			array( 'LIKE', 'need HELP <help@', array( 'Help' ) ),
+			array( 'LIKE', 'test, b@', array( 'Pair' ) ),
+			array( 'LIKE', 'test,b@', array() ),
+			array( 'LIKE', 'help ', array( 'Help' ) ),
+			array( 'LIKE', 'help>', array() ),
+			array( '=', 'ai-agent@gmail.test', array( 'Agent' ) ),
+			array( '=', 'a@example.test, b@example.test', array( 'Pair' ) ),
+			array( '=', 'a@example.test', array() ),
+			array( '=', 'Need help <help@example.test>', array( 'Help' ) ),
+		);
+		foreach ( $cases as $case ) {
+			list( $operator, $value, $expected ) = $case;
+			$this->assertSame( $expected, $listed( $operator, $value ), "$operator $value" );
+			$negated = '=' === $operator ? '!=' : 'NOT LIKE';
+			$this->assertSame( array_values( array_diff( $all, $expected ) ), $listed( $negated, $value ), "$negated $value" );
+		}
+
+		// "is" follows the collation as before; "contains" compares per character.
+		global $wpdb;
+		$table     = $wpdb->prefix . 'wml_emails';
+		$collation = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s', $table, 'recipients' ) );
+		$equal     = '1' === (string) $wpdb->get_var( "SELECT 'straße@example.test' COLLATE {$collation} = 'strasse@example.test'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Collation name from information_schema.
+		$this->assertSame( $equal ? array( 'Eszett' ) : array(), $listed( '=', 'strasse@example.test' ) );
+		$this->assertSame( array(), $listed( 'LIKE', 'strasse' ) );
+	}
+
+	/**
 	 * D40 (round-0 F1): subject and body filters search the stored email, as
 	 * sent; recipient filters search the list as v1 shows it, with spaces
 	 * around each recipient ignored. Negated operators are the exact

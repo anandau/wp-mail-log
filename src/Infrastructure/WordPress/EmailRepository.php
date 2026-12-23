@@ -836,13 +836,13 @@ final class EmailRepository {
 				continue;
 			}
 
-			$encoded = self::json( $filter['value'] );
-			if ( null === $encoded ) {
+			$match = $this->recipients_equal( $filter['value'] );
+			if ( null === $match ) {
 				$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
 				continue;
 			}
-			$clauses[] = '( ' . self::RECIPIENTS_AS_SHOWN . ' ' . $operator . ' %s )';
-			$values[]  = substr( $encoded, 1, -1 );
+			$clauses[] = $negated ? '( NOT ' . $match[0] . ' )' : $match[0];
+			$values    = array_merge( $values, $match[1] );
 		}
 		if ( array() === $clauses ) {
 			return array( '', array() );
@@ -853,19 +853,35 @@ final class EmailRepository {
 	}
 
 	/**
+	 * Runs of printable ASCII without space, comma, `"`, `\`, `[` or `]`.
+	 *
+	 * Inside a recipient, the list as v1 shows it (RECIPIENTS_AS_SHOWN, D40)
+	 * keeps the stored, JSON-escaped text. Such a run holds none of the
+	 * characters that differ between the two (the brackets, quotes and
+	 * separators of the stored JSON, the trimmed spaces, the backslash of an
+	 * escape), and under the supported collations none of its characters
+	 * equals one of them; only ASCII, as Unicode collations equate fullwidth
+	 * `［` and `＂` with `[` and `"` (PR #59 F1). So wherever LIKE finds the run
+	 * in the shown list, the same characters are in the stored list.
+	 */
+	private const SAFE_RUN = '/[\x21\x23-\x2B\x2D-\x5A\x5E-\x7E]+/';
+
+	/**
+	 * Most safe runs in one condition: any subset is still a necessary condition.
+	 */
+	private const MAX_RUNS = 8;
+
+	/**
 	 * SQL true when the recipients as v1 shows them (D40) contain $value, or
 	 * null when $value cannot be stored (invalid UTF-8).
 	 *
 	 * RECIPIENTS_AS_SHOWN rebuilds the shown list on every row, about three
-	 * times the cost of 1.1.6's plain LIKE on 100,000 emails. Most values
-	 * skip it: printable ASCII without space, comma, `"`, `\`, `[` or `]` is
-	 * stored as itself, and can only match inside one recipient, never across
-	 * the brackets, separators or trimmed spaces. Only ASCII: Unicode
-	 * collations equate fullwidth `［` and `＂` with the stored `[` and `"`
-	 * (PR #59 review F1), so other text keeps the full expression.
-	 * Inside a recipient the shown list keeps the stored, JSON-escaped text,
-	 * so the stored list contains such a value exactly when the shown list
-	 * does.
+	 * times the cost of 1.1.6's plain LIKE on 100,000 emails. A value that is
+	 * one safe run (SAFE_RUN) is found in the stored list exactly when it is
+	 * found in the shown list, so the full expression is skipped. Any other
+	 * value (with a space, say) first needs each of its safe runs in the
+	 * stored list, a cheap check that rules out almost every row; the full
+	 * expression decides the rest.
 	 *
 	 * @param string $value Value to find.
 	 * @return array{0: literal-string, 1: list<string>}|null
@@ -875,12 +891,64 @@ final class EmailRepository {
 		if ( null === $encoded ) {
 			return null;
 		}
-		$pattern = '%' . $this->db->esc_like( substr( $encoded, 1, -1 ) ) . '%';
-		if ( 1 === preg_match( '/^[\x21\x23-\x2B\x2D-\x5A\x5E-\x7E]*$/D', $value ) ) {
+		$inner   = substr( $encoded, 1, -1 );
+		$pattern = '%' . $this->db->esc_like( $inner ) . '%';
+		$runs    = $this->safe_runs( $inner );
+		if ( '' === $inner || array( $inner ) === $runs ) {
 			return array( '( recipients LIKE %s )', array( $pattern ) );
 		}
+		if ( array() === $runs ) {
+			return array( '( ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s )', array( $pattern ) );
+		}
 
-		return array( '( ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s )', array( $pattern ) );
+		return array(
+			'( ' . implode( ' AND ', array_fill( 0, count( $runs ), 'recipients LIKE %s' ) ) . ' AND ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s )',
+			array_merge( array_map( fn( string $run ): string => '%' . $this->db->esc_like( $run ) . '%', $runs ), array( $pattern ) ),
+		);
+	}
+
+	/**
+	 * SQL true when the recipients as v1 shows them (D40) equal $value, or
+	 * null when $value cannot be stored (invalid UTF-8).
+	 *
+	 * Equality is looser than LIKE under Unicode collations (`ß` = `ss` but
+	 * `ß` does not match LIKE `%ss%`), so the LIKE check on safe runs only
+	 * applies to rows whose stored list is ASCII without DEL. There every
+	 * character has one weight, so a shown list equal to $value holds each of
+	 * its safe runs. Rows with any other character use the full expression.
+	 *
+	 * @param string $value Value to compare.
+	 * @return array{0: literal-string, 1: list<string>}|null
+	 */
+	private function recipients_equal( string $value ): ?array {
+		$encoded = self::json( $value );
+		if ( null === $encoded ) {
+			return null;
+		}
+		$inner = substr( $encoded, 1, -1 );
+		$runs  = $this->safe_runs( $inner );
+		if ( array() === $runs ) {
+			return array( '( ' . self::RECIPIENTS_AS_SHOWN . ' = %s )', array( $inner ) );
+		}
+
+		return array(
+			'( ( LENGTH( recipients ) <> CHAR_LENGTH( recipients ) OR LOCATE( CHAR(127 USING utf8mb4), recipients ) > 0 OR ( ' . implode( ' AND ', array_fill( 0, count( $runs ), 'recipients LIKE %s' ) ) . ' ) ) AND ' . self::RECIPIENTS_AS_SHOWN . ' = %s )',
+			array_merge( array_map( fn( string $run ): string => '%' . $this->db->esc_like( $run ) . '%', $runs ), array( $inner ) ),
+		);
+	}
+
+	/**
+	 * The longest distinct safe runs (SAFE_RUN) of $text, at most MAX_RUNS.
+	 *
+	 * @param string $text JSON-escaped value.
+	 * @return list<string>
+	 */
+	private function safe_runs( string $text ): array {
+		preg_match_all( self::SAFE_RUN, $text, $found );
+		$runs = array_values( array_unique( $found[0] ) );
+		usort( $runs, static fn( string $a, string $b ): int => strlen( $b ) <=> strlen( $a ) );
+
+		return array_slice( $runs, 0, self::MAX_RUNS );
 	}
 
 	/**
