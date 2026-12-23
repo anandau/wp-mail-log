@@ -1,15 +1,16 @@
 # WP Mail Log status
 
 Updated 2026-12-23. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: `2.0.0-beta.5` version bump (D60, branch `release/2.0.0-beta.5`): beta.4 QA fixes (PR #58) and beta test findings (PR #59).
+- Active task: beta.5 test report (branch `fix/recipient-search-spaces`): search terms with a space and the To "is" filter still slow. No beta.6 until Anand says so.
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3, D50 Phase 2 start (D05, D25 superseded; D30 withdrawn), D51 C, D52–D57 A, D58 beta.4, D59 skip a fully copied old table, D60 beta.5.
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: CI and Codex review of the beta.5 PR, merge, then Anand tags `v2.0.0-beta.5` and tests; then the 2.0.0 release (D51 C).
+- Next: CI and Codex review of the search-spaces PR, merge; more test team findings; beta.6 only on Anand's go-ahead; then the 2.0.0 release (D51 C).
 - Open: none. D51 C (2.0.0 ships after Phase 2) and D52–D57 A decided 2026-12-21.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-23: `v2.0.0-beta.5` tagged on `77fbb4a` by Claude Code at Anand's request ("Can you run tag command yourself this time?") and released on GitHub (PR #60, Codex approved in round 0).
 - 2026-12-23: Beta test findings merged (PR #59, `a252da5`; Codex approved in round 1 after F1 ASCII-only fast path). D59 decided. Anand asked for beta.5 (D60).
 - 2026-12-23: QA fixes merged (PR #58, `741e7c3`). Test team: To filters 2–3× slower than 1.1.6; cause found (per-row rebuild of the shown recipient list), fast path added.
 - 2026-12-22: `v2.0.0-beta.4` tagged on `2051cb7` at Anand's instruction and released on GitHub (PR #57). Codex QA pass: 6 findings (3 medium, 2 low, 1 polish), report shared with Anand.
