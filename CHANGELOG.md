@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta.5] - beta
+
+### Changed
+- Filters and search on To are about three times faster: values of plain ASCII without spaces, commas, quotes, brackets or backslashes are matched against the stored recipient list directly, with the same results (beta test P1–P3, PR #59). "=" and other values keep the exact comparison.
+- Once every old-table email has been copied, filtered lists (search, filters, dates and statuses) no longer search the old table; the unfiltered list still does (D59, beta test P4).
+
 ### Fixed
+- The "Old table" status no longer shows after the old table is deleted (beta test bug 1).
+- The email details panel no longer cuts off its last 72 px, where the Resend, Forward and Delete buttons sit on long emails (beta test bug 2).
 - Findings from the beta.4 QA pass (Codex, 2026-12-22):
   - QA-1: on phones (600 px and narrower) each email in Email Logs is one stacked block with labelled To, Status and Date, instead of columns too narrow to read; a long recipient list shows its first three lines.
   - QA-2: reloading the migration wizard after deleting the old table opens on Done instead of "Sorry, you are not allowed to access this page". The page stays registered; its menu entry is still hidden when there is no old table.

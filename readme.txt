@@ -3,7 +3,7 @@ Contributors: wpvibes , anandau14, hardiksharma
 Tags: email, email log, mail, email logger, mail log
 Requires at least: 6.9
 Tested up to: 7.0
-Stable tag: 2.0.0-beta.4
+Stable tag: 2.0.0-beta.5
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,6 +48,15 @@ No. "Logged" means WordPress handed the email to your site's mail system. The pl
 
 
 == Changelog ==
+
+= 2.0.0-beta.5 - beta =
+* Faster: filtering or searching by recipient (for example "To contains gmail.com") is about three times faster on large logs.
+* Faster: once all old-table emails are migrated, filtered lists no longer search the old table.
+* Fix: the "Old table" tab no longer shows after the old table is deleted.
+* Fix: the Resend, Forward and Delete buttons at the bottom of a long email's details can be reached again.
+* Fix: on phones, each email in Email Logs is one readable block; the top bar is no longer hidden under the WordPress toolbar.
+* Fix: reloading the migration wizard after deleting the old table opens on Done instead of an access error.
+* Fix: better contrast and heading structure in error notices and email details.
 
 = 2.0.0-beta.4 - beta =
 * New: Settings screen (WP Mail Log > Settings, administrators only).
