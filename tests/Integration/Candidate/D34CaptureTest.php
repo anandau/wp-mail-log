@@ -255,8 +255,8 @@ final class D34CaptureTest extends CandidateTestCase {
 		// "is" follows the collation as before; "contains" compares per character.
 		global $wpdb;
 		$table     = $wpdb->prefix . 'wml_emails';
-		$collation = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s', $table, 'recipients' ) );
-		$equal     = '1' === (string) $wpdb->get_var( "SELECT 'straße@example.test' COLLATE {$collation} = 'strasse@example.test'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Collation name from information_schema.
+		$collation = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s', $table, 'recipients' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Disposable test database.
+		$equal     = '1' === (string) $wpdb->get_var( "SELECT 'straße@example.test' COLLATE {$collation} = 'strasse@example.test'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- Collation name from information_schema; disposable test database.
 		$this->assertSame( $equal ? array( 'Eszett' ) : array(), $listed( '=', 'strasse@example.test' ) );
 		$this->assertSame( array(), $listed( 'LIKE', 'strasse' ) );
 	}
