@@ -189,6 +189,10 @@ final class D34CaptureTest extends CandidateTestCase {
 			array( '"', array() ),
 			array( '[', array() ),
 			array( 'test"]', array() ),
+			// Fullwidth punctuation equals the stored delimiters under Unicode collations (PR #59 F1).
+			array( '［', array() ),
+			array( '＂', array() ),
+			array( 'test＂］', array() ),
 		);
 		foreach ( $cases as $case ) {
 			list( $value, $expected ) = $case;

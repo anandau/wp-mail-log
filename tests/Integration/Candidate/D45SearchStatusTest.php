@@ -55,6 +55,9 @@ final class D45SearchStatusTest extends V2TestCase {
 		$this->assertSame( array( "email:{$escaped}" ), $this->listed( array( 'search' => 'break@' ) ) );
 		$this->assertSame( array( "email:{$escaped}" ), $this->listed( array( 'search' => 'nbreak' ) ) );
 		$this->assertSame( array(), $this->listed( array( 'search' => '[' ) ) );
+		$this->assertSame( array(), $this->listed( array( 'search' => '［' ) ) );
+		$this->assertSame( array(), $this->listed( array( 'search' => '＂' ) ) );
+		$this->assertSame( 0, $this->data( '/wml/v2/logs', array( 'search' => '［' ) )['total'] );
 		$this->assertSame( array( "email:{$gmail}" ), $this->listed( array( 'search' => 'test, b@' ) ) );
 	}
 
