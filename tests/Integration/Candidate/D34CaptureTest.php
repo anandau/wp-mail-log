@@ -147,6 +147,61 @@ final class D34CaptureTest extends CandidateTestCase {
 	}
 
 	/**
+	 * Values without spaces, commas, quotes, brackets or backslashes take the
+	 * fast path (plain LIKE on the stored list); it must give the same rows as
+	 * the list as shown, which keeps JSON escapes as stored (D40: a line
+	 * break is compared as `\n`); the brackets and quotes of the stored list
+	 * never match.
+	 */
+	public function test_fast_recipient_match_equals_the_shown_list(): void {
+		wp_mail( "line\nbreak@example.test", 'Escaped', 'M' );
+		wp_mail( array( 'one@gmail.test', 'two@example.test' ), 'Two', 'M' );
+		wp_mail( '  three@gmail.test', 'Spaced', 'M' );
+
+		$listed = function ( string $operator, string $value ): array {
+			$data = $this->post_json(
+				'/wml/v1/wml_logs',
+				array(
+					'pageIndex' => 0,
+					'pageSize'  => 100,
+					'filter'    => array(
+						array(
+							'key'      => 'to_email',
+							'operator' => $operator,
+							'value'    => $value,
+						),
+					),
+				)
+			)->get_data();
+			$this->assertSame( count( $data['data'] ), (int) $data['totalRows'], 'The total follows the filter.' );
+
+			return array_column( $data['data'], 'subject' );
+		};
+		$all    = array( 'Spaced', 'Two', 'Escaped' );
+		$cases  = array(
+			array( 'gmail.test', array( 'Spaced', 'Two' ) ),
+			array( 'GMAIL.TEST', array( 'Spaced', 'Two' ) ),
+			array( 'two@example.test', array( 'Two' ) ),
+			array( 'three@', array( 'Spaced' ) ),
+			array( 'break@example', array( 'Escaped' ) ),
+			array( 'nbreak', array( 'Escaped' ) ),
+			array( 'line', array( 'Escaped' ) ),
+			array( '"', array() ),
+			array( '[', array() ),
+			array( 'test"]', array() ),
+			// Fullwidth punctuation equals the stored delimiters under Unicode collations (PR #59 F1).
+			array( '［', array() ),
+			array( '＂', array() ),
+			array( 'test＂］', array() ),
+		);
+		foreach ( $cases as $case ) {
+			list( $value, $expected ) = $case;
+			$this->assertSame( $expected, $listed( 'LIKE', $value ), "LIKE $value" );
+			$this->assertSame( array_values( array_diff( $all, $expected ) ), $listed( 'NOT LIKE', $value ), "NOT LIKE $value" );
+		}
+	}
+
+	/**
 	 * D40 (round-0 F1): subject and body filters search the stored email, as
 	 * sent; recipient filters search the list as v1 shows it, with spaces
 	 * around each recipient ignored. Negated operators are the exact

@@ -275,6 +275,18 @@ test( 'resends only to the confirmed recipient', async ( { page } ) => {
 	await expect( original ).toContainText( 'Resend history' );
 	await expect( original ).toContainText( 'Resent by' );
 	await expectAccessible( page );
+	// Beta test bug 2: scrolled to the end, the panel's action buttons are
+	// inside the panel, not clipped below it.
+	const actions = original.locator( '.wml-detail-actions' );
+	await actions.scrollIntoViewIfNeeded();
+	const edges = await actions.evaluate( ( element ) => {
+		const panel = element.closest( '.wml-detail-panel' );
+		return {
+			buttons: element.getBoundingClientRect().bottom,
+			panel: panel ? panel.getBoundingClientRect().bottom : 0,
+		};
+	} );
+	expect( edges.buttons ).toBeLessThanOrEqual( edges.panel );
 	await original.getByRole( 'button', { name: 'View', exact: true } ).click();
 	await expect(
 		page.getByRole( 'dialog', { name: 'Plain notice' } )

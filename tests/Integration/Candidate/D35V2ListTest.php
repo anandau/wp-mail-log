@@ -284,6 +284,50 @@ final class D35V2ListTest extends V2TestCase {
 	}
 
 	/**
+	 * D59: once every old row has its copy, filtered lists and the old-log
+	 * status do not search the old table. Deleting a copy brings its old row
+	 * back, filtered too.
+	 */
+	public function test_fully_copied_old_table_is_not_searched(): void {
+		$first  = $this->insert_legacy( array( 'subject' => 'Old order one' ) );
+		$second = $this->insert_legacy( array( 'subject' => 'Old order two' ) );
+		$copy   = $this->copy_legacy( $first );
+		$this->copy_legacy( $second );
+		$filter = array(
+			'filter' => array(
+				array(
+					'key'      => 'subject',
+					'operator' => 'LIKE',
+					'value'    => 'order',
+				),
+			),
+		);
+
+		$this->assertSame( 0, $this->data( '/wml/v2/logs' )['total_old'] );
+		$queries = array();
+		$record  = static function ( string $query ) use ( &$queries ): string {
+			$queries[] = $query;
+			return $query;
+		};
+		add_filter( 'query', $record );
+		$data = $this->data( '/wml/v2/logs', $filter );
+		$this->data( '/wml/v2/logs', array( 'status' => 'old' ) );
+		remove_filter( 'query', $record );
+		$this->assertSame( 2, $data['total_new'] );
+		$this->assertSame( 0, $data['total_old'] );
+		$old_table = self::table();
+		$this->assertSame(
+			array(),
+			array_values( array_filter( $queries, static fn( string $query ): bool => str_contains( $query, "`{$old_table}` e" ) ) ),
+			'The old table is not searched.'
+		);
+
+		$this->assertSame( 200, $this->delete( "/wml/v2/logs/{$copy}" )->get_status() );
+		$this->assertSame( array( "old:{$first}" ), array_values( array_filter( $this->listed( $filter ), static fn( string $item ): bool => str_starts_with( $item, 'old:' ) ) ) );
+		$this->assertSame( 1, $this->data( '/wml/v2/logs', $filter )['total_old'] );
+	}
+
+	/**
 	 * Identical content with the same ID counts as copied; NULL and '' differ.
 	 */
 	public function test_identity_key_matches_mysql(): void {

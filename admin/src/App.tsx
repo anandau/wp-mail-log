@@ -267,6 +267,15 @@ export function App() {
 	const showStatus = ( status: ListStatus ) =>
 		applyFilters( { ...filters, status } );
 
+	// "Old table" only while the old table exists (beta test bug 1); the latest
+	// list response wins over the value from page load. Kept while selected.
+	const oldAvailable =
+		list?.old_available ?? window.wmlAdmin?.hasOldTable ?? true;
+	const tabs = TABS.filter(
+		( status ) =>
+			status !== 'old' || oldAvailable || filters.status === 'old'
+	);
+
 	const clearAll = ( status: ListStatus = filters.status ) => {
 		setSearchText( '' );
 		applyFilters( { ...EMPTY_FILTERS, status } );
@@ -490,7 +499,7 @@ export function App() {
 				className="subsubsub wml-tabs"
 				aria-label={ __( 'Status', 'wpv-wml' ) }
 			>
-				{ TABS.map( ( status, index ) => (
+				{ tabs.map( ( status, index ) => (
 					<li key={ status }>
 						<Button
 							variant="link"
@@ -504,7 +513,7 @@ export function App() {
 						>
 							{ statusLabel( status ) }
 						</Button>
-						{ index < TABS.length - 1 && (
+						{ index < tabs.length - 1 && (
 							<span className="wml-tab-sep" aria-hidden="true">
 								|
 							</span>

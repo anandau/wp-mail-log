@@ -99,14 +99,26 @@ final class LogList {
 		$old           = array();
 		$total_old     = 0;
 		$old_available = $this->legacy->exists();
-		if ( $old_available && $query->includes_old_log() ) {
-			$copied     = null === $total_new ? 0 : ( null === $totals ? $this->emails->copied() : $totals['copied'] );
+		$search_old    = $old_available && $query->includes_old_log();
+		$copied        = null;
+		$remaining     = null;
+		if ( $search_old ) {
+			$copied = null === $total_new ? 0 : ( null === $totals ? $this->emails->copied() : $totals['copied'] );
+			// D59: once every old row has its copy, filtered lists (search, filters,
+			// statuses) do not search the old table. The count is cached by old max
+			// ID and copied count, so deleting a copy (or 1.1.6 logging again)
+			// recounts it; the unfiltered list still reads old rows and recounts
+			// when its page disagrees (a row restored with other content).
+			$remaining  = $this->old_total( $copied, false );
+			$search_old = ! $query->narrowed() || 0 !== $remaining;
+		}
+		if ( $search_old ) {
 			$copies     = null !== $copied && $copied > 0;
 			$old_offset = max( 0, $offset - (int) $total_new );
 			$room       = $query->page_size - count( $emails );
-			$total_old  = $query->narrowed() ? $this->legacy->count_uncopied( $query, $copies ) : $this->old_total( $copied, false );
+			$total_old  = $query->narrowed() ? $this->legacy->count_uncopied( $query, $copies ) : $remaining;
 			if ( $room > 0 ) {
-				// Always read the page: a cached total never decides which rows are shown.
+				// Always read the page here: past D59, a cached total never decides which rows are shown.
 				$old = $this->legacy->uncopied( $query, $old_offset, $room, $copies ) ?? array();
 				if ( ! $query->narrowed() && null !== $total_old && count( $old ) !== min( $room, max( 0, $total_old - $old_offset ) ) ) {
 					$total_old = $this->old_total( $copied, true ); // The page disagrees with the cache: recount now.

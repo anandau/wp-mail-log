@@ -43,6 +43,25 @@ final class D45SearchStatusTest extends V2TestCase {
 	}
 
 	/**
+	 * Recipient search on the fast path (a value with no space, comma, quote,
+	 * bracket or backslash) matches the list as shown, which keeps JSON
+	 * escapes as stored (D40); the list's brackets never match.
+	 */
+	public function test_recipient_search_fast_path(): void {
+		$gmail   = $this->insert_email( array( 'recipients' => array( 'a@gmail.test', ' b@example.test' ) ) );
+		$escaped = $this->insert_email( array( 'recipients' => array( "line\nbreak@example.test" ) ) );
+
+		$this->assertSame( array( "email:{$gmail}" ), $this->listed( array( 'search' => 'GMAIL.test' ) ) );
+		$this->assertSame( array( "email:{$escaped}" ), $this->listed( array( 'search' => 'break@' ) ) );
+		$this->assertSame( array( "email:{$escaped}" ), $this->listed( array( 'search' => 'nbreak' ) ) );
+		$this->assertSame( array(), $this->listed( array( 'search' => '[' ) ) );
+		$this->assertSame( array(), $this->listed( array( 'search' => '［' ) ) );
+		$this->assertSame( array(), $this->listed( array( 'search' => '＂' ) ) );
+		$this->assertSame( 0, $this->data( '/wml/v2/logs', array( 'search' => '［' ) )['total'] );
+		$this->assertSame( array( "email:{$gmail}" ), $this->listed( array( 'search' => 'test, b@' ) ) );
+	}
+
+	/**
 	 * Search is AND-ed with OR filters, and LIKE wildcards in it are literal.
 	 */
 	public function test_search_is_anded_and_literal(): void {

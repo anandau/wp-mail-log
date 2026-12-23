@@ -1096,6 +1096,23 @@ describe( 'App', () => {
 		);
 	} );
 
+	it( 'hides the Old table tab once the old table is gone', async () => {
+		fetchMock.mockResolvedValue( {
+			...page( [ summary() ] ),
+			old_available: false,
+		} );
+		await render();
+		const tabs = () =>
+			[ ...container.querySelectorAll( '.wml-tabs button' ) ].map(
+				( tab ) => tab.textContent
+			);
+		expect( tabs() ).toEqual( [ 'All', 'Logged', 'Failed' ] );
+
+		fetchMock.mockResolvedValue( { ...page(), old_available: true } );
+		await click( button( 'Failed' ) );
+		expect( tabs() ).toEqual( [ 'All', 'Logged', 'Failed', 'Old table' ] );
+	} );
+
 	it( 'searches after a pause in typing and shows a removable chip', async () => {
 		fetchMock.mockResolvedValue( page() );
 		await render();
