@@ -732,10 +732,10 @@ final class EmailRepository {
 		if ( null !== $query->search ) {
 			$sql     .= ' AND ( subject LIKE %s';
 			$values[] = '%' . $this->db->esc_like( $query->search ) . '%';
-			$encoded  = self::json( $query->search );
-			if ( null !== $encoded ) {
-				$sql     .= ' OR ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s';
-				$values[] = '%' . $this->db->esc_like( substr( $encoded, 1, -1 ) ) . '%';
+			$match    = $this->recipients_like( $query->search );
+			if ( null !== $match ) {
+				$sql   .= ' OR ' . $match[0];
+				$values = array_merge( $values, $match[1] );
 			}
 			$sql .= ' )';
 		}
@@ -825,14 +825,24 @@ final class EmailRepository {
 				continue;
 			}
 
+			if ( $like ) {
+				$match = $this->recipients_like( $filter['value'] );
+				if ( null === $match ) {
+					$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
+					continue;
+				}
+				$clauses[] = $negated ? '( NOT ' . $match[0] . ' )' : $match[0];
+				$values    = array_merge( $values, $match[1] );
+				continue;
+			}
+
 			$encoded = self::json( $filter['value'] );
 			if ( null === $encoded ) {
 				$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
 				continue;
 			}
-			$inner     = substr( $encoded, 1, -1 );
 			$clauses[] = '( ' . self::RECIPIENTS_AS_SHOWN . ' ' . $operator . ' %s )';
-			$values[]  = $like ? '%' . $this->db->esc_like( $inner ) . '%' : $inner;
+			$values[]  = substr( $encoded, 1, -1 );
 		}
 		if ( array() === $clauses ) {
 			return array( '', array() );
@@ -840,6 +850,37 @@ final class EmailRepository {
 		$relation = 'OR' === $query->relation ? ' OR ' : ' AND ';
 
 		return array( ' AND ( ' . implode( $relation, $clauses ) . ' )', $values );
+	}
+
+	/**
+	 * SQL true when the recipients as v1 shows them (D40) contain $value, or
+	 * null when $value cannot be stored (invalid UTF-8).
+	 *
+	 * RECIPIENTS_AS_SHOWN rebuilds the shown list on every row, about three
+	 * times the cost of 1.1.6's plain LIKE on 100,000 emails. Most values
+	 * skip it: one with no space, comma, `"`, `\`, `[`, `]`, control or line
+	 * separator character is stored as itself, and can only match inside one
+	 * recipient, never across the separators or the trimmed spaces, so the
+	 * stored JSON contains it exactly when the shown list does. The one
+	 * exception is a JSON escape: `nb` is in the stored `a\nb` but not in the
+	 * shown text, which has a line break. Every escape starts with a
+	 * backslash, so a row whose list holds one, rare, is still checked with
+	 * the full expression.
+	 *
+	 * @param string $value Value to find.
+	 * @return array{0: literal-string, 1: list<string>}|null
+	 */
+	private function recipients_like( string $value ): ?array {
+		$encoded = self::json( $value );
+		if ( null === $encoded ) {
+			return null;
+		}
+		$pattern = '%' . $this->db->esc_like( substr( $encoded, 1, -1 ) ) . '%';
+		if ( 1 === preg_match( '/^[^\x00-\x20,"\\\\\[\]\x{2028}\x{2029}]*$/Du', $value ) ) {
+			return array( '( recipients LIKE %s AND ( LOCATE( CHAR(92 USING utf8mb4), recipients ) = 0 OR ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s ) )', array( $pattern, $pattern ) );
+		}
+
+		return array( '( ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s )', array( $pattern ) );
 	}
 
 	/**
