@@ -44,8 +44,8 @@ final class D45SearchStatusTest extends V2TestCase {
 
 	/**
 	 * Recipient search on the fast path (a value with no space, comma, quote,
-	 * bracket or backslash) matches the list as shown: a JSON escape in the
-	 * stored list (`\n`) is not text, and the list's brackets never match.
+	 * bracket or backslash) matches the list as shown, which keeps JSON
+	 * escapes as stored (D40); the list's brackets never match.
 	 */
 	public function test_recipient_search_fast_path(): void {
 		$gmail   = $this->insert_email( array( 'recipients' => array( 'a@gmail.test', ' b@example.test' ) ) );
@@ -53,7 +53,7 @@ final class D45SearchStatusTest extends V2TestCase {
 
 		$this->assertSame( array( "email:{$gmail}" ), $this->listed( array( 'search' => 'GMAIL.test' ) ) );
 		$this->assertSame( array( "email:{$escaped}" ), $this->listed( array( 'search' => 'break@' ) ) );
-		$this->assertSame( array(), $this->listed( array( 'search' => 'nbreak' ) ) );
+		$this->assertSame( array( "email:{$escaped}" ), $this->listed( array( 'search' => 'nbreak' ) ) );
 		$this->assertSame( array(), $this->listed( array( 'search' => '[' ) ) );
 		$this->assertSame( array( "email:{$gmail}" ), $this->listed( array( 'search' => 'test, b@' ) ) );
 	}

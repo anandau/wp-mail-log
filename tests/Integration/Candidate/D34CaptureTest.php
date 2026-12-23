@@ -149,8 +149,9 @@ final class D34CaptureTest extends CandidateTestCase {
 	/**
 	 * Values without spaces, commas, quotes, brackets or backslashes take the
 	 * fast path (plain LIKE on the stored list); it must give the same rows as
-	 * the list as shown. A JSON escape (here a line break, stored as `\n`)
-	 * and the brackets of the stored list never match.
+	 * the list as shown, which keeps JSON escapes as stored (D40: a line
+	 * break is compared as `\n`); the brackets and quotes of the stored list
+	 * never match.
 	 */
 	public function test_fast_recipient_match_equals_the_shown_list(): void {
 		wp_mail( "line\nbreak@example.test", 'Escaped', 'M' );
@@ -183,7 +184,7 @@ final class D34CaptureTest extends CandidateTestCase {
 			array( 'two@example.test', array( 'Two' ) ),
 			array( 'three@', array( 'Spaced' ) ),
 			array( 'break@example', array( 'Escaped' ) ),
-			array( 'nbreak', array() ),
+			array( 'nbreak', array( 'Escaped' ) ),
 			array( 'line', array( 'Escaped' ) ),
 			array( '"', array() ),
 			array( '[', array() ),
@@ -194,7 +195,6 @@ final class D34CaptureTest extends CandidateTestCase {
 			$this->assertSame( $expected, $listed( 'LIKE', $value ), "LIKE $value" );
 			$this->assertSame( array_values( array_diff( $all, $expected ) ), $listed( 'NOT LIKE', $value ), "NOT LIKE $value" );
 		}
-
 	}
 
 	/**

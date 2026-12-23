@@ -860,12 +860,10 @@ final class EmailRepository {
 	 * times the cost of 1.1.6's plain LIKE on 100,000 emails. Most values
 	 * skip it: one with no space, comma, `"`, `\`, `[`, `]`, control or line
 	 * separator character is stored as itself, and can only match inside one
-	 * recipient, never across the separators or the trimmed spaces, so the
-	 * stored JSON contains it exactly when the shown list does. The one
-	 * exception is a JSON escape: `nb` is in the stored `a\nb` but not in the
-	 * shown text, which has a line break. Every escape starts with a
-	 * backslash, so a row whose list holds one, rare, is still checked with
-	 * the full expression.
+	 * recipient, never across the brackets, separators or trimmed spaces.
+	 * Inside a recipient the shown list keeps the stored, JSON-escaped text,
+	 * so the stored list contains such a value exactly when the shown list
+	 * does.
 	 *
 	 * @param string $value Value to find.
 	 * @return array{0: literal-string, 1: list<string>}|null
@@ -877,7 +875,7 @@ final class EmailRepository {
 		}
 		$pattern = '%' . $this->db->esc_like( substr( $encoded, 1, -1 ) ) . '%';
 		if ( 1 === preg_match( '/^[^\x00-\x20,"\\\\\[\]\x{2028}\x{2029}]*$/Du', $value ) ) {
-			return array( '( recipients LIKE %s AND ( LOCATE( CHAR(92 USING utf8mb4), recipients ) = 0 OR ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s ) )', array( $pattern, $pattern ) );
+			return array( '( recipients LIKE %s )', array( $pattern ) );
 		}
 
 		return array( '( ' . self::RECIPIENTS_AS_SHOWN . ' LIKE %s )', array( $pattern ) );
