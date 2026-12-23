@@ -3,7 +3,7 @@ Contributors: wpvibes , anandau14, hardiksharma
 Tags: email, email log, mail, email logger, mail log
 Requires at least: 6.9
 Tested up to: 7.0
-Stable tag: 2.0.0-beta.5
+Stable tag: 2.0.0-beta.6
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,6 +48,9 @@ No. "Logged" means WordPress handed the email to your site's mail system. The pl
 
 
 == Changelog ==
+
+= 2.0.0-beta.6 - beta =
+* Faster: searching for words with a space (for example "Password Reset") and the To "is" filter are about three times faster on large logs.
 
 = 2.0.0-beta.5 - beta =
 * Faster: filtering or searching by recipient (for example "To contains gmail.com") is about three times faster on large logs.

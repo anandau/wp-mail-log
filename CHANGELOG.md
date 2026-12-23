@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta.6] - beta
+
 ### Changed
 - Search terms with a space ("Password Reset") and the To "is" filter are about three times faster: a cheap check on the value's ASCII words rules out most emails before the exact comparison of the list as shown, with the same results under every supported collation (beta.5 test report).
 
