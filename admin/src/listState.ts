@@ -12,7 +12,9 @@ import {
 	type FilterOperator,
 	type ListQuery,
 	type ListStatus,
+	type StatusValue,
 } from './api';
+import { sourceLabel } from './status';
 
 export type RangeKey =
 	| 'any'
@@ -99,8 +101,98 @@ export const EMPTY_FILTERS: ListFilters = {
 	requestId: null,
 };
 
-const KEYS: FilterKey[] = [ 'to_email', 'subject', 'message' ];
+export const KEYS: FilterKey[] = [
+	'to_email',
+	'subject',
+	'message',
+	'source',
+	'status',
+];
 const OPERATORS: FilterOperator[] = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
+export const STATUS_VALUES: StatusValue[] = [
+	'logged',
+	'failed',
+	'request',
+	'old',
+];
+const SOURCE_VALUE =
+	/^(?:old|unknown:|(?:core|plugin|mu-plugin|theme):[a-z0-9_-]{1,100})$/;
+
+/**
+ * Whether a field's value is picked from a list (Source, Status) rather
+ * than typed (D65).
+ *
+ * @param key The field.
+ */
+export function isChoiceKey( key: FilterKey ): boolean {
+	return key === 'source' || key === 'status';
+}
+
+/**
+ * The rules a field offers: is and is not for Source and Status.
+ *
+ * @param key The field.
+ */
+export function operatorsFor( key: FilterKey ): FilterOperator[] {
+	return isChoiceKey( key ) ? [ '=', '!=' ] : OPERATORS;
+}
+
+/**
+ * Whether a value can be one of a Source or Status condition's choices.
+ *
+ * @param key   `source` or `status`.
+ * @param value The value.
+ */
+export function validChoice( key: FilterKey, value: string ): boolean {
+	return key === 'status'
+		? STATUS_VALUES.includes( value as StatusValue )
+		: SOURCE_VALUE.test( value );
+}
+
+/**
+ * A Status condition's value as the list's badge reads.
+ *
+ * @param value The value.
+ */
+export function statusValueLabel( value: string ): string {
+	switch ( value ) {
+		case 'logged':
+			return __( 'Logged', 'wpv-wml' );
+		case 'failed':
+			return __( 'Failed', 'wpv-wml' );
+		case 'request':
+			return __( 'Failure in request', 'wpv-wml' );
+		default:
+			return __( 'Not tracked (old table)', 'wpv-wml' );
+	}
+}
+
+/**
+ * A Source condition's value, `type:slug` or `old`, as the list shows it.
+ *
+ * @param value The value.
+ */
+export function sourceValueLabel( value: string ): string {
+	if ( value === 'old' ) {
+		return __( 'Not tracked (old table)', 'wpv-wml' );
+	}
+	const at = value.indexOf( ':' );
+	return sourceLabel( value.slice( 0, at ), value.slice( at + 1 ) );
+}
+
+/**
+ * A condition's value as a person reads it.
+ *
+ * @param condition The condition.
+ */
+export function valueLabel( condition: Condition ): string {
+	if ( condition.key === 'status' ) {
+		return statusValueLabel( condition.value );
+	}
+	return condition.key === 'source'
+		? sourceValueLabel( condition.value )
+		: condition.value;
+}
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function rangeLabel( key: RangeKey ): string {
@@ -140,9 +232,16 @@ export function keyLabel( key: FilterKey ): string {
 	if ( key === 'to_email' ) {
 		return __( 'To', 'wpv-wml' );
 	}
-	return key === 'subject'
-		? __( 'Subject', 'wpv-wml' )
-		: __( 'Message', 'wpv-wml' );
+	switch ( key ) {
+		case 'subject':
+			return __( 'Subject', 'wpv-wml' );
+		case 'source':
+			return __( 'Source', 'wpv-wml' );
+		case 'status':
+			return __( 'Status', 'wpv-wml' );
+		default:
+			return __( 'Message', 'wpv-wml' );
+	}
 }
 
 export function operatorLabel( operator: FilterOperator ): string {
@@ -347,7 +446,7 @@ export function chips( filters: ListFilters ): Chip[] {
 			__( '%1$s %2$s “%3$s”', 'wpv-wml' ),
 			keyLabel( condition.key ),
 			operatorLabel( condition.operator ),
-			condition.value
+			valueLabel( condition )
 		);
 		out.push( {
 			key: `condition-${ index }`,
@@ -425,15 +524,20 @@ export function fromUrl( search: string ): ListFilters {
 	const conditions: Condition[] = [];
 	for ( const raw of params.getAll( 'wml_cond' ) ) {
 		const [ key, operator, ...rest ] = raw.split( '|' );
+		const value = rest.join( '|' );
 		if (
 			KEYS.includes( key as FilterKey ) &&
-			OPERATORS.includes( operator as FilterOperator ) &&
+			operatorsFor( key as FilterKey ).includes(
+				operator as FilterOperator
+			) &&
+			( ! isChoiceKey( key as FilterKey ) ||
+				validChoice( key as FilterKey, value ) ) &&
 			conditions.length < MAX_CONDITIONS
 		) {
 			conditions.push( {
 				key: key as FilterKey,
 				operator: operator as FilterOperator,
-				value: rest.join( '|' ),
+				value,
 			} );
 		}
 	}

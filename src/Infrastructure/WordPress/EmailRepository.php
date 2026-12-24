@@ -271,21 +271,23 @@ final class EmailRepository {
 	 * key), so a deep page scans index entries instead of sorting whole rows,
 	 * whatever the table statistics say. Only the page's rows are then read.
 	 *
-	 * @param LogQuery $query    Validated query.
-	 * @param int      $offset   Rows to skip.
-	 * @param int      $limit    Rows to return.
-	 * @param string[] $requests Request IDs with a stored failure, used when the query asks for them.
-	 * @param int[]    $failed   IDs of emails with the Failed label, used by the failed and logged statuses (D45).
+	 * @param LogQuery $query     Validated query.
+	 * @param int      $offset    Rows to skip.
+	 * @param int      $limit     Rows to return.
+	 * @param string[] $requests  Request IDs with a stored failure, used when the query asks for them.
+	 * @param int[]    $failed    IDs of emails with the Failed label, used by the failed and logged statuses (D45) and Status conditions (D65).
+	 * @param string[] $unmatched Requests with a failure no email of theirs carries: Failure in request (D65).
 	 * @return list<array<string, mixed>>
 	 *
 	 * @phpstan-param list<string> $requests
+	 * @phpstan-param list<string> $unmatched
 	 */
-	public function summaries( LogQuery $query, int $offset, int $limit, array $requests, array $failed = array() ): array {
-		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed );
+	public function summaries( LogQuery $query, int $offset, int $limit, array $requests, array $failed = array(), array $unmatched = array() ): array {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed, $unmatched );
 		// Near the end of a large table MySQL otherwise reads and sorts every row
 		// (1D-2: over 10 s at 1.5 million). Request filters keep their own index,
 		// and the Failed status (at most 100 IDs, D45) its primary-key lookups.
-		$index = null === $query->request_id && ! $query->with_failure && 'failed' !== $query->status ? ' FORCE INDEX (created_gmt)' : '';
+		$index = null === $query->request_id && ! $query->with_failure && 'failed' !== $query->status && ! $query->selective_status() ? ' FORCE INDEX (created_gmt)' : '';
 
 		return self::rows(
 			self::quietly(
@@ -313,19 +315,21 @@ final class EmailRepository {
 	 * message and headers come too, computed by the database. payload() then
 	 * reads one email's content at a time.
 	 *
-	 * @param LogQuery                      $query    Validated query (paging is ignored).
-	 * @param int                           $max_id   Highest email ID to include.
-	 * @param array{0: string, 1: int}|null $after    `created_gmt` and `email_id` of the last row read, or null to start.
-	 * @param int                           $limit    Rows to return.
-	 * @param string[]                      $requests Request IDs with a stored failure.
-	 * @param int[]                         $failed   IDs of emails with the Failed label.
-	 * @param bool                          $sizes    Whether to add `message_bytes` and `headers_bytes`.
+	 * @param LogQuery                      $query     Validated query (paging is ignored).
+	 * @param int                           $max_id    Highest email ID to include.
+	 * @param array{0: string, 1: int}|null $after     `created_gmt` and `email_id` of the last row read, or null to start.
+	 * @param int                           $limit     Rows to return.
+	 * @param string[]                      $requests  Request IDs with a stored failure.
+	 * @param int[]                         $failed    IDs of emails with the Failed label.
+	 * @param bool                          $sizes     Whether to add `message_bytes` and `headers_bytes`.
+	 * @param string[]                      $unmatched Requests with a failure no email of theirs carries: Failure in request (D65).
 	 * @return list<array<string, mixed>>|null Null on a database error.
 	 *
 	 * @phpstan-param list<string> $requests
+	 * @phpstan-param list<string> $unmatched
 	 */
-	public function export_batch( LogQuery $query, int $max_id, ?array $after, int $limit, array $requests, array $failed, bool $sizes ): ?array {
-		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed );
+	public function export_batch( LogQuery $query, int $max_id, ?array $after, int $limit, array $requests, array $failed, bool $sizes, array $unmatched = array() ): ?array {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed, $unmatched );
 		$columns                          = self::EXPORT_COLUMNS . ( $sizes ? ', LENGTH(message) AS message_bytes, LENGTH(headers) AS headers_bytes' : '' );
 		$after_sql                        = '';
 		$after_values                     = array();
@@ -495,14 +499,16 @@ final class EmailRepository {
 	/**
 	 * Number of matching emails, or null on a database error.
 	 *
-	 * @param LogQuery $query    Validated query.
-	 * @param string[] $requests Request IDs with a stored failure.
-	 * @param int[]    $failed   IDs of emails with the Failed label, used by the failed and logged statuses (D45).
+	 * @param LogQuery $query     Validated query.
+	 * @param string[] $requests  Request IDs with a stored failure.
+	 * @param int[]    $failed    IDs of emails with the Failed label, used by the failed and logged statuses (D45) and Status conditions (D65).
+	 * @param string[] $unmatched Requests with a failure no email of theirs carries: Failure in request (D65).
 	 *
 	 * @phpstan-param list<string> $requests
+	 * @phpstan-param list<string> $unmatched
 	 */
-	public function count( LogQuery $query, array $requests, array $failed = array() ): ?int {
-		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed );
+	public function count( LogQuery $query, array $requests, array $failed = array(), array $unmatched = array() ): ?int {
+		list( $where_sql, $where_values ) = $this->where( $query, $requests, $failed, $unmatched );
 		$total                            = self::quietly(
 			$this->db,
 			fn() => $this->db->get_var(
@@ -656,6 +662,35 @@ final class EmailRepository {
 	}
 
 	/**
+	 * Distinct sources of the newest emails, for the Source filter's list
+	 * (D65); read through the date index, so it costs the same on any size of
+	 * log. Null on a database error.
+	 *
+	 * @param int $limit Newest emails read.
+	 * @return list<array{type: string, slug: string}>|null
+	 */
+	public function recent_sources( int $limit = 2000 ): ?array {
+		$rows = self::quietly(
+			$this->db,
+			fn() => $this->db->get_results( $this->db->prepare( 'SELECT DISTINCT r.source_type, r.source_slug FROM ( SELECT source_type, source_slug FROM %i ORDER BY created_gmt DESC LIMIT %d ) r', $this->table(), max( 1, $limit ) ), ARRAY_A )
+		);
+		if ( ! is_array( $rows ) ) {
+			return null;
+		}
+		$sources = array();
+		foreach ( $rows as $row ) {
+			if ( is_array( $row ) && is_string( $row['source_type'] ?? null ) && is_string( $row['source_slug'] ?? null ) ) {
+				$sources[] = array(
+					'type' => $row['source_type'],
+					'slug' => $row['source_slug'],
+				);
+			}
+		}
+
+		return $sources;
+	}
+
+	/**
 	 * Number of copied old rows (D35: part of the old-log total's fingerprint), or null on a database error.
 	 */
 	public function copied(): ?int {
@@ -689,14 +724,16 @@ final class EmailRepository {
 	 * The date range is inclusive and in site time, as v1.1.6 compared its
 	 * local `sent_date`, converted to UTC bounds on `created_gmt`.
 	 *
-	 * @param LogQuery $query    Validated query.
-	 * @param string[] $requests Request IDs with a stored failure.
-	 * @param int[]    $failed   IDs of emails with the Failed label, used by the failed and logged statuses (D45).
+	 * @param LogQuery $query     Validated query.
+	 * @param string[] $requests  Request IDs with a stored failure.
+	 * @param int[]    $failed    IDs of emails with the Failed label, used by the failed and logged statuses (D45) and Status conditions (D65).
+	 * @param string[] $unmatched Requests with a failure no email of theirs carries: Failure in request (D65).
 	 * @return array{0: literal-string, 1: list<string>}
 	 *
 	 * @phpstan-param list<string> $requests
+	 * @phpstan-param list<string> $unmatched
 	 */
-	private function where( LogQuery $query, array $requests, array $failed = array() ): array {
+	private function where( LogQuery $query, array $requests, array $failed = array(), array $unmatched = array() ): array {
 		$sql    = '';
 		$values = array();
 		if ( null !== $query->start_date ) {
@@ -720,8 +757,8 @@ final class EmailRepository {
 				$values = array_merge( $values, $requests );
 			}
 		}
+		$failed = self::email_ids( $failed );
 		if ( 'failed' === $query->status || 'logged' === $query->status ) {
-			$failed = array_values( array_unique( array_filter( array_map( 'intval', $failed ), static fn( int $id ): bool => $id > 0 ) ) );
 			if ( array() === $failed ) {
 				$sql .= 'failed' === $query->status ? ' AND 1 = 0' : '';
 			} else {
@@ -739,9 +776,46 @@ final class EmailRepository {
 			}
 			$sql .= ' )';
 		}
-		list( $filter_sql, $filter_values ) = $this->filter_sql( $query );
+		list( $filter_sql, $filter_values ) = $this->filter_sql( $query, $unmatched, $failed );
 
 		return array( $sql . $filter_sql, array_merge( $values, $filter_values ) );
+	}
+
+	/**
+	 * Distinct positive email IDs.
+	 *
+	 * @param int[] $ids IDs.
+	 * @return list<int>
+	 */
+	private static function email_ids( array $ids ): array {
+		return array_values( array_unique( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => $id > 0 ) ) );
+	}
+
+	/**
+	 * SQL true when an email's Status badge is $status (D65), as the list
+	 * labels it (LogList::marks()): Failed when its call was open at one of
+	 * the newest failures, Failure in request when its request has a failure
+	 * no email carries, Logged otherwise. New emails are never `old`.
+	 *
+	 * @param string   $status    `logged`, `failed`, `request` or `old`.
+	 * @param string[] $unmatched Requests with a failure no email of theirs carries.
+	 * @param int[]    $failed    IDs of emails with the Failed label.
+	 * @return array{0: literal-string, 1: list<string>}
+	 *
+	 * @phpstan-param list<string> $unmatched
+	 * @phpstan-param list<int> $failed
+	 */
+	private static function status_sql( string $status, array $unmatched, array $failed ): array {
+		$requests  = self::request_ids( $unmatched );
+		$is_failed = array() === $failed ? array( '( 1 = 0 )', array() ) : array( '( email_id IN (' . implode( ', ', array_fill( 0, count( $failed ), '%d' ) ) . ') )', array_map( 'strval', $failed ) );
+		$in_failed = array() === $requests ? array( '( 1 = 0 )', array() ) : array( '( request_id IN (' . implode( ', ', array_fill( 0, count( $requests ), '%s' ) ) . ') )', $requests );
+
+		return match ( $status ) {
+			'failed'  => array( '( ' . $is_failed[0] . ' )', $is_failed[1] ),
+			'request' => array( '( ' . $in_failed[0] . ' AND NOT ' . $is_failed[0] . ' )', array_merge( $in_failed[1], $is_failed[1] ) ),
+			'logged'  => array( '( NOT ' . $in_failed[0] . ' AND NOT ' . $is_failed[0] . ' )', array_merge( $in_failed[1], $is_failed[1] ) ),
+			default   => array( '( 1 = 0 )', array() ),
+		};
 	}
 
 	/**
@@ -803,10 +877,18 @@ final class EmailRepository {
 	 * whitespace around a recipient (tabs, line breaks, more spaces) is
 	 * compared as stored.
 	 *
-	 * @param LogQuery $query Validated query.
+	 * Source and Status conditions (D65) compare the stored source and the
+	 * Status badge; `old` matches no new email.
+	 *
+	 * @param LogQuery $query     Validated query.
+	 * @param string[] $unmatched Requests with a failure no email of theirs carries.
+	 * @param int[]    $failed    IDs of emails with the Failed label.
 	 * @return array{0: literal-string, 1: list<string>}
+	 *
+	 * @phpstan-param list<string> $unmatched
+	 * @phpstan-param list<int> $failed
 	 */
-	private function filter_sql( LogQuery $query ): array {
+	private function filter_sql( LogQuery $query, array $unmatched = array(), array $failed = array() ): array {
 		$clauses = array();
 		$values  = array();
 		foreach ( $query->filters as $filter ) {
@@ -818,6 +900,23 @@ final class EmailRepository {
 			};
 			$like    = str_contains( $operator, 'LIKE' );
 			$negated = str_starts_with( $operator, 'NOT' ) || '!=' === $operator;
+			if ( 'status' === $filter['key'] ) {
+				list( $match, $match_values ) = self::status_sql( $filter['value'], $unmatched, $failed );
+				$clauses[]                    = $negated ? '( NOT ' . $match . ' )' : $match;
+				$values                       = array_merge( $values, $match_values );
+				continue;
+			}
+			if ( 'source' === $filter['key'] ) {
+				$parts = explode( ':', $filter['value'], 2 );
+				if ( 2 !== count( $parts ) ) {
+					$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
+					continue;
+				}
+				$clauses[] = ( $negated ? '( NOT ' : '( ' ) . '( source_type = %s AND source_slug = %s ) )';
+				$values[]  = $parts[0];
+				$values[]  = $parts[1];
+				continue;
+			}
 			if ( 'to_email' !== $filter['key'] ) {
 				$column    = 'subject' === $filter['key'] ? 'subject' : 'message';
 				$clauses[] = '( ' . $column . ' ' . $operator . ' %s )';

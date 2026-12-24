@@ -6,22 +6,30 @@ import {
 	SelectControl,
 	TextControl,
 } from '@wordpress/components';
-import { useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import {
 	MAX_CONDITIONS,
+	fetchSources,
 	type Condition,
 	type FilterKey,
 	type FilterOperator,
+	type Source,
 } from '../api';
 import {
 	EMPTY_PANEL,
+	KEYS,
 	RANGE_KEYS,
+	STATUS_VALUES,
+	isChoiceKey,
 	keyLabel,
 	operatorLabel,
+	operatorsFor,
 	panelOf,
 	rangeLabel,
+	sourceValueLabel,
+	statusValueLabel,
 	type PanelFilters,
 	type RangeKey,
 } from '../listState';
@@ -30,10 +38,30 @@ interface Props {
 	applied: PanelFilters;
 	onApply: ( values: PanelFilters ) => void;
 	onClose: () => void;
+	/** Whether old-table rows can be listed, so "Not tracked (old table)" is offered. */
+	oldTable?: boolean;
 }
 
-const KEYS: FilterKey[] = [ 'to_email', 'subject', 'message' ];
-const OPERATORS: FilterOperator[] = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
+/**
+ * A condition moved to another field: the rule and value carry over only
+ * when the new field accepts them. Source starts at WordPress core and
+ * Status at Failed, the usual reasons to filter by them.
+ *
+ * @param condition The condition.
+ * @param key       The new field.
+ */
+function withKey( condition: Condition, key: FilterKey ): Condition {
+	if ( isChoiceKey( key ) ) {
+		return {
+			key,
+			operator: condition.operator === '!=' ? '!=' : '=',
+			value: key === 'status' ? 'failed' : 'core:wordpress',
+		};
+	}
+	return isChoiceKey( condition.key )
+		? { key, operator: 'LIKE', value: '' }
+		: { ...condition, key };
+}
 
 /*
  * The full filter builder (D45), opened from the Filters button: a date
@@ -41,7 +69,12 @@ const OPERATORS: FilterOperator[] = [ 'LIKE', 'NOT LIKE', '=', '!=' ];
  * and the "requests with a mail failure" filter. Changes apply only on
  * submit, so typing does not query the log on every key.
  */
-export function Filters( { applied, onApply, onClose }: Props ) {
+export function Filters( {
+	applied,
+	onApply,
+	onClose,
+	oldTable = false,
+}: Props ) {
 	const [ values, setValues ] = useState< PanelFilters >( () => ( {
 		...panelOf( applied ),
 		conditions:
@@ -49,6 +82,55 @@ export function Filters( { applied, onApply, onClose }: Props ) {
 				? applied.conditions
 				: [ { key: 'subject', operator: 'LIKE', value: '' } ],
 	} ) );
+
+	// The Source choices load the first time a Source condition is shown.
+	const [ sources, setSources ] = useState< Source[] | null >( null );
+	const wantsSources = values.conditions.some(
+		( condition ) => condition.key === 'source'
+	);
+	useEffect( () => {
+		if ( ! wantsSources || sources !== null ) {
+			return;
+		}
+		let live = true;
+		fetchSources()
+			.then( ( response ) => {
+				if ( live ) {
+					setSources( response.sources );
+				}
+			} )
+			.catch( () => {
+				if ( live ) {
+					setSources( [] );
+				}
+			} );
+		return () => {
+			live = false;
+		};
+	}, [ wantsSources, sources ] );
+
+	const choices = ( condition: Condition ) => {
+		const list: string[] =
+			condition.key === 'status'
+				? STATUS_VALUES.filter( ( value ) => value !== 'old' )
+				: ( sources ?? [] ).map(
+						( source ) => `${ source.type }:${ source.slug }`
+				  );
+		if ( oldTable ) {
+			list.push( 'old' );
+		}
+		// A value from the page address that is not listed stays choosable.
+		if ( ! list.includes( condition.value ) ) {
+			list.push( condition.value );
+		}
+		return list.map( ( value ) => ( {
+			label:
+				condition.key === 'status'
+					? statusValueLabel( value )
+					: sourceValueLabel( value ),
+			value,
+		} ) );
+	};
 
 	const setCondition = ( index: number, change: Partial< Condition > ) =>
 		setValues( ( current ) => ( {
@@ -196,9 +278,10 @@ export function Filters( { applied, onApply, onClose }: Props ) {
 									value: key,
 								} ) ) }
 								onChange={ ( key ) =>
-									setCondition( index, {
-										key: key as FilterKey,
-									} )
+									setCondition(
+										index,
+										withKey( condition, key as FilterKey )
+									)
 								}
 							/>
 						</FlexItem>
@@ -208,10 +291,12 @@ export function Filters( { applied, onApply, onClose }: Props ) {
 								__nextHasNoMarginBottom
 								label={ __( 'Rule', 'wpv-wml' ) }
 								value={ condition.operator }
-								options={ OPERATORS.map( ( operator ) => ( {
-									label: operatorLabel( operator ),
-									value: operator,
-								} ) ) }
+								options={ operatorsFor( condition.key ).map(
+									( operator ) => ( {
+										label: operatorLabel( operator ),
+										value: operator,
+									} )
+								) }
 								onChange={ ( operator ) =>
 									setCondition( index, {
 										operator: operator as FilterOperator,
@@ -220,15 +305,37 @@ export function Filters( { applied, onApply, onClose }: Props ) {
 							/>
 						</FlexItem>
 						<FlexItem isBlock>
-							<TextControl
-								__next40pxDefaultSize
-								__nextHasNoMarginBottom
-								label={ __( 'Value', 'wpv-wml' ) }
-								value={ condition.value }
-								onChange={ ( value ) =>
-									setCondition( index, { value } )
-								}
-							/>
+							{ isChoiceKey( condition.key ) ? (
+								<SelectControl
+									__next40pxDefaultSize
+									__nextHasNoMarginBottom
+									label={ __( 'Value', 'wpv-wml' ) }
+									value={ condition.value }
+									options={ choices( condition ) }
+									help={
+										condition.key === 'source' &&
+										sources === null
+											? __(
+													'Loading sources…',
+													'wpv-wml'
+											  )
+											: undefined
+									}
+									onChange={ ( value ) =>
+										setCondition( index, { value } )
+									}
+								/>
+							) : (
+								<TextControl
+									__next40pxDefaultSize
+									__nextHasNoMarginBottom
+									label={ __( 'Value', 'wpv-wml' ) }
+									value={ condition.value }
+									onChange={ ( value ) =>
+										setCondition( index, { value } )
+									}
+								/>
+							) }
 						</FlexItem>
 						<FlexItem>
 							<Button

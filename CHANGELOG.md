@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The filter builder's "Where" sits on the same line as the Field, Rule and Value labels.
 - A list with no matching emails shows "No emails found." in the table.
 
+### Added
+- Source and Status filter fields. Source is picked from WordPress core, installed plugins, must-use plugins and themes, Unknown, and the senders of recent emails; Status from Logged, Failed, Failure in request and the old table. Both work with "is" and "is not", and combine with other conditions.
+
 ## [2.0.0-beta.6] - beta
 
 ### Changed

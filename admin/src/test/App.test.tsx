@@ -7,13 +7,18 @@ import { detail, oldRow, summary } from '../testing/fixtures';
 
 const mockApi = jest.fn();
 const mockFailures = jest.fn();
+const mockSources = jest.fn();
 
 jest.mock( '@wordpress/api-fetch', () => ( {
 	__esModule: true,
-	default: ( options: { path: string } ) =>
-		options.path === '/wml/v2/failures'
-			? mockFailures( options )
-			: mockApi( options ),
+	default: ( options: { path: string } ) => {
+		if ( options.path === '/wml/v2/failures' ) {
+			return mockFailures( options );
+		}
+		return options.path === '/wml/v2/logs/sources'
+			? mockSources( options )
+			: mockApi( options );
+	},
 } ) );
 
 // List, detail, delete and replay calls; the failure panel has its own mock.
@@ -958,6 +963,68 @@ describe( 'App', () => {
 
 		expect( decodeURIComponent( lastPath() ) ).toBe(
 			'/wml/v2/logs?page=1&per_page=20&filter[0][key]=subject&filter[0][operator]=LIKE&filter[0][value]=Invoice&relation=AND'
+		);
+	} );
+
+	it( 'filters by Status and Source with values picked from a list (D65)', async () => {
+		mockSources.mockReset();
+		mockSources.mockResolvedValue( {
+			sources: [
+				{ type: 'core', slug: 'wordpress' },
+				{ type: 'plugin', slug: 'harbor-shop' },
+				{ type: 'unknown', slug: '' },
+			],
+		} );
+		fetchMock.mockResolvedValue( page() );
+		await render();
+		await click( button( 'Filters' ) );
+		const select = ( at: number ) =>
+			container.querySelectorAll< HTMLSelectElement >(
+				'.wml-condition select'
+			)[ at ] as HTMLSelectElement;
+		const choose = async ( field: HTMLSelectElement, value: string ) => {
+			await act( async () => {
+				field.value = value;
+				field.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			} );
+		};
+
+		// Field, Rule and Value of the first condition.
+		await choose( select( 0 ), 'status' );
+		expect(
+			[ ...select( 1 ).options ].map( ( option ) => option.text )
+		).toEqual( [ 'is', 'is not' ] );
+		expect(
+			[ ...select( 2 ).options ].map( ( option ) => option.text )
+		).toEqual( [
+			'Logged',
+			'Failed',
+			'Failure in request',
+			'Not tracked (old table)',
+		] );
+		expect( select( 2 ).value ).toBe( 'failed' );
+		expect( mockSources ).not.toHaveBeenCalled();
+
+		await click( button( 'Add condition' ) );
+		await choose( select( 3 ), 'source' );
+		expect( mockSources ).toHaveBeenCalledTimes( 1 );
+		expect(
+			[ ...select( 5 ).options ].map( ( option ) => option.text )
+		).toEqual( [
+			'WordPress core',
+			'Plugin: harbor-shop',
+			'Unknown',
+			'Not tracked (old table)',
+		] );
+		await choose( select( 5 ), 'plugin:harbor-shop' );
+		await choose( select( 4 ), '!=' );
+		await click( button( 'Apply filters' ) );
+
+		expect( decodeURIComponent( lastPath() ) ).toBe(
+			'/wml/v2/logs?page=1&per_page=20&filter[0][key]=status&filter[0][operator]==&filter[0][value]=failed&filter[1][key]=source&filter[1][operator]=!=&filter[1][value]=plugin:harbor-shop&relation=AND'
+		);
+		expect( document.body.textContent ).toContain(
+			'AND Source is not “Plugin: harbor-shop”'
 		);
 	} );
 

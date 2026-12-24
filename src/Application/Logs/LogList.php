@@ -43,6 +43,14 @@ final class LogList {
 	private const RECOUNT_WINDOW = 1000;
 
 	/**
+	 * Badge sets when the query needs none.
+	 */
+	private const NO_SETS = array(
+		'failed'    => array(),
+		'unmatched' => array(),
+	);
+
+	/**
 	 * Creates the list.
 	 *
 	 * @param EmailRepository       $emails   Email table.
@@ -69,7 +77,8 @@ final class LogList {
 	public function page( LogQuery $query ): ?array {
 		$failures = $this->failures->newest();
 		$requests = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
-		$failed   = in_array( $query->status, array( 'failed', 'logged' ), true ) ? $this->failed_ids( $failures ) : array();
+		$sets     = $query->uses_failures() ? $this->failure_sets( $failures ) : self::NO_SETS;
+		$failed   = $sets['failed'];
 		$offset   = $query->page_size * $query->page_index;
 		$totals   = $this->new_totals( false );
 		$exact    = false;
@@ -85,12 +94,12 @@ final class LogList {
 			// or read; the table is only probed, so an unreadable one still shows.
 			$total_new = null === $this->emails->max_id() ? null : 0;
 		} else {
-			$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests, $failed );
+			$total_new = $cached ? $totals['total'] : $this->emails->count( $query, $requests, $failed, $sets['unmatched'] );
 		}
-		$emails = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests, $failed ) : array();
+		$emails = null !== $total_new && $offset < $total_new ? $this->emails->summaries( $query, $offset, $query->page_size, $requests, $failed, $sets['unmatched'] ) : array();
 		if ( $cached && ! $exact && count( $emails ) !== min( $query->page_size, max( 0, (int) $total_new - $offset ) ) ) {
 			$totals    = $this->new_totals( true ); // The page disagrees with the cache: recount now.
-			$total_new = null === $totals ? $this->emails->count( $query, $requests, $failed ) : $totals['total'];
+			$total_new = null === $totals ? $this->emails->count( $query, $requests, $failed, $sets['unmatched'] ) : $totals['total'];
 		}
 		if ( null !== $total_new && array() !== $emails ) {
 			$total_new = max( $total_new, $offset + count( $emails ) );
@@ -200,12 +209,13 @@ final class LogList {
 
 		$failures = $this->failures->newest();
 		$requests = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
-		$failed   = in_array( $query->status, array( 'failed', 'logged' ), true ) ? $this->failed_ids( $failures ) : array();
+		$sets     = $query->uses_failures() ? $this->failure_sets( $failures ) : self::NO_SETS;
+		$failed   = $sets['failed'];
 
 		if ( null !== $max_id && $query->includes_new() ) {
 			$after = null;
 			while ( true ) {
-				$rows = $this->emails->export_batch( $query, $max_id, $after, min( $batch, $limit - $written + 1 ), $requests, $failed, $content );
+				$rows = $this->emails->export_batch( $query, $max_id, $after, min( $batch, $limit - $written + 1 ), $requests, $failed, $content, $sets['unmatched'] );
 				if ( null === $rows ) {
 					return array( 'written' => $written ) + $incomplete;
 				}
@@ -382,27 +392,68 @@ final class LogList {
 	}
 
 	/**
-	 * IDs of the emails that carry the Failed label: those whose call was open
-	 * when one of the newest failures happened (D38, as marks() labels them).
+	 * Sources an email in the log can have, for the Source filter's list
+	 * (D65): WordPress core, Unknown, every installed plugin, must-use plugin
+	 * and theme, and any other source among the newest emails (a plugin
+	 * removed since), as `type:slug` values sorted by type, then slug.
+	 *
+	 * @param list<array{type: string, slug: string}> $installed Installed plugins, must-use plugins and themes.
+	 * @return list<array{type: string, slug: string}>
+	 */
+	public function sources( array $installed ): array {
+		$all = array(
+			'core:wordpress' => array(
+				'type' => 'core',
+				'slug' => 'wordpress',
+			),
+			'unknown:'       => array(
+				'type' => 'unknown',
+				'slug' => '',
+			),
+		);
+		foreach ( array_merge( $installed, $this->emails->recent_sources() ?? array() ) as $source ) {
+			if ( LogQuery::valid_source( $source['type'] . ':' . $source['slug'] ) ) {
+				$all[ $source['type'] . ':' . $source['slug'] ] = $source;
+			}
+		}
+		$order = array_flip( LogQuery::SOURCE_TYPES );
+		$list  = array_values( $all );
+		usort( $list, static fn( array $a, array $b ): int => array( $order[ $a['type'] ], $a['slug'] ) <=> array( $order[ $b['type'] ], $b['slug'] ) );
+
+		return $list;
+	}
+
+	/**
+	 * The badge sets of the newest failures, resolved as marks() resolves
+	 * them (D38): `failed`, the emails whose call was open when a failure
+	 * happened (the Failed label); `unmatched`, the requests with a failure no
+	 * email of theirs carries (a marker with no open call, or a call that was
+	 * not logged or was deleted), whose other emails show Failure in request.
 	 *
 	 * @param list<array{failure_id: int, failure_code: string, failed_gmt: string, request_id: string, open_call: int}> $failures Newest first.
-	 * @return list<int>
+	 * @return array{failed: list<int>, unmatched: list<string>}
 	 */
-	private function failed_ids( array $failures ): array {
-		$open = array_values( array_filter( $failures, static fn( array $failure ): bool => '' !== $failure['request_id'] && $failure['open_call'] > 0 ) );
-		if ( array() === $open ) {
-			return array();
+	private function failure_sets( array $failures ): array {
+		$named = array_values( array_filter( $failures, static fn( array $failure ): bool => '' !== $failure['request_id'] ) );
+		if ( array() === $named ) {
+			return self::NO_SETS;
 		}
-		$calls = $this->emails->calls( array_values( array_unique( array_column( $open, 'request_id' ) ) ), array_column( $open, 'open_call' ) );
-		$ids   = array();
-		foreach ( $open as $failure ) {
-			$email_id = $calls[ $failure['request_id'] ][ $failure['open_call'] ] ?? null;
-			if ( null !== $email_id ) {
+		$calls     = $this->emails->calls( array_values( array_unique( array_column( $named, 'request_id' ) ) ), array_values( array_filter( array_column( $named, 'open_call' ), static fn( int $call ): bool => $call > 0 ) ) );
+		$ids       = array();
+		$unmatched = array();
+		foreach ( $named as $failure ) {
+			$email_id = $failure['open_call'] > 0 ? ( $calls[ $failure['request_id'] ][ $failure['open_call'] ] ?? null ) : null;
+			if ( null === $email_id ) {
+				$unmatched[ $failure['request_id'] ] = $failure['request_id'];
+			} else {
 				$ids[ $email_id ] = $email_id;
 			}
 		}
 
-		return array_values( $ids );
+		return array(
+			'failed'    => array_values( $ids ),
+			'unmatched' => array_values( $unmatched ),
+		);
 	}
 
 	/**

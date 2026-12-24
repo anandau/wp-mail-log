@@ -1,15 +1,16 @@
 # WP Mail Log status
 
 Updated 2026-12-23. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: beta.6 feedback, PR 1 of 3: detail panel layout (D63), Where label, empty results (branch `feature/beta6-feedback`). Then PR 2 Source/Status filter fields (D65), PR 3 forward uploads and attachment viewing (D64).
+- Active task: beta.6 feedback, PR 2 of 3: Source and Status filter fields (D65), branch `feature/source-status-filters`. Then PR 3 forward uploads and attachment viewing (D64; ask Anand to confirm the file lifecycle first).
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
 - Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3, D50 Phase 2 start (D05, D25 superseded; D30 withdrawn), D51 C, D52–D57 A, D58 beta.4, D59 skip a fully copied old table, D60 beta.5, D61 beta.6.
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: Codex review of PR #64 round 1 (D64 lifecycle marked proposed); then D65 and D64 PRs; no new beta until Anand asks.
+- Next: Codex round 1 on PR #66 (F1 fixed); then D64 PR 3 (lifecycle confirmed by Anand 2026-12-24: delete uploaded files with their email); no new beta until Anand asks.
 - Open: none. D51 C (2.0.0 ships after Phase 2) and D52–D57 A decided 2026-12-21.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-24: Detail panel tabs and footer, Where label, empty results merged (PR #64, D63).
 - 2026-12-24: Native pagination and Refresh icon merged (PR #63, D62).
 - 2026-12-24: `2.0.0-beta.6` released (PR #62, tag `v2.0.0-beta.6` at `546e397`). Anand asked for native pagination (D62).
 - 2026-12-23: Spaced searches and To "is" sped up (PR #61, `1202dbe`; Codex approved in round 0). Anand asked for beta.6 (D61).

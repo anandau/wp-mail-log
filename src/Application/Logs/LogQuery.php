@@ -14,12 +14,20 @@ namespace WPVibes\WPMailLog\Application\Logs;
  * a bounded page size and a missing pageIndex treated as 0. v2 parameters are
  * validated by the route schema; v2 dates are optional, and v2 adds the
  * request and "requests with a failure" filters (D38), a quick search over
- * To and Subject, and a status (D45).
+ * To and Subject, a status (D45), and Source and Status conditions (D65).
+ *
+ * A Source condition's value is `type:slug` as stored (`core:wordpress`,
+ * `plugin:woocommerce`, `unknown:`), or `old` for old-table rows. A Status
+ * condition's value is the badge the list shows: `logged`, `failed`,
+ * `request` (Failure in request) or `old`. Both take only `=` and `!=`.
  */
 final class LogQuery {
 
 	public const MAX_PAGE_SIZE = 100;
 	public const KEYS          = array( 'to_email', 'subject', 'message' );
+	public const V2_KEYS       = array( 'to_email', 'subject', 'message', 'source', 'status' );
+	public const STATUS_VALUES = array( 'logged', 'failed', 'request', 'old' );
+	public const SOURCE_TYPES  = array( 'core', 'plugin', 'mu-plugin', 'theme', 'unknown' );
 	public const OPERATORS     = array( 'LIKE', 'NOT LIKE', '=', '!=' );
 	public const STATUSES      = array( 'all', 'logged', 'failed', 'old' );
 	public const SEARCH_MAX    = 200;
@@ -68,7 +76,7 @@ final class LogQuery {
 			self::v2_date( $params['end_date'] ?? null ),
 			max( 1, min( self::MAX_PAGE_SIZE, $per_page ) ),
 			$page - 1,
-			self::filters( $params['filter'] ?? array() ),
+			self::filters( $params['filter'] ?? array(), self::V2_KEYS ),
 			'OR' === ( $params['relation'] ?? '' ) ? 'OR' : 'AND',
 			1 === preg_match( '/^[0-9a-f]{32}$/D', $request ) ? $request : null,
 			in_array( $params['with_failure'] ?? false, array( true, 1, '1', 'true' ), true ),
@@ -82,6 +90,31 @@ final class LogQuery {
 	 */
 	public function narrowed(): bool {
 		return null !== $this->start_date || null !== $this->end_date || array() !== $this->filters || null !== $this->request_id || $this->with_failure || null !== $this->search || 'all' !== $this->status;
+	}
+
+	/**
+	 * Whether the query needs the IDs of emails with the Failed label: the
+	 * failed and logged statuses (D45) and any Status condition (D65).
+	 */
+	public function uses_failures(): bool {
+		return in_array( $this->status, array( 'failed', 'logged' ), true ) || in_array( 'status', array_column( $this->filters, 'key' ), true );
+	}
+
+	/**
+	 * Whether every match must be a Failed or Failure-in-request email (D65):
+	 * few rows, found by key rather than by walking the date index.
+	 */
+	public function selective_status(): bool {
+		if ( 'AND' !== $this->relation ) {
+			return false;
+		}
+		foreach ( $this->filters as $filter ) {
+			if ( 'status' === $filter['key'] && '=' === $filter['operator'] && in_array( $filter['value'], array( 'failed', 'request' ), true ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -134,10 +167,11 @@ final class LogQuery {
 	/**
 	 * Allowlisted filter clauses; anything else is dropped.
 	 *
-	 * @param mixed $raw Filter parameter.
+	 * @param mixed    $raw  Filter parameter.
+	 * @param string[] $keys Allowed keys: v1 has only the text fields.
 	 * @return list<array{key: string, operator: string, value: string}>
 	 */
-	private static function filters( mixed $raw ): array {
+	private static function filters( mixed $raw, array $keys = self::KEYS ): array {
 		$filters = array();
 		foreach ( is_array( $raw ) ? $raw : array() as $clause ) {
 			if ( ! is_array( $clause ) ) {
@@ -146,17 +180,45 @@ final class LogQuery {
 			$key      = $clause['key'] ?? '';
 			$operator = $clause['operator'] ?? '';
 			$value    = $clause['value'] ?? '';
-			if ( ! in_array( $key, self::KEYS, true ) || ! in_array( $operator, self::OPERATORS, true ) ) {
+			if ( ! in_array( $key, $keys, true ) || ! in_array( $operator, self::OPERATORS, true ) ) {
+				continue;
+			}
+			$value = is_scalar( $value ) ? (string) $value : '';
+			if ( in_array( $key, array( 'source', 'status' ), true ) && ( ! in_array( $operator, array( '=', '!=' ), true ) || ! self::listed( $key, $value ) ) ) {
 				continue;
 			}
 			$filters[] = array(
 				'key'      => $key,
 				'operator' => $operator,
-				'value'    => is_scalar( $value ) ? (string) $value : '',
+				'value'    => $value,
 			);
 		}
 
 		return $filters;
+	}
+
+	/**
+	 * Whether a Source or Status condition's value is one the list can show.
+	 *
+	 * @param string $key   `source` or `status`.
+	 * @param string $value Value.
+	 */
+	private static function listed( string $key, string $value ): bool {
+		if ( 'status' === $key ) {
+			return in_array( $value, self::STATUS_VALUES, true );
+		}
+		return 'old' === $value || self::valid_source( $value );
+	}
+
+	/**
+	 * Whether a value is a stored source, `type:slug` (D65).
+	 *
+	 * @param string $value Value.
+	 */
+	public static function valid_source( string $value ): bool {
+		$parts = explode( ':', $value, 2 );
+
+		return 2 === count( $parts ) && in_array( $parts[0], self::SOURCE_TYPES, true ) && strlen( $parts[1] ) <= 100 && ( 'unknown' === $parts[0] ? '' === $parts[1] : 1 === preg_match( '/^[a-z0-9_\-]+$/D', $parts[1] ) );
 	}
 
 	/**
