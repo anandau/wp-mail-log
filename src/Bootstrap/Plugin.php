@@ -32,6 +32,7 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
 use WPVibes\WPMailLog\Infrastructure\WordPress\ReplayStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SettingsStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
+use WPVibes\WPMailLog\Infrastructure\WordPress\StoreMaintenance;
 use WPVibes\WPMailLog\Rest\V1\LegacyRoutes;
 use WPVibes\WPMailLog\Rest\V2\LogRoutes;
 use WPVibes\WPMailLog\Rest\V2\MigrationRoutes;
@@ -181,15 +182,22 @@ final class Plugin {
 	 */
 	public function register_capture(): void {
 		$this->store->register();
+		// The hourly run also checks kept forward files left noted (D64).
+		$forwarded = $this->forwarded();
+		add_action(
+			StoreMaintenance::CRON_HOOK,
+			static function () use ( $forwarded ): void {
+				$forwarded->sweep();
+			},
+			20
+		);
 	}
 
 	/**
 	 * Files kept with forwarded emails (D64), each kept while an email names it.
 	 */
 	private function forwarded(): ForwardUploads {
-		$emails = $this->store->emails;
-
-		return new ForwardUploads( static fn( string $token ): ?bool => $emails->names_folder( $token ), is_callable( $this->upload_mover ) ? $this->upload_mover : null );
+		return new ForwardUploads( $this->store->emails, is_callable( $this->upload_mover ) ? $this->upload_mover : null );
 	}
 
 	/**

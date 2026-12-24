@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A list with no matching emails shows "No emails found." in the table.
 
 ### Added
-- Forward can add files from your computer again, as in 1.1.6 (up to 10, of the types the site allows). They are kept on the site with the forwarded email, so it can be resent with them, and deleted when that email is deleted, by hand or by the clean-up setting.
+- Forward can add files from your computer again, as in 1.1.6 (up to 10, of the types the site allows). They are kept on the site with the forwarded email, so it can be resent with them, and deleted when that email is deleted, by hand or by the clean-up setting. A resend gets its own copy.
 - Attachments in the email detail panel open in a new tab when the file is still on the site: images, PDF and text are shown; other files are downloaded. Only administrators can open them.
 - Source and Status filter fields. Source is picked from WordPress core, installed plugins, must-use plugins and themes, Unknown, and the senders of recent emails; Status from Logged, Failed, Failure in request and the old table. Both work with "is" and "is not", and combine with other conditions.
 

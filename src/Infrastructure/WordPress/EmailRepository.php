@@ -402,11 +402,11 @@ final class EmailRepository {
 	}
 
 	/**
-	 * The stored attachment paths of these emails (D64), or null on a
-	 * database error.
+	 * The stored attachment paths of these emails by email ID (D64), or null
+	 * on a database error.
 	 *
 	 * @param int[] $ids Email IDs.
-	 * @return list<string>|null
+	 * @return array<int, list<string>>|null
 	 *
 	 * @phpstan-param list<int> $ids
 	 */
@@ -417,41 +417,51 @@ final class EmailRepository {
 		$in       = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
 		$suppress = $this->db->suppress_errors( true );
 		try {
-			$rows  = $this->db->get_col( $this->db->prepare( "SELECT attachments FROM %i WHERE email_id IN ({$in})", array_merge( array( $this->table() ), array_values( $ids ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
+			$rows  = $this->db->get_results( $this->db->prepare( "SELECT email_id, attachments FROM %i WHERE email_id IN ({$in})", array_merge( array( $this->table() ), array_values( $ids ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
 			$error = '' !== $this->db->last_error;
 		} finally {
 			$this->db->suppress_errors( $suppress );
 		}
-		if ( $error ) {
+		if ( $error || ! is_array( $rows ) ) {
 			return null;
 		}
-		$paths = array();
-		foreach ( $rows as $json ) {
-			$items = is_string( $json ) ? json_decode( $json, true ) : null;
+		$out = array();
+		foreach ( $rows as $row ) {
+			if ( ! is_numeric( $row['email_id'] ?? null ) ) {
+				continue;
+			}
+			$items = is_string( $row['attachments'] ?? null ) ? json_decode( $row['attachments'], true ) : null;
+			$paths = array();
 			foreach ( is_array( $items ) ? $items : array() as $item ) {
 				if ( is_array( $item ) && is_string( $item['path'] ?? null ) ) {
 					$paths[] = $item['path'];
 				}
 			}
+			$out[ (int) $row['email_id'] ] = $paths;
 		}
 
-		return $paths;
+		return $out;
 	}
 
 	/**
-	 * Whether any email names a file in this folder of kept forward uploads
-	 * (D64), or null on a database error. The folder name is 32 random
-	 * hexadecimal characters, so it appears in no other attachment path.
+	 * The kept-forward folders (D64) named by the first $rows emails logged
+	 * after $after, or null on a database error. A bounded read by primary
+	 * key: the email that keeps a folder is logged right after it is made.
 	 *
-	 * @param string $token Folder name.
+	 * @param int $after Newest email ID when the folders were made.
+	 * @param int $rows  Most emails to read.
+	 * @return list<string>|null
 	 */
-	public function names_folder( string $token ): ?bool {
-		$found = self::quietly(
-			$this->db,
-			fn() => $this->db->get_var( $this->db->prepare( 'SELECT COUNT(*) FROM ( SELECT 1 FROM %i WHERE attachments LIKE %s LIMIT 1 ) f', $this->table(), '%' . $this->db->esc_like( '/' . $token . '/' ) . '%' ) )
-		);
+	public function forwarded_folders_after( int $after, int $rows ): ?array {
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$found = $this->db->get_col( $this->db->prepare( 'SELECT attachments FROM ( SELECT attachments FROM %i WHERE email_id > %d ORDER BY email_id LIMIT %d ) recent WHERE attachments LIKE %s', $this->table(), $after, $rows, '%' . $this->db->esc_like( '/' . ForwardUploads::ROOT . '/' . ForwardUploads::FOLDER . '/' ) . '%' ) );
+			$error = '' !== $this->db->last_error;
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
 
-		return is_numeric( $found ) ? (int) $found > 0 : null;
+		return $error ? null : ForwardUploads::tokens_in( $found );
 	}
 
 	/**

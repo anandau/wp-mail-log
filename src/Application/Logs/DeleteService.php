@@ -22,10 +22,11 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\ReplayStore;
  * old-log screen's cached numbers are cleared so it does not keep saying
  * every old email is in the new log.
  *
- * Files uploaded with a forward (D64) go with the last email naming them:
- * their folders are read before the delete and removed after it unless
- * another email still names them. When the paths cannot be read the files
- * stay; a file is never removed while an email needs it.
+ * Files kept with forwarded emails (D64) go with their email: each folder
+ * belongs to one email, so its folders are read and noted with its ID before
+ * the delete, and removed after it once that email is gone. When the paths
+ * cannot be read or noted nothing is deleted, so no file is ever left without
+ * an email or a note; a failed check leaves the note for the hourly sweep.
  *
  * Resend history (2F, D56) is deleted first: the emails' UUIDs are read, the
  * history rows naming them are deleted, and only then the emails. When
@@ -68,19 +69,24 @@ final class DeleteService {
 				return null; // History could not be cleared: delete nothing.
 			}
 		}
-		$tokens = array();
+		$owners = array();
 		if ( null !== $this->forwarded ) {
-			foreach ( $this->emails->attachment_paths( array_values( array_filter( $ids, static fn( int $id ): bool => $id <= $max ) ) ) ?? array() as $path ) {
-				$token = $this->forwarded->token_of( $path );
-				if ( null !== $token ) {
-					$tokens[] = $token;
+			$paths = $this->emails->attachment_paths( array_values( array_filter( $ids, static fn( int $id ): bool => $id <= $max ) ) );
+			if ( null === $paths ) {
+				return null; // The files could not be read: delete nothing.
+			}
+			foreach ( $paths as $email_id => $list ) {
+				foreach ( ForwardUploads::tokens_in( $list ) as $token ) {
+					$owners[ $token ] = $email_id;
 				}
+			}
+			if ( ! $this->forwarded->note_owners( $owners ) ) {
+				return null; // The files could not be noted: delete nothing.
 			}
 		}
 		$deleted = $this->emails->delete( $ids, $max );
-		if ( null !== $this->forwarded && array() !== $tokens ) {
-			// A file another email still names (a resend of the forward) stays.
-			$this->forwarded->release( $tokens );
+		if ( null !== $this->forwarded && array() !== $owners ) {
+			$this->forwarded->remove_orphans( $owners ); // On a database error the notes stay for the hourly sweep.
 		}
 		delete_transient( LogList::NEW_TOTAL_CACHE ); // Recount: the cached totals only grow by new IDs.
 		// A deleted copy counts as not copied again; also after a partial failure.

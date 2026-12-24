@@ -124,7 +124,11 @@ final class ReplayService {
 				$attachments[ $moved['name'] ] = $moved['path'];
 			}
 
-			return $this->sent( $record, $type, array( $email ), fn(): bool => wp_mail( $email, $record->subject, $record->message, self::without_routing_headers( $headers ), $attachments ) );
+			return $this->with_kept(
+				$attachments,
+				array(),
+				fn( array $attachments ): bool => $this->sent( $record, $type, array( $email ), fn(): bool => wp_mail( $email, $record->subject, $record->message, self::without_routing_headers( $headers ), $attachments ) )
+			);
 		} finally {
 			self::delete_all( $temporary );
 		}
@@ -214,32 +218,63 @@ final class ReplayService {
 			}
 		}
 
-		if ( array() === $uploads || null === $this->forwarded ) {
-			return $this->sent( $record, $type, $to, fn(): bool => wp_mail( $to, $record->subject, $record->message, self::without_routing_headers( $record->header_text() ), $files ) );
-		}
+		return $this->with_kept(
+			$files,
+			$uploads,
+			fn( array $files ): bool => $this->sent( $record, $type, $to, fn(): bool => wp_mail( $to, $record->subject, $record->message, self::without_routing_headers( $record->header_text() ), $files ) )
+		);
+	}
 
-		$kept = array();
+	/**
+	 * Sends with a fresh copy of each kept forward file (D64), so every
+	 * folder belongs to one email, and with any files uploaded for a forward;
+	 * afterwards each folder the log does not name is removed (the send was
+	 * refused, a privacy rule left it out, or its capture failed).
+	 *
+	 * @param array<int|string, string>                 $files   Attachment paths, by name where named.
+	 * @param array<mixed>                              $uploads Uploaded files, one $_FILES entry each.
+	 * @param callable(array<int|string, string>): bool $send Sends with the given attachments.
+	 * @phpstan-param list<mixed> $uploads
+	 */
+	private function with_kept( array $files, array $uploads, callable $send ): bool|WP_Error {
+		$kept = null === $this->forwarded ? array() : ForwardUploads::tokens_in( $files );
+		if ( null === $this->forwarded || ( array() === $kept && array() === $uploads ) ) {
+			return $send( $files );
+		}
+		$after = $this->forwarded->newest();
+		if ( null === $after ) {
+			return new WP_Error( 'wml_try_again', __( 'The attachments could not be prepared. Try again.', 'wpv-wml' ), array( 'status' => 503 ) );
+		}
+		$made = array();
 		try {
+			foreach ( $files as $key => $path ) {
+				$copy = $this->forwarded->copy( $path, $after );
+				if ( false === $copy ) {
+					return new WP_Error( 'wml_try_again', __( 'The attachments could not be prepared. Try again.', 'wpv-wml' ), array( 'status' => 503 ) );
+				}
+				if ( null !== $copy ) {
+					$made[]        = $copy['token'];
+					$files[ $key ] = $copy['path'];
+				}
+			}
 			foreach ( $uploads as $upload ) {
-				$file = $this->forwarded->keep( $upload );
+				$file = $this->forwarded->keep( $upload, $after );
 				if ( 'type' === $file ) {
 					return new WP_Error( 'wml_upload_type', __( 'This type of file is not allowed on this site.', 'wpv-wml' ), array( 'status' => 400 ) );
 				}
 				if ( is_string( $file ) ) {
 					return new WP_Error( 'wml_upload_failed', __( 'A file could not be uploaded. Try again.', 'wpv-wml' ), array( 'status' => 400 ) );
 				}
-				$kept[] = $file['token'];
+				$made[] = $file['token'];
 				if ( array_key_exists( $file['name'], $files ) ) {
 					return new WP_Error( 'wml_duplicate_file', __( 'Two attachments have the same name. Rename one and try again.', 'wpv-wml' ), array( 'status' => 400 ) );
 				}
 				$files[ $file['name'] ] = $file['path'];
 			}
 
-			return $this->sent( $record, $type, $to, fn(): bool => wp_mail( $to, $record->subject, $record->message, self::without_routing_headers( $record->header_text() ), $files ) );
+			return $send( $files );
 		} finally {
-			// Kept only when the log names it: not when sending stopped early,
-			// a privacy rule left the forward out, or its capture failed.
-			$this->forwarded->release( $kept );
+			$this->forwarded->settle( $made, $after ); // On a database error the notes stay for the hourly sweep.
 		}
 	}
 
