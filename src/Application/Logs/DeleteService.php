@@ -11,6 +11,7 @@ namespace WPVibes\WPMailLog\Application\Logs;
 
 use WPVibes\WPMailLog\Application\Migration\OldLogOverview;
 use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\ForwardUploads;
 use WPVibes\WPMailLog\Infrastructure\WordPress\ReplayStore;
 
 /**
@@ -20,6 +21,12 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\ReplayStore;
  * total notices that through its fingerprint ({@see LogList}), and the
  * old-log screen's cached numbers are cleared so it does not keep saying
  * every old email is in the new log.
+ *
+ * Files kept with forwarded emails (D64) go with the last email naming them:
+ * before the delete each email is recorded as an owner of the folders it
+ * names, and afterwards each folder with no remaining owner is removed. When
+ * the paths cannot be read or the owners recorded nothing is deleted, so no
+ * file is ever left untracked; a failed check is left to the hourly sweep.
  *
  * Resend history (2F, D56) is deleted first: the emails' UUIDs are read, the
  * history rows naming them are deleted, and only then the emails. When
@@ -32,12 +39,14 @@ final class DeleteService {
 	/**
 	 * Creates the service.
 	 *
-	 * @param EmailRepository  $emails  Email table.
-	 * @param ReplayStore|null $replays Resend history.
+	 * @param EmailRepository     $emails    Email table.
+	 * @param ReplayStore|null    $replays   Resend history.
+	 * @param ForwardUploads|null $forwarded Files kept with forwarded emails (D64), removed with the last email naming them.
 	 */
 	public function __construct(
 		private readonly EmailRepository $emails,
 		private readonly ?ReplayStore $replays = null,
+		private readonly ?ForwardUploads $forwarded = null,
 	) {}
 
 	/**
@@ -60,7 +69,21 @@ final class DeleteService {
 				return null; // History could not be cleared: delete nothing.
 			}
 		}
+		$tokens = array();
+		if ( null !== $this->forwarded ) {
+			$paths = $this->emails->attachment_paths( array_values( array_filter( $ids, static fn( int $id ): bool => $id <= $max ) ) );
+			if ( null === $paths ) {
+				return null; // The files could not be read: delete nothing.
+			}
+			$tokens = $this->forwarded->owned_by( $paths );
+			if ( false === $tokens ) {
+				return null; // The owners could not be recorded: delete nothing.
+			}
+		}
 		$deleted = $this->emails->delete( $ids, $max );
+		if ( null !== $this->forwarded && array() !== $tokens ) {
+			$this->forwarded->release( $tokens ); // A folder another email still owns stays; a check that fails is left to the hourly sweep.
+		}
 		delete_transient( LogList::NEW_TOTAL_CACHE ); // Recount: the cached totals only grow by new IDs.
 		// A deleted copy counts as not copied again; also after a partial failure.
 		delete_transient( OldLogOverview::CACHE );

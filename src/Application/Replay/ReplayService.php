@@ -11,6 +11,7 @@ namespace WPVibes\WPMailLog\Application\Replay;
 
 use WP_Error;
 use WPVibes\WPMailLog\Application\Logs\StoredEmail;
+use WPVibes\WPMailLog\Infrastructure\WordPress\ForwardUploads;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
 
 /**
@@ -45,14 +46,16 @@ final class ReplayService {
 	/**
 	 * Creates the service.
 	 *
-	 * @param SiteUploads                           $uploads Current site's uploads, resolved per call.
-	 * @param (callable(string, string): bool)|null $mover   Upload mover, injectable for tests.
-	 * @param ReplayHistory|null                    $history Records each resend and forward (2F, D56).
+	 * @param SiteUploads                           $uploads   Current site's uploads, resolved per call.
+	 * @param (callable(string, string): bool)|null $mover     Upload mover, injectable for tests.
+	 * @param ReplayHistory|null                    $history   Records each resend and forward (2F, D56).
+	 * @param ForwardUploads|null                   $forwarded Keeps files uploaded with a v2 forward (D64).
 	 */
 	public function __construct(
 		private readonly SiteUploads $uploads,
 		?callable $mover = null,
 		private readonly ?ReplayHistory $history = null,
+		private readonly ?ForwardUploads $forwarded = null,
 	) {
 		$this->mover = $mover ?? static fn( string $from, string $to ): bool => move_uploaded_file( $from, $to );
 	}
@@ -121,7 +124,11 @@ final class ReplayService {
 				$attachments[ $moved['name'] ] = $moved['path'];
 			}
 
-			return $this->sent( $record, $type, array( $email ), fn(): bool => wp_mail( $email, $record->subject, $record->message, self::without_routing_headers( $headers ), $attachments ) );
+			return $this->with_kept(
+				$attachments,
+				array(),
+				fn( array $attachments ): bool => $this->sent( $record, $type, array( $email ), fn(): bool => wp_mail( $email, $record->subject, $record->message, self::without_routing_headers( $headers ), $attachments ) )
+			);
 		} finally {
 			self::delete_all( $temporary );
 		}
@@ -134,21 +141,33 @@ final class ReplayService {
 	 *   which must be one of the record's own stored recipients, exactly as
 	 *   stored; every stored attachment is attached again;
 	 * - forward goes to one typed address, validated as typed, with only the
-	 *   requested attachments, each of which must belong to the record;
+	 *   requested attachments, each of which must belong to the record, and
+	 *   any files uploaded with it (D64): each is checked against the site's
+	 *   allowed types and kept with the log; a name used twice is refused;
+	 *   files the log does not name after sending are removed at once;
 	 * - both send the stored subject, body and headers, without any header line
 	 *   core would read as To, Cc or Bcc, so nobody the administrator did not
 	 *   confirm receives the email. Stored headers are not changed otherwise
 	 *   (unlike v1 forward, no Content-Type is added).
 	 *
-	 * @param StoredEmail $record      The email.
-	 * @param string      $type        `resend` or `forward`.
-	 * @param string[]    $to          Confirmed recipients (resend) or the one typed address (forward).
-	 * @param string[]    $attachments Requested attachment references (forward only).
+	 * @param StoredEmail  $record      The email.
+	 * @param string       $type        `resend` or `forward`.
+	 * @param string[]     $to          Confirmed recipients (resend) or the one typed address (forward).
+	 * @param string[]     $attachments Requested attachment references (forward only).
+	 * @param array<mixed> $uploads     Uploaded files, one $_FILES entry each (forward only).
 	 * @phpstan-param list<string> $to
 	 * @phpstan-param list<string> $attachments
+	 * @phpstan-param list<mixed> $uploads
 	 * @return bool|WP_Error The wp_mail() result, or why nothing was sent.
 	 */
-	public function replay( StoredEmail $record, string $type, array $to, array $attachments ): bool|WP_Error {
+	public function replay( StoredEmail $record, string $type, array $to, array $attachments, array $uploads = array() ): bool|WP_Error {
+		if ( array() !== $uploads && ( 'forward' !== $type || null === $this->forwarded ) ) {
+			return new WP_Error( 'wml_upload_not_allowed', __( 'Files can only be added when forwarding.', 'wpv-wml' ), array( 'status' => 400 ) );
+		}
+		if ( count( $uploads ) > ForwardUploads::MAX_FILES ) {
+			/* translators: %d: most files. */
+			return new WP_Error( 'wml_too_many_files', sprintf( __( 'Add at most %d files.', 'wpv-wml' ), ForwardUploads::MAX_FILES ), array( 'status' => 400 ) );
+		}
 		if ( null !== $record->not_logged ) {
 			return new WP_Error( self::INCOMPLETE, __( 'This email cannot be resent or forwarded: its content was not logged because of a privacy rule.', 'wpv-wml' ), array( 'status' => 409 ) );
 		}
@@ -199,7 +218,64 @@ final class ReplayService {
 			}
 		}
 
-		return $this->sent( $record, $type, $to, fn(): bool => wp_mail( $to, $record->subject, $record->message, self::without_routing_headers( $record->header_text() ), $files ) );
+		return $this->with_kept(
+			$files,
+			$uploads,
+			fn( array $files ): bool => $this->sent( $record, $type, $to, fn(): bool => wp_mail( $to, $record->subject, $record->message, self::without_routing_headers( $record->header_text() ), $files ) )
+		);
+	}
+
+	/**
+	 * Sends with a fresh copy of each kept forward file (D64), so every
+	 * folder belongs to one email, and with any files uploaded for a forward;
+	 * afterwards each folder the log does not name is removed (the send was
+	 * refused, a privacy rule left it out, or its capture failed).
+	 *
+	 * @param array<int|string, string>                 $files   Attachment paths, by name where named.
+	 * @param array<mixed>                              $uploads Uploaded files, one $_FILES entry each.
+	 * @param callable(array<int|string, string>): bool $send Sends with the given attachments.
+	 * @phpstan-param list<mixed> $uploads
+	 */
+	private function with_kept( array $files, array $uploads, callable $send ): bool|WP_Error {
+		$kept = null === $this->forwarded ? array() : ForwardUploads::tokens_in( $files );
+		if ( null === $this->forwarded || ( array() === $kept && array() === $uploads ) ) {
+			return $send( $files );
+		}
+		$after = $this->forwarded->newest();
+		if ( null === $after ) {
+			return new WP_Error( 'wml_try_again', __( 'The attachments could not be prepared. Try again.', 'wpv-wml' ), array( 'status' => 503 ) );
+		}
+		$made = array();
+		try {
+			foreach ( $files as $key => $path ) {
+				$copy = $this->forwarded->copy( $path, $after );
+				if ( false === $copy ) {
+					return new WP_Error( 'wml_try_again', __( 'The attachments could not be prepared. Try again.', 'wpv-wml' ), array( 'status' => 503 ) );
+				}
+				if ( null !== $copy ) {
+					$made[]        = $copy['token'];
+					$files[ $key ] = $copy['path'];
+				}
+			}
+			foreach ( $uploads as $upload ) {
+				$file = $this->forwarded->keep( $upload, $after );
+				if ( 'type' === $file ) {
+					return new WP_Error( 'wml_upload_type', __( 'This type of file is not allowed on this site.', 'wpv-wml' ), array( 'status' => 400 ) );
+				}
+				if ( is_string( $file ) ) {
+					return new WP_Error( 'wml_upload_failed', __( 'A file could not be uploaded. Try again.', 'wpv-wml' ), array( 'status' => 400 ) );
+				}
+				$made[] = $file['token'];
+				if ( array_key_exists( $file['name'], $files ) ) {
+					return new WP_Error( 'wml_duplicate_file', __( 'Two attachments have the same name. Rename one and try again.', 'wpv-wml' ), array( 'status' => 400 ) );
+				}
+				$files[ $file['name'] ] = $file['path'];
+			}
+
+			return $send( $files );
+		} finally {
+			$this->forwarded->release( $made ); // Removes what the log did not keep; a check that fails is left to the hourly sweep.
+		}
 	}
 
 	/**

@@ -22,6 +22,7 @@ use WPVibes\WPMailLog\Application\Replay\ReplayHistory;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
 use WPVibes\WPMailLog\Application\Retention\RetentionService;
 use WPVibes\WPMailLog\Domain\Migration\LegacyRowMapper;
+use WPVibes\WPMailLog\Infrastructure\WordPress\ForwardUploads;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyTableRemover;
 use WPVibes\WPMailLog\Infrastructure\WordPress\LogCsv;
@@ -31,6 +32,7 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\OptionRow;
 use WPVibes\WPMailLog\Infrastructure\WordPress\ReplayStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SettingsStore;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
+use WPVibes\WPMailLog\Infrastructure\WordPress\StoreMaintenance;
 use WPVibes\WPMailLog\Rest\V1\LegacyRoutes;
 use WPVibes\WPMailLog\Rest\V2\LogRoutes;
 use WPVibes\WPMailLog\Rest\V2\MigrationRoutes;
@@ -172,7 +174,7 @@ final class Plugin {
 		$this->log_csv   = new LogCsv( new LogList( $this->store->emails, $this->legacy, $this->store->failures ) );
 		$this->notice    = new OldLogNotice( $this->overview, $this->remover );
 		$this->settings  = new SettingsStore( $db );
-		$this->retention = new RetentionService( $this->settings, $this->store->emails, new DeleteService( $this->store->emails, new ReplayStore( $db ) ), $db );
+		$this->retention = new RetentionService( $this->settings, $this->store->emails, new DeleteService( $this->store->emails, new ReplayStore( $db ), $this->forwarded() ), $db );
 	}
 
 	/**
@@ -180,6 +182,22 @@ final class Plugin {
 	 */
 	public function register_capture(): void {
 		$this->store->register();
+		// The hourly run also checks kept forward files left noted (D64).
+		$forwarded = $this->forwarded();
+		add_action(
+			StoreMaintenance::CRON_HOOK,
+			static function () use ( $forwarded ): void {
+				$forwarded->sweep();
+			},
+			20
+		);
+	}
+
+	/**
+	 * Files kept with forwarded emails (D64), each kept while an email names it.
+	 */
+	private function forwarded(): ForwardUploads {
+		return new ForwardUploads( $this->store->emails, is_callable( $this->upload_mover ) ? $this->upload_mover : null );
 	}
 
 	/**
@@ -188,8 +206,8 @@ final class Plugin {
 	public function register_rest_routes(): void {
 		$mover   = is_callable( $this->upload_mover ) ? $this->upload_mover : null;
 		$replays = new ReplayStore( $this->db );
-		$deleter = new DeleteService( $this->store->emails, $replays );
-		$replay  = new ReplayService( $this->uploads, $mover, new ReplayHistory( $this->store->tag, $this->store->emails, $replays ) );
+		$deleter = new DeleteService( $this->store->emails, $replays, $this->forwarded() );
+		$replay  = new ReplayService( $this->uploads, $mover, new ReplayHistory( $this->store->tag, $this->store->emails, $replays ), $this->forwarded() );
 		( new LegacyRoutes( $this->store->emails, $deleter, $replay, $this->uploads, $this->int_size ) )->register();
 		$logs = new LogRoutes( new LogList( $this->store->emails, $this->legacy, $this->store->failures ), $deleter, $this->store->omissions, $this->uploads, $replay, new ReplayHistory( $this->store->tag, $this->store->emails, $replays ) );
 		$logs->register();

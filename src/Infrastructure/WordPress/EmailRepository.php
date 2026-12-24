@@ -92,7 +92,12 @@ final class EmailRepository {
 			$this->db->suppress_errors( $suppress ); // Restored on every exit, including a throwing query filter.
 		}
 
-		return 1 === $inserted && $this->db->insert_id > 0 ? (int) $this->db->insert_id : null;
+		$email_id = 1 === $inserted && $this->db->insert_id > 0 ? (int) $this->db->insert_id : null;
+		if ( null !== $email_id ) {
+			ForwardUploads::register( $email_id, $content['attachments'] ); // Kept forward files it names (D64).
+		}
+
+		return $email_id;
 	}
 
 	/**
@@ -399,6 +404,86 @@ final class EmailRepository {
 		}
 
 		return $error ? null : $found === $this->table();
+	}
+
+	/**
+	 * The stored attachment paths of these emails by email ID (D64), or null
+	 * on a database error.
+	 *
+	 * @param int[] $ids Email IDs.
+	 * @return array<int, list<string>>|null
+	 *
+	 * @phpstan-param list<int> $ids
+	 */
+	public function attachment_paths( array $ids ): ?array {
+		if ( array() === $ids ) {
+			return array();
+		}
+		$in       = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$rows  = $this->db->get_results( $this->db->prepare( "SELECT email_id, attachments FROM %i WHERE email_id IN ({$in})", array_merge( array( $this->table() ), array_values( $ids ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
+			$error = '' !== $this->db->last_error;
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+		if ( $error || ! is_array( $rows ) ) {
+			return null;
+		}
+		$out = array();
+		foreach ( $rows as $row ) {
+			if ( ! is_numeric( $row['email_id'] ?? null ) ) {
+				continue;
+			}
+			$items = is_string( $row['attachments'] ?? null ) ? json_decode( $row['attachments'], true ) : null;
+			$paths = array();
+			foreach ( is_array( $items ) ? $items : array() as $item ) {
+				if ( is_array( $item ) && is_string( $item['path'] ?? null ) ) {
+					$paths[] = $item['path'];
+				}
+			}
+			$out[ (int) $row['email_id'] ] = $paths;
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The kept-forward folders (D64) named by the first $rows emails logged
+	 * after $after, each with the first email naming it; whether those rows
+	 * reached the newest email; and the last email ID read. A bounded read
+	 * by primary key. Null on a database error.
+	 *
+	 * @param int $after Email ID to read after.
+	 * @param int $rows  Most emails to read.
+	 * @return array{owners: array<string, int>, complete: bool, last: int}|null
+	 */
+	public function forwarded_folders_after( int $after, int $rows ): ?array {
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$found = $this->db->get_results( $this->db->prepare( 'SELECT email_id, attachments FROM %i WHERE email_id > %d ORDER BY email_id LIMIT %d', $this->table(), $after, $rows ), ARRAY_A );
+			$error = '' !== $this->db->last_error;
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+		if ( $error || ! is_array( $found ) ) {
+			return null;
+		}
+		$owners = array();
+		$last   = $after;
+		foreach ( $found as $row ) {
+			$id   = is_numeric( $row['email_id'] ?? null ) ? (int) $row['email_id'] : $last;
+			$last = max( $last, $id );
+			foreach ( ForwardUploads::tokens_in( array( $row['attachments'] ?? null ) ) as $token ) {
+				$owners[ $token ] ??= $id;
+			}
+		}
+
+		return array(
+			'owners'   => $owners,
+			'complete' => count( $found ) < $rows,
+			'last'     => $last,
+		);
 	}
 
 	/**
