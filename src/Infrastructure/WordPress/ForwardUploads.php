@@ -449,12 +449,14 @@ final class ForwardUploads {
 			return false;
 		}
 		$folder = $base . '/' . $token;
-		foreach ( (array) glob( $folder . '/{,.}*', GLOB_BRACE ) as $entry ) {
-			if ( is_string( $entry ) && is_file( $entry ) ) {
-				wp_delete_file( $entry );
+		$entries = is_dir( $folder ) ? scandir( $folder ) : false;
+		foreach ( is_array( $entries ) ? $entries : array() as $entry ) {
+			if ( is_file( $folder . '/' . $entry ) ) {
+				wp_delete_file( $folder . '/' . $entry );
 			}
 		}
-		if ( is_dir( $folder ) ) {
+		$left = is_dir( $folder ) ? scandir( $folder ) : false;
+		if ( is_array( $left ) && array() === array_diff( $left, array( '.', '..' ) ) ) {
 			rmdir( $folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- An empty folder of our own.
 		}
 
