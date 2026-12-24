@@ -9,7 +9,11 @@ declare(strict_types=1);
 
 namespace WPVibes\WPMailLog\Tests\Integration\Candidate;
 
+use WPVibes\WPMailLog\Application\Logs\LogList;
 use WPVibes\WPMailLog\Application\Logs\LogQuery;
+use WPVibes\WPMailLog\Infrastructure\WordPress\EmailRepository;
+use WPVibes\WPMailLog\Infrastructure\WordPress\FailureStore;
+use WPVibes\WPMailLog\Infrastructure\WordPress\LegacyEntryRepository;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SourceResolver;
 
 /**
@@ -37,6 +41,7 @@ final class D65SourceStatusFilterTest extends V2TestCase {
 	private const R1 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 	private const R2 = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 	private const R3 = 'cccccccccccccccccccccccccccccccc';
+	private const R4 = 'dddddddddddddddddddddddddddddddd';
 
 	/**
 	 * A condition.
@@ -69,39 +74,99 @@ final class D65SourceStatusFilterTest extends V2TestCase {
 	}
 
 	/**
-	 * Each Status value lists exactly the rows that show that badge.
+	 * Each Status value lists exactly the rows that show that badge, as the
+	 * list's own failure marks give it (review round 0 F1): a failure matched
+	 * to one email labels it Failed and leaves the rest of its request Logged;
+	 * a marker with no open call, or a failure on a call that was never logged,
+	 * shows Failure in request on the request's emails. The count and the CSV
+	 * export select the same rows.
 	 */
 	public function test_status_matches_the_badges(): void {
-		$in_request = $this->insert_email( array( 'call_no' => 1 ) );
-		$failed     = $this->insert_email( array( 'call_no' => 2 ) );
-		$marked     = $this->insert_email(
+		$matched_other = $this->insert_email( array( 'call_no' => 1 ) );
+		$failed        = $this->insert_email( array( 'call_no' => 2 ) );
+		$marked        = $this->insert_email(
 			array(
 				'request_id' => self::R2,
 				'call_no'    => 1,
 			)
 		);
-		$logged     = $this->insert_email(
+		$lost_call     = $this->insert_email(
+			array(
+				'request_id' => self::R4,
+				'call_no'    => 1,
+			)
+		);
+		$logged        = $this->insert_email(
 			array(
 				'request_id' => self::R3,
 				'call_no'    => 1,
 			)
 		);
-		$old        = $this->insert_legacy();
-		$this->insert_failure( self::R1, 2 );
+		$old           = $this->insert_legacy();
+		$this->insert_failure( self::R1, 2 ); // Matched: labels $failed only.
 		$this->insert_failure( self::R2, 0 ); // A request marker, not a label.
+		$this->insert_failure( self::R4, 5 ); // Call 5 was never logged.
 
-		$status = static fn( string $operator, string $value ): array => self::where( array( self::condition( 'status', $operator, $value ) ) );
-
-		$this->assertSame( array( "email:{$failed}" ), $this->listed( $status( '=', 'failed' ) ) );
-		$this->assertEqualsCanonicalizing( array( "email:{$in_request}", "email:{$marked}" ), $this->listed( $status( '=', 'request' ) ) );
-		$this->assertSame( array( "email:{$logged}" ), $this->listed( $status( '=', 'logged' ) ) );
-		$this->assertSame( array( "old:{$old}" ), $this->listed( $status( '=', 'old' ) ) );
-		$this->assertEqualsCanonicalizing(
-			array( "email:{$in_request}", "email:{$marked}", "email:{$logged}", "old:{$old}" ),
-			$this->listed( $status( '!=', 'failed' ) )
+		$items = $this->data( '/wml/v2/logs', array( 'per_page' => 100 ) )['items'];
+		$this->assertIsArray( $items );
+		$badges = array();
+		foreach ( $items as $item ) {
+			$this->assertIsArray( $item );
+			$badge = 'logged';
+			if ( 'old' === $item['type'] ) {
+				$badge = 'old';
+			} elseif ( null !== $item['failed'] ) {
+				$badge = 'failed';
+			} elseif ( null !== $item['request_failures'] ) {
+				$badge = 'request';
+			}
+			$badges[ $item['type'] . ':' . $item['id'] ] = $badge;
+		}
+		$this->assertSame(
+			array(
+				"email:{$matched_other}" => 'logged',
+				"email:{$failed}"        => 'failed',
+				"email:{$marked}"        => 'request',
+				"email:{$lost_call}"     => 'request',
+				"email:{$logged}"        => 'logged',
+				"old:{$old}"             => 'old',
+			),
+			array_intersect_key( $badges, array_flip( array( "email:{$matched_other}", "email:{$failed}", "email:{$marked}", "email:{$lost_call}", "email:{$logged}", "old:{$old}" ) ) )
 		);
-		$this->assertSame( 4, $this->data( '/wml/v2/logs', $status( '!=', 'failed' ) )['total'] );
-		$this->assertCount( 4, $this->listed( $status( '!=', 'old' ) ) );
+
+		foreach ( LogQuery::STATUS_VALUES as $value ) {
+			foreach ( array( '=', '!=' ) as $operator ) {
+				$params   = self::where( array( self::condition( 'status', $operator, $value ) ) );
+				$expected = array_keys( array_filter( $badges, static fn( string $badge ): bool => ( $badge === $value ) === ( '=' === $operator ) ) );
+				$listed   = $this->listed( $params + array( 'per_page' => 100 ) );
+				$this->assertEqualsCanonicalizing( $expected, $listed, "Status {$operator} {$value}" );
+				$this->assertSame( count( $expected ), $this->data( '/wml/v2/logs', $params )['total'], "Total for Status {$operator} {$value}" );
+				$this->assertEqualsCanonicalizing( $expected, $this->exported( $params ), "Export for Status {$operator} {$value}" );
+			}
+		}
+	}
+
+	/**
+	 * Rows the CSV export selects, as "type:id".
+	 *
+	 * @param array<string, mixed> $params v2 list parameters.
+	 * @return list<string>
+	 */
+	private function exported( array $params ): array {
+		global $wpdb;
+		$rows = array();
+		$list = new LogList( new EmailRepository( $wpdb ), new LegacyEntryRepository( $wpdb ), new FailureStore( $wpdb ) );
+		$done = $list->export(
+			LogQuery::from_v2( $params ),
+			static function ( array $row, string $type ) use ( &$rows ): void {
+				$rows[] = 'email' === $type ? 'email:' . $row['email_id'] : 'old:' . $row['id'];
+			},
+			1000,
+			false
+		);
+		$this->assertTrue( $done['complete'] );
+
+		return $rows;
 	}
 
 	/**
