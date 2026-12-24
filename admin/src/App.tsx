@@ -710,40 +710,7 @@ export function App() {
 				</Notice>
 			) }
 
-			{ ! loadError && list && items.length === 0 && ! loading && (
-				<p className="wml-empty">
-					{ page > 1 && (
-						<>
-							{ __(
-								'There are no emails on this page.',
-								'wpv-wml'
-							) }{ ' ' }
-							<Button variant="link" onClick={ () => go( 1 ) }>
-								{ __( 'Go to the first page', 'wpv-wml' ) }
-							</Button>
-						</>
-					) }
-					{ page === 1 &&
-						( narrowed ? (
-							<>
-								{ __(
-									'No emails match these filters.',
-									'wpv-wml'
-								) }{ ' ' }
-								<Button
-									variant="link"
-									onClick={ () => clearAll( 'all' ) }
-								>
-									{ __( 'Show all emails', 'wpv-wml' ) }
-								</Button>
-							</>
-						) : (
-							__( 'No emails have been logged yet.', 'wpv-wml' )
-						) ) }
-				</p>
-			) }
-
-			{ items.length > 0 && (
+			{ ! loadError && list && (
 				<LogTable
 					items={ items }
 					selected={ selected }
@@ -753,6 +720,54 @@ export function App() {
 					onOpen={ setOpen }
 					openKey={ open ? rowKey( open ) : null }
 					onReplay={ replayRow }
+					empty={
+						loading ? null : (
+							<span className="wml-empty">
+								{ page > 1 && (
+									<>
+										{ __(
+											'There are no emails on this page.',
+											'wpv-wml'
+										) }{ ' ' }
+										<Button
+											variant="link"
+											onClick={ () => go( 1 ) }
+										>
+											{ __(
+												'Go to the first page',
+												'wpv-wml'
+											) }
+										</Button>
+									</>
+								) }
+								{ page === 1 &&
+									( narrowed ? (
+										<>
+											{ __(
+												'No emails found.',
+												'wpv-wml'
+											) }{ ' ' }
+											<Button
+												variant="link"
+												onClick={ () =>
+													clearAll( 'all' )
+												}
+											>
+												{ __(
+													'Show all emails',
+													'wpv-wml'
+												) }
+											</Button>
+										</>
+									) : (
+										__(
+											'No emails have been logged yet.',
+											'wpv-wml'
+										)
+									) ) }
+							</span>
+						)
+					}
 					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
 				/>
 			) }
@@ -775,6 +790,11 @@ export function App() {
 			{ open && (
 				<EmailDetail
 					item={ open }
+					position={
+						openIndex >= 0
+							? { index: openIndex + 1, count: items.length }
+							: undefined
+					}
 					onClose={ () => setOpen( null ) }
 					onPrevious={
 						openIndex > 0

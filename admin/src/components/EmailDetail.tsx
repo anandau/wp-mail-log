@@ -1,4 +1,10 @@
-import { Button, Modal, Notice, Spinner } from '@wordpress/components';
+import {
+	Button,
+	Modal,
+	Notice,
+	Spinner,
+	TabPanel,
+} from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -25,6 +31,8 @@ interface Props {
 	onNext?: () => void;
 	/** Opens another email of the new log by its ID (resend history). */
 	onOpenEmail?: ( id: number ) => void;
+	/** Where the email is in the list on screen, for "3 of 20". */
+	position?: { index: number; count: number };
 }
 
 export function blockerText( blocker: string ): string {
@@ -80,9 +88,13 @@ export function EmailDetail( {
 	onPrevious,
 	onNext,
 	onOpenEmail,
+	position,
 }: Props ) {
 	const [ detail, setDetail ] = useState< Detail | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
+	// The chosen tab stays when Previous, Next or a history link opens
+	// another email, so headers can be compared one email after another.
+	const [ tab, setTab ] = useState( 'message' );
 
 	useEffect( () => {
 		let current = true;
@@ -109,126 +121,284 @@ export function EmailDetail( {
 		item.subject === '' ? __( '(no subject)', 'wpv-wml' ) : item.subject;
 
 	return (
-		// A side panel (D45): the list stays visible beside it, and Previous
-		// and Next move through the rows without closing it.
+		// A side panel (D45, layout D63): a fixed footer holds Previous, Next
+		// and the actions; above it the summary and tabs scroll, and the
+		// message preview takes the rest of the height.
 		<Modal
 			title={ title }
 			onRequestClose={ onClose }
 			className="wml-detail wml-detail-panel"
 			overlayClassName="wml-detail-overlay"
-			headerActions={
-				<>
-					<Button
-						size="compact"
-						icon="arrow-up-alt2"
-						label={ __( 'Previous email', 'wpv-wml' ) }
-						disabled={ ! onPrevious }
-						accessibleWhenDisabled
-						onClick={ () => onPrevious?.() }
-					/>
-					<Button
-						size="compact"
-						icon="arrow-down-alt2"
-						label={ __( 'Next email', 'wpv-wml' ) }
-						disabled={ ! onNext }
-						accessibleWhenDisabled
-						onClick={ () => onNext?.() }
-					/>
-				</>
-			}
 		>
-			{ error && (
-				<Notice status="error" isDismissible={ false }>
-					{ error }
-				</Notice>
-			) }
-			{ ! error && ! detail && <Spinner /> }
-			{ detail && (
-				<>
-					{ detail.read_only && (
-						<Notice status="info" isDismissible={ false }>
-							{ __(
-								'This email is in the old table, which is read-only. It was logged by an earlier version that did not record its source or failures.',
-								'wpv-wml'
-							) }
+			<div className="wml-detail-layout">
+				<div className="wml-detail-body">
+					{ error && (
+						<Notice status="error" isDismissible={ false }>
+							{ error }
 						</Notice>
 					) }
-					{ ! detail.read_only && replayBlocker( detail ) && (
-						<Notice status="warning" isDismissible={ false }>
-							{ blockerText( replayBlocker( detail ) ?? '' ) }
-						</Notice>
-					) }
-					<dl className="wml-fields">
-						<dt>{ __( 'Date', 'wpv-wml' ) }</dt>
-						<dd>{ detail.date ?? __( 'Unknown', 'wpv-wml' ) }</dd>
-						<dt>{ __( 'To', 'wpv-wml' ) }</dt>
-						<dd>{ detail.recipients.join( ', ' ) }</dd>
-						<dt>{ __( 'Status', 'wpv-wml' ) }</dt>
-						<dd>
-							<StatusBadge status={ rowStatus( detail ) } />
-							<p className="description">
-								{ rowStatus( detail ).detail }
-							</p>
-						</dd>
-						<dt>{ __( 'Source', 'wpv-wml' ) }</dt>
-						<dd>{ rowSource( detail ) }</dd>
-						<dt>{ __( 'Sent from', 'wpv-wml' ) }</dt>
-						<dd>{ rowContext( detail ) }</dd>
-					</dl>
-
-					{ detail.content_not_logged ? (
-						<>
-							<h2>{ __( 'Message', 'wpv-wml' ) }</h2>
-							<p className="wml-not-logged">
-								{ __(
-									'Content not logged (privacy rule): the message, headers and attachments of this email were not stored.',
-									'wpv-wml'
-								) }
-							</p>
-						</>
-					) : (
-						<DetailContent detail={ detail } preview={ preview } />
-					) }
-
-					{ detail.history && (
-						<ReplayHistory
-							history={ detail.history }
+					{ ! error && ! detail && <Spinner /> }
+					{ detail && (
+						<DetailBody
+							detail={ detail }
+							preview={ preview }
 							onOpenEmail={ onOpenEmail }
+							tab={ tab }
+							onTab={ setTab }
 						/>
 					) }
-
-					{ ! detail.read_only && (
+				</div>
+				<div className="wml-detail-footer">
+					<div className="wml-detail-nav">
+						<Button
+							__next40pxDefaultSize
+							variant="secondary"
+							disabled={ ! onPrevious }
+							accessibleWhenDisabled
+							onClick={ () => onPrevious?.() }
+						>
+							{ __( '‹ Previous', 'wpv-wml' ) }
+						</Button>
+						<Button
+							__next40pxDefaultSize
+							variant="secondary"
+							disabled={ ! onNext }
+							accessibleWhenDisabled
+							onClick={ () => onNext?.() }
+						>
+							{ __( 'Next ›', 'wpv-wml' ) }
+						</Button>
+						{ position && (
+							<span className="wml-detail-position">
+								{ sprintf(
+									/* translators: 1: this email's place on the page, 2: emails on the page. */
+									__( '%1$d of %2$d', 'wpv-wml' ),
+									position.index,
+									position.count
+								) }
+							</span>
+						) }
+					</div>
+					{ detail && ! detail.read_only && (
 						<div className="wml-detail-actions">
 							<Button
 								__next40pxDefaultSize
-								variant="secondary"
-								disabled={ replayBlocker( detail ) !== null }
-								onClick={ () => onReplay( 'resend', detail ) }
+								variant="tertiary"
+								isDestructive
+								onClick={ () => onDelete( detail ) }
 							>
-								{ __( 'Resend', 'wpv-wml' ) }
+								{ __( 'Delete', 'wpv-wml' ) }
 							</Button>
 							<Button
 								__next40pxDefaultSize
 								variant="secondary"
 								disabled={ replayBlocker( detail ) !== null }
+								accessibleWhenDisabled
 								onClick={ () => onReplay( 'forward', detail ) }
 							>
 								{ __( 'Forward', 'wpv-wml' ) }
 							</Button>
 							<Button
 								__next40pxDefaultSize
-								variant="secondary"
-								isDestructive
-								onClick={ () => onDelete( detail ) }
+								variant="primary"
+								disabled={ replayBlocker( detail ) !== null }
+								accessibleWhenDisabled
+								onClick={ () => onReplay( 'resend', detail ) }
 							>
-								{ __( 'Delete', 'wpv-wml' ) }
+								{ __( 'Resend', 'wpv-wml' ) }
 							</Button>
 						</div>
 					) }
-				</>
-			) }
+				</div>
+			</div>
 		</Modal>
 	);
+}
+
+/*
+ * The scrolling part: a summary line, any notice that must not be missed
+ * (a failure, the old table, why it cannot be resent), then the tabs.
+ */
+function DetailBody( {
+	detail,
+	preview,
+	onOpenEmail,
+	tab,
+	onTab,
+}: {
+	detail: Detail;
+	preview: string | null;
+	onOpenEmail?: ( id: number ) => void;
+	tab: string;
+	onTab: ( name: string ) => void;
+} ) {
+	const status = rowStatus( detail );
+	const history = detail.history;
+	const historyCount = history
+		? history.replays.length + ( history.origin ? 1 : 0 )
+		: 0;
+	const attachmentCount = detail.attachments.length + detail.embeds.length;
+
+	const tabs = [
+		{ name: 'message', title: __( 'Message', 'wpv-wml' ) },
+		{ name: 'details', title: __( 'Details', 'wpv-wml' ) },
+		{
+			name: 'headers',
+			title: sprintf(
+				/* translators: %d: number of headers. */
+				__( 'Headers (%d)', 'wpv-wml' ),
+				detail.headers.length
+			),
+		},
+		{
+			name: 'attachments',
+			title: sprintf(
+				/* translators: %d: number of attachments. */
+				__( 'Attachments (%d)', 'wpv-wml' ),
+				attachmentCount
+			),
+		},
+		{
+			name: 'history',
+			title: sprintf(
+				/* translators: %d: number of resends and forwards. */
+				__( 'History (%d)', 'wpv-wml' ),
+				historyCount
+			),
+		},
+	];
+
+	return (
+		<>
+			<p className="wml-detail-summary">
+				<span>{ detail.recipients.join( ', ' ) }</span>
+				<span>{ detail.date ?? __( 'Unknown', 'wpv-wml' ) }</span>
+				<StatusBadge status={ status } />
+			</p>
+			{ detail.read_only && (
+				<Notice status="info" isDismissible={ false }>
+					{ __(
+						'This email is in the old table, which is read-only. It was logged by an earlier version that did not record its source or failures.',
+						'wpv-wml'
+					) }
+				</Notice>
+			) }
+			{ ( status.tone === 'error' || status.tone === 'warning' ) && (
+				<Notice
+					status={ status.tone === 'error' ? 'error' : 'warning' }
+					isDismissible={ false }
+				>
+					{ status.detail }
+				</Notice>
+			) }
+			{ ! detail.read_only && replayBlocker( detail ) && (
+				<Notice status="warning" isDismissible={ false }>
+					{ blockerText( replayBlocker( detail ) ?? '' ) }
+				</Notice>
+			) }
+			<TabPanel
+				className="wml-detail-tabs"
+				tabs={ tabs }
+				initialTabName={ tab }
+				onSelect={ onTab }
+			>
+				{ ( shown ) => (
+					<DetailTab
+						name={ shown.name }
+						detail={ detail }
+						preview={ preview }
+						onOpenEmail={ onOpenEmail }
+					/>
+				) }
+			</TabPanel>
+		</>
+	);
+}
+
+function DetailTab( {
+	name,
+	detail,
+	preview,
+	onOpenEmail,
+}: {
+	name: string;
+	detail: Detail;
+	preview: string | null;
+	onOpenEmail?: ( id: number ) => void;
+} ) {
+	const notLogged = (
+		<p className="wml-not-logged">
+			{ __(
+				'Content not logged (privacy rule): the message, headers and attachments of this email were not stored.',
+				'wpv-wml'
+			) }
+		</p>
+	);
+	switch ( name ) {
+		case 'details':
+			return (
+				<dl className="wml-fields">
+					<dt>{ __( 'Date', 'wpv-wml' ) }</dt>
+					<dd>{ detail.date ?? __( 'Unknown', 'wpv-wml' ) }</dd>
+					<dt>{ __( 'To', 'wpv-wml' ) }</dt>
+					<dd>{ detail.recipients.join( ', ' ) }</dd>
+					<dt>{ __( 'Status', 'wpv-wml' ) }</dt>
+					<dd>
+						<StatusBadge status={ rowStatus( detail ) } />
+						<p className="description">
+							{ rowStatus( detail ).detail }
+						</p>
+					</dd>
+					<dt>{ __( 'Source', 'wpv-wml' ) }</dt>
+					<dd>{ rowSource( detail ) }</dd>
+					<dt>{ __( 'Sent from', 'wpv-wml' ) }</dt>
+					<dd>{ rowContext( detail ) }</dd>
+				</dl>
+			);
+		case 'headers':
+			if ( detail.content_not_logged ) {
+				return notLogged;
+			}
+			return detail.headers.length === 0 ? (
+				<p>{ __( 'None', 'wpv-wml' ) }</p>
+			) : (
+				<pre className="wml-headers">
+					{ detail.headers.join( '\n' ) }
+				</pre>
+			);
+		case 'attachments':
+			return detail.content_not_logged ? (
+				notLogged
+			) : (
+				<Attachments detail={ detail } />
+			);
+		case 'history':
+			return detail.history ? (
+				<ReplayHistory
+					history={ detail.history }
+					onOpenEmail={ onOpenEmail }
+				/>
+			) : (
+				<p>{ __( 'No resends or forwards.', 'wpv-wml' ) }</p>
+			);
+		default:
+			if ( detail.content_not_logged ) {
+				return notLogged;
+			}
+			return preview ? (
+				<iframe
+					className="wml-preview"
+					title={ __( 'Email body preview', 'wpv-wml' ) }
+					src={ preview }
+					sandbox=""
+					referrerPolicy="no-referrer"
+				/>
+			) : (
+				<Notice status="warning" isDismissible={ false }>
+					{ __( 'The preview is not available.', 'wpv-wml' ) }
+				</Notice>
+			);
+	}
 }
 
 /*
@@ -243,7 +413,7 @@ function ReplayHistory( {
 	onOpenEmail?: ( id: number ) => void;
 } ) {
 	if ( ! history.origin && history.replays.length === 0 ) {
-		return null;
+		return <p>{ __( 'No resends or forwards.', 'wpv-wml' ) }</p>;
 	}
 	const link = ( entry: HistoryEntry, text: string ) =>
 		entry.state === 'linked' && entry.id !== null && onOpenEmail ? (
@@ -257,7 +427,6 @@ function ReplayHistory( {
 
 	return (
 		<>
-			<h2>{ __( 'Resend history', 'wpv-wml' ) }</h2>
 			{ history.origin && (
 				<p className="wml-history-origin">
 					{ sprintf(
@@ -312,42 +481,11 @@ function kindText( kind: string ): string {
 }
 
 /*
- * The message preview, headers and attachments of an email whose content was logged.
+ * The attachments and inline images of an email whose content was logged.
  */
-function DetailContent( {
-	detail,
-	preview,
-}: {
-	detail: Detail;
-	preview: string | null;
-} ) {
+function Attachments( { detail }: { detail: Detail } ) {
 	return (
 		<>
-			<h2>{ __( 'Message', 'wpv-wml' ) }</h2>
-			{ preview ? (
-				<iframe
-					className="wml-preview"
-					title={ __( 'Email body preview', 'wpv-wml' ) }
-					src={ preview }
-					sandbox=""
-					referrerPolicy="no-referrer"
-				/>
-			) : (
-				<Notice status="warning" isDismissible={ false }>
-					{ __( 'The preview is not available.', 'wpv-wml' ) }
-				</Notice>
-			) }
-
-			<h2>{ __( 'Headers', 'wpv-wml' ) }</h2>
-			{ detail.headers.length === 0 ? (
-				<p>{ __( 'None', 'wpv-wml' ) }</p>
-			) : (
-				<pre className="wml-headers">
-					{ detail.headers.join( '\n' ) }
-				</pre>
-			) }
-
-			<h2>{ __( 'Attachments', 'wpv-wml' ) }</h2>
 			{ detail.attachments.length === 0 && detail.embeds.length === 0 ? (
 				<p>{ __( 'None', 'wpv-wml' ) }</p>
 			) : (

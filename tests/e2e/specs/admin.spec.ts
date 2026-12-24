@@ -272,13 +272,15 @@ test( 'resends only to the confirmed recipient', async ( { page } ) => {
 		.getByRole( 'button', { name: 'Plain notice', exact: true } )
 		.click();
 	const original = page.getByRole( 'dialog', { name: 'Plain notice' } );
-	await expect( original ).toContainText( 'Resend history' );
+	await original.getByRole( 'tab', { name: 'History (1)' } ).click();
 	await expect( original ).toContainText( 'Resent by' );
 	await expectAccessible( page );
-	// Beta test bug 2: scrolled to the end, the panel's action buttons are
-	// inside the panel, not clipped below it.
-	const actions = original.locator( '.wml-detail-actions' );
-	await actions.scrollIntoViewIfNeeded();
+	// Beta test bug 2 and D63: the action buttons sit in a fixed footer,
+	// inside the panel, without scrolling.
+	const actions = original.locator(
+		'.wml-detail-footer .wml-detail-actions'
+	);
+	await expect( actions ).toBeInViewport();
 	const edges = await actions.evaluate( ( element ) => {
 		const panel = element.closest( '.wml-detail-panel' );
 		return {
