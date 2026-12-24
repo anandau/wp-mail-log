@@ -44,6 +44,34 @@ async function render() {
 	} );
 }
 
+/**
+ * The top pager's control: a button when usable, a disabled span when not.
+ *
+ * @param label The control's accessible name, e.g. "Next page".
+ */
+function pagerStep( label: string ): { disabled: boolean; el: HTMLElement } {
+	const pager = container.querySelector( '.wml-tablenav' ) as HTMLElement;
+	const found = pager.querySelector< HTMLElement >(
+		`button[aria-label="${ label }"]`
+	);
+	if ( found ) {
+		return { disabled: false, el: found };
+	}
+	const symbol = {
+		'First page': '«',
+		'Previous page': '‹',
+		'Next page': '›',
+		'Last page': '»',
+	}[ label ];
+	const span = [
+		...pager.querySelectorAll< HTMLElement >( '.tablenav-pages-navspan' ),
+	].find( ( element ) => element.textContent === symbol );
+	if ( ! span ) {
+		throw new Error( `No pager control ${ label }` );
+	}
+	return { disabled: true, el: span };
+}
+
 function button( name: string ): HTMLButtonElement {
 	// An open dialog's buttons first: rows repeat names such as "Resend".
 	const scope =
@@ -95,6 +123,12 @@ async function type( input: HTMLInputElement, text: string ) {
 		)?.set?.call( input, text );
 		input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 	} );
+}
+
+function currentPage( position = 'top' ): HTMLInputElement {
+	return container.querySelector(
+		`#wml-current-page-${ position }`
+	) as HTMLInputElement;
 }
 
 function lastPath(): string {
@@ -156,7 +190,7 @@ describe( 'App', () => {
 		expect( rows[ 1 ]?.textContent ).toContain( 'Not tracked' );
 		expect( rows[ 1 ]?.textContent ).toContain( 'Old table' );
 		expect( rows[ 1 ]?.querySelector( 'input[type=checkbox]' ) ).toBeNull();
-		expect( container.textContent ).toContain( '1–2 of 2' );
+		expect( container.textContent ).toContain( '2 emails' );
 	} );
 
 	it( 'marks emails whose attachments can no longer be sent (Phase 2, 2G)', async () => {
@@ -177,26 +211,84 @@ describe( 'App', () => {
 		expect( rows[ 1 ]?.querySelector( '.wml-missing-tag' ) ).toBeNull();
 	} );
 
-	it( 'steps to older and newer pages one at a time', async () => {
+	it( 'steps to the next and previous pages', async () => {
 		const many = Array.from( { length: 20 }, ( _, index ) =>
 			summary( { id: 100 - index } )
 		);
 		fetchMock.mockResolvedValue( page( many, 45 ) );
 		await render();
-		expect( button( 'Newer' ).disabled ).toBe( true );
+		expect( pagerStep( 'Previous page' ).disabled ).toBe( true );
 
-		await click( button( 'Older' ) );
+		await click( pagerStep( 'Next page' ).el );
 		expect( lastPath() ).toBe( '/wml/v2/logs?page=2&per_page=20' );
-		expect( container.textContent ).toContain( '21–40 of 45' );
+		expect( container.textContent ).toContain( '45 emails' );
+		expect( currentPage().value ).toBe( '2' );
+		expect( container.textContent ).toContain( 'of 3' );
 
-		await click( button( 'Newer' ) );
+		await click( pagerStep( 'Previous page' ).el );
 		expect( lastPath() ).toBe( '/wml/v2/logs?page=1&per_page=20' );
 	} );
 
-	it( 'disables Older on the last page', async () => {
+	it( 'shows WordPress pagination above and below the list (D62)', async () => {
+		const many = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValue( page( many, 75 ) );
+		await render();
+
+		expect( container.querySelectorAll( '.tablenav-pages' ) ).toHaveLength(
+			2
+		);
+		expect( currentPage( 'top' ).value ).toBe( '1' );
+		expect( currentPage( 'bottom' ).value ).toBe( '1' );
+		expect( container.textContent ).toContain( '75 emails' );
+		expect( container.textContent ).toContain( 'of 4' );
+		expect( pagerStep( 'First page' ).disabled ).toBe( true );
+
+		await click( pagerStep( 'Last page' ).el );
+		expect( lastPath() ).toBe( '/wml/v2/logs?page=4&per_page=20' );
+		expect( currentPage( 'bottom' ).value ).toBe( '4' );
+
+		await click( pagerStep( 'First page' ).el );
+		expect( lastPath() ).toBe( '/wml/v2/logs?page=1&per_page=20' );
+	} );
+
+	it( 'goes to a typed page number, kept within the pages (D62)', async () => {
+		const many = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValue( page( many, 75 ) );
+		await render();
+
+		const enter = async ( input: HTMLInputElement, text: string ) => {
+			await type( input, text );
+			await act( async () => {
+				input.dispatchEvent(
+					new KeyboardEvent( 'keydown', {
+						key: 'Enter',
+						bubbles: true,
+					} )
+				);
+			} );
+		};
+
+		await enter( currentPage( 'bottom' ), '3' );
+		expect( lastPath() ).toBe( '/wml/v2/logs?page=3&per_page=20' );
+		expect( currentPage( 'top' ).value ).toBe( '3' );
+
+		await enter( currentPage(), '99' );
+		expect( lastPath() ).toBe( '/wml/v2/logs?page=4&per_page=20' );
+
+		const calls = fetchMock.mock.calls.length;
+		await enter( currentPage(), 'abc' );
+		expect( fetchMock.mock.calls.length ).toBe( calls );
+		expect( currentPage().value ).toBe( '4' );
+	} );
+
+	it( 'disables Next page on the last page', async () => {
 		fetchMock.mockResolvedValueOnce( page() );
 		await render();
-		expect( button( 'Older' ).disabled ).toBe( true );
+		expect( pagerStep( 'Next page' ).disabled ).toBe( true );
 	} );
 
 	it( 'opens an email with its body in a sandboxed preview frame, never inline', async () => {
@@ -481,21 +573,21 @@ describe( 'App', () => {
 		] );
 	} );
 
-	it( 'offers Older after a full page even when the cached total says it is the last (F1)', async () => {
+	it( 'offers Next page after a full page even when the cached total says it is the last (F1)', async () => {
 		const full = Array.from( { length: 20 }, ( _, index ) =>
 			summary( { id: 100 - index } )
 		);
 		fetchMock.mockResolvedValueOnce( page( full, 20 ) );
 		await render();
-		expect( button( 'Older' ).disabled ).toBe( false );
+		expect( pagerStep( 'Next page' ).disabled ).toBe( false );
 
 		const late = summary( { id: 3, subject: 'Late arrival' } );
 		fetchMock.mockResolvedValueOnce( { ...page( [ late ], 20 ), page: 2 } );
-		await click( button( 'Older' ) );
+		await click( pagerStep( 'Next page' ).el );
 		expect( lastPath() ).toBe( '/wml/v2/logs?page=2&per_page=20' );
 		expect( container.textContent ).toContain( 'Late arrival' );
-		expect( container.textContent ).toContain( '21–21 of 21' );
-		expect( button( 'Older' ).disabled ).toBe( true );
+		expect( container.textContent ).toContain( '21 emails' );
+		expect( pagerStep( 'Next page' ).disabled ).toBe( true );
 	} );
 
 	it( 'ends safely on an empty page past the last email (F1)', async () => {
@@ -506,14 +598,14 @@ describe( 'App', () => {
 		await render();
 		await chooseDelete();
 		fetchMock.mockResolvedValueOnce( { ...page( [], 20 ), page: 2 } );
-		await click( button( 'Older' ) );
+		await click( pagerStep( 'Next page' ).el );
 
 		expect( fetchMock ).toHaveBeenCalledTimes( 2 );
 		expect( container.textContent ).toContain(
-			'There are no older emails'
+			'There are no emails on this page.'
 		);
-		expect( button( 'Older' ).disabled ).toBe( true );
-		expect( button( 'Newer' ).disabled ).toBe( false );
+		expect( pagerStep( 'Next page' ).disabled ).toBe( true );
+		expect( pagerStep( 'Previous page' ).disabled ).toBe( false );
 		expect( bulkApply().disabled ).toBe( true );
 	} );
 
@@ -583,7 +675,7 @@ describe( 'App', () => {
 		expect( boxes.length ).toBe( 21 );
 		expect( boxes.every( ( box ) => box.disabled ) ).toBe( true );
 		expect( bulkApply().disabled ).toBe( true );
-		expect( button( 'Older' ).disabled ).toBe( true );
+		expect( pagerStep( 'Next page' ).disabled ).toBe( true );
 
 		await act( async () => {
 			resolve( page( full, 45 ) );

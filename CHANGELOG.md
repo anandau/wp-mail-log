@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The email list uses WordPress's own pagination, above and below the list: the number of emails, first and previous page, a page number you can type, next and last page (replaces Newer and Older).
+
 ## [2.0.0-beta.6] - beta
 
 ### Changed

@@ -552,3 +552,19 @@
 .wml-admin .components-notice .components-button.is-secondary {
 	background: #fff;
 }
+/* WordPress pagination (D62): core's .tablenav styles, without its float and fixed height. */
+.wml-admin .wml-tablenav {
+	clear: none;
+	height: auto;
+	margin: 0;
+	padding: 0;
+}
+.wml-admin .wml-tablenav .tablenav-pages {
+	float: none;
+	margin: 0;
+}
+.wml-admin .wml-pager-bottom {
+	display: flex;
+	justify-content: flex-end;
+	margin: 8px 0 0;
+}
