@@ -448,7 +448,7 @@ final class ForwardUploads {
 		if ( null === $base || ! self::is_token( $token ) ) {
 			return false;
 		}
-		$folder = $base . '/' . $token;
+		$folder  = $base . '/' . $token;
 		$entries = is_dir( $folder ) ? scandir( $folder ) : false;
 		foreach ( is_array( $entries ) ? $entries : array() as $entry ) {
 			if ( is_file( $folder . '/' . $entry ) ) {

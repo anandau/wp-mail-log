@@ -602,8 +602,7 @@ final class D64ForwardUploadsTest extends V2TestCase {
 		$this->assertFileExists( $kept[2]['path'], 'Not in the first batch.' );
 		$this->assertSame( 1, $service->sweep( $later ) );
 		$this->assertFileDoesNotExist( $kept[2]['path'] );
-		$this->assertSame( array( $kept[0]['token'], $kept[1]['token'] ), array_values( array_intersect( self::pending(), array( $kept[0]['token'], $kept[1]['token'] ) ) ) );
-		$this->assertCount( 2, self::pending(), 'The stuck ones stay noted for retries.' );
+		$this->assertEqualsCanonicalizing( array( $kept[0]['token'], $kept[1]['token'] ), self::pending(), 'The stuck ones stay noted for retries.' );
 		$this->assertSame( 0, (int) get_option( ForwardUploads::CURSOR ), 'Starts over after the end.' );
 	}
 }
