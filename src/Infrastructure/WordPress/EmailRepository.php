@@ -789,9 +789,9 @@ final class EmailRepository {
 	 * Failure in request when another call of its request failed, Logged
 	 * otherwise. New emails are never `old`.
 	 *
-	 * @param string    $status   `logged`, `failed`, `request` or `old`.
-	 * @param string[]  $requests Request IDs with a stored failure.
-	 * @param int[]     $failed   IDs of emails with the Failed label.
+	 * @param string   $status   `logged`, `failed`, `request` or `old`.
+	 * @param string[] $requests Request IDs with a stored failure.
+	 * @param int[]    $failed   IDs of emails with the Failed label.
 	 * @return array{0: literal-string, 1: list<string>}
 	 *
 	 * @phpstan-param list<string> $requests
@@ -872,9 +872,9 @@ final class EmailRepository {
 	 * Source and Status conditions (D65) compare the stored source and the
 	 * Status badge; `old` matches no new email.
 	 *
-	 * @param LogQuery  $query    Validated query.
-	 * @param string[]  $requests Request IDs with a stored failure.
-	 * @param int[]     $failed   IDs of emails with the Failed label.
+	 * @param LogQuery $query    Validated query.
+	 * @param string[] $requests Request IDs with a stored failure.
+	 * @param int[]    $failed   IDs of emails with the Failed label.
 	 * @return array{0: literal-string, 1: list<string>}
 	 *
 	 * @phpstan-param list<string> $requests

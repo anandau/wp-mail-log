@@ -32,7 +32,7 @@ final class D65SourceStatusFilterTest extends V2TestCase {
 	/**
 	 * WordPress core's stored source.
 	 */
-	private const CORE = 'core:' . 'wordpress';
+	private const CORE = 'core:wordpress'; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- The stored slug.
 
 	private const R1 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 	private const R2 = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
