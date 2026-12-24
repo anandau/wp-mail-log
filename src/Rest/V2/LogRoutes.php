@@ -170,7 +170,7 @@ final class LogRoutes {
 			),
 		);
 		foreach ( array(
-			'/logs/(?P<id>\d+)/attachments/(?P<index>\d+)'    => 'log_attachment',
+			'/logs/(?P<id>\d+)/attachments/(?P<index>\d+)' => 'log_attachment',
 			'/old-log/(?P<id>\d+)/attachments/(?P<index>\d+)' => 'old_entry_attachment',
 		) as $route => $callback ) {
 			register_rest_route(
@@ -391,7 +391,7 @@ final class LogRoutes {
 	 * sent as `files[]` or under their own names (D64).
 	 *
 	 * @param array<mixed> $params File parameters.
-	 * @return list<array<string, mixed>>
+	 * @return list<array<mixed>>
 	 */
 	private static function uploaded( array $params ): array {
 		$out = array();
@@ -422,9 +422,11 @@ final class LogRoutes {
 	 * @param string          $type        `resend` or `forward`.
 	 * @param string[]        $to          Recipients.
 	 * @param string[]        $attachments Attachment references.
+	 * @param array<mixed>    $uploads     Uploaded files (forward only, D64).
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 * @phpstan-param list<string> $to
 	 * @phpstan-param list<string> $attachments
+	 * @phpstan-param list<array<mixed>> $uploads
 	 */
 	private function replay_log( WP_REST_Request $request, string $type, array $to, array $attachments, array $uploads = array() ): WP_REST_Response|WP_Error {
 		$found = $this->logs->email( self::id( $request ) );

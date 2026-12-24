@@ -49,8 +49,9 @@ final class ForwardUploads {
 	/**
 	 * Creates the store.
 	 *
-	 * @param \Closure(string): ?bool               $referenced Whether an email in the log names a folder (null on a database error).
+	 * @param \Closure                              $referenced Whether an email in the log names a folder (null on a database error).
 	 * @param (callable(string, string): bool)|null $mover      Upload mover, injectable for tests.
+	 * @phpstan-param \Closure(string): ?bool $referenced
 	 */
 	public function __construct(
 		private readonly \Closure $referenced,

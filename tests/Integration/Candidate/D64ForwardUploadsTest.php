@@ -363,7 +363,7 @@ final class D64ForwardUploadsTest extends V2TestCase {
 	 */
 	public function test_old_table_attachment(): void {
 		$ref = $this->upload_file( 'wml-d64/old.txt' );
-		$id  = $this->insert_legacy( array( 'attachments_file' => $ref ) );
+		$id  = $this->insert_legacy( array( 'attachments_file' => '/' . $ref ) );
 
 		$response = $this->get( "/wml/v2/old-log/{$id}/attachments/0" );
 		$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
