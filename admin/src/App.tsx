@@ -692,13 +692,14 @@ export function App() {
 						<Button
 							__next40pxDefaultSize
 							variant="tertiary"
+							icon="update"
+							label={ __( 'Refresh', 'wpv-wml' ) }
+							showTooltip
 							disabled={ loading }
 							onClick={ () =>
 								setReload( ( current ) => current + 1 )
 							}
-						>
-							{ __( 'Refresh', 'wpv-wml' ) }
-						</Button>
+						/>
 					</Flex>
 				</FlexItem>
 			</Flex>

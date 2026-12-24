@@ -131,6 +131,12 @@ function currentPage( position = 'top' ): HTMLInputElement {
 	) as HTMLInputElement;
 }
 
+function refreshButton(): HTMLButtonElement {
+	return container.querySelector(
+		'button[aria-label="Refresh"]'
+	) as HTMLButtonElement;
+}
+
 function lastPath(): string {
 	const all = paths();
 	return all[ all.length - 1 ] ?? '';
@@ -624,7 +630,7 @@ describe( 'App', () => {
 		fetchMock.mockResolvedValueOnce(
 			page( [ summary( { id: 9, subject: 'Newer arrival' } ) ] )
 		);
-		await click( button( 'Refresh' ) );
+		await click( refreshButton() );
 
 		expect( container.textContent ).toContain( 'Newer arrival' );
 		expect( bulkApply().disabled ).toBe( true );
@@ -636,7 +642,7 @@ describe( 'App', () => {
 
 		// The dropped selection does not come back with the row.
 		fetchMock.mockResolvedValueOnce( page( [ first ] ) );
-		await click( button( 'Refresh' ) );
+		await click( refreshButton() );
 		expect(
 			container.querySelector< HTMLInputElement >(
 				'tbody input[type=checkbox]'
@@ -665,7 +671,7 @@ describe( 'App', () => {
 				resolve = done;
 			} )
 		);
-		await click( button( 'Refresh' ) );
+		await click( refreshButton() );
 
 		const boxes = [
 			...container.querySelectorAll< HTMLInputElement >(
@@ -702,7 +708,7 @@ describe( 'App', () => {
 				slow = done;
 			} )
 		);
-		await click( button( 'Refresh' ) );
+		await click( refreshButton() );
 		fetchMock.mockResolvedValueOnce(
 			page( [ summary( { id: 2, subject: 'Current' } ) ] )
 		);
