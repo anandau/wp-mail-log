@@ -315,6 +315,33 @@ describe( 'App', () => {
 		expect( fetchMock.mock.calls.length ).toBe( calls );
 	} );
 
+	it( 'keeps the bottom pager and its focus on an empty later page (PR #63 F1)', async () => {
+		const full = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValueOnce( page( full, 20 ) );
+		await render();
+
+		const next = pagerStep( 'Next page', 'bottom' ).el;
+		next.focus();
+		fetchMock.mockResolvedValueOnce( { ...page( [], 20 ), page: 2 } );
+		await click( next );
+		expect( container.textContent ).toContain(
+			'There are no emails on this page.'
+		);
+		expect( next.isConnected ).toBe( true );
+		expect( container.ownerDocument.activeElement ).toBe( next );
+		expect( pagerStep( 'Next page', 'bottom' ).disabled ).toBe( true );
+
+		const previous = pagerStep( 'Previous page', 'bottom' ).el;
+		previous.focus();
+		fetchMock.mockResolvedValueOnce( page( full, 20 ) );
+		await click( previous );
+		expect( lastPath() ).toBe( '/wml/v2/logs?page=1&per_page=20' );
+		expect( container.ownerDocument.activeElement ).toBe( previous );
+		expect( currentPage( 'bottom' ).value ).toBe( '1' );
+	} );
+
 	it( 'keeps focus on the pager when a page fails to load (PR #63 F1)', async () => {
 		const many = Array.from( { length: 20 }, ( _, index ) =>
 			summary( { id: 100 - index } )

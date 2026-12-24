@@ -757,7 +757,8 @@ export function App() {
 				/>
 			) }
 
-			{ items.length > 0 && (
+			{ /* Always shown once loaded, as in core, so a focused control is never removed (PR #63 F1). */ }
+			{ list && (
 				<div className="wml-pager-bottom">
 					<Pager
 						position="bottom"
