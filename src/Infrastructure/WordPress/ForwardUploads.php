@@ -32,6 +32,11 @@ namespace WPVibes\WPMailLog\Infrastructure\WordPress;
  * hand or by the clean-up setting), or by the hourly sweep, which finishes
  * any check that failed or was cut short. A resend, or a forward including a
  * kept file, sends a fresh copy, so most folders have a single owner.
+ *
+ * Accepted limit (D64 amendment 2): if an owner row cannot be written when
+ * an email is logged and the folder has another owner, deleting that other
+ * email removes the folder; the remaining email then shows the attachment as
+ * missing. A full read of the log before each removal was declined.
  */
 final class ForwardUploads {
 
