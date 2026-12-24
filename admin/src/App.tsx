@@ -33,6 +33,7 @@ import { ExportDialog } from './components/ExportDialog';
 import { FailurePanel } from './components/FailurePanel';
 import { Filters } from './components/Filters';
 import { LogTable, rowKey } from './components/LogTable';
+import { Pager } from './components/Pager';
 import { ReplayDialog } from './components/ReplayDialog';
 import {
 	EMPTY_FILTERS,
@@ -83,10 +84,10 @@ function initialFilters(): ListFilters {
  * Filters button, and whatever is applied shows as removable chips. Filters
  * are kept in the page address. Each row carries its own actions.
  *
- * Pages are reached one step at a time ("Newer" and "Older"), so no request
- * jumps deep into a large log. The total can briefly undercount new emails
- * (LogList caches it), so it is never taken as proof that no older page
- * exists: a full page always offers "Older". Selections only ever hold rows
+ * Pages use WordPress's own pagination above and below the list (D62):
+ * first, previous, a page number to type, next, last. The total can briefly
+ * undercount new emails (LogList caches it), so it is never taken as proof
+ * that no later page exists: a full page always offers "Next page". Selections only ever hold rows
  * of the page last loaded, and rows cannot be selected or deleted while
  * another page is loading.
  */
@@ -217,7 +218,6 @@ export function App() {
 	}, [ searchText, filters, applyFilters ] );
 
 	const items = list?.items ?? [];
-	const first = items.length === 0 ? 0 : ( page - 1 ) * perPage + 1;
 	const last = ( page - 1 ) * perPage + items.length;
 	const total = Math.max( list?.total ?? 0, last );
 	const hasOlder =
@@ -658,33 +658,18 @@ export function App() {
 				</FlexItem>
 				<FlexItem>
 					<Flex gap={ 2 } align="center" wrap>
-						<span aria-live="polite">
-							{ loading && <Spinner /> }
-							{ ! loading &&
-								sprintf(
-									/* translators: 1: first row, 2: last row, 3: total emails. */
-									__( '%1$d–%2$d of %3$d', 'wpv-wml' ),
-									first,
-									last,
-									total
-								) }
-						</span>
-						<Button
-							__next40pxDefaultSize
-							variant="secondary"
-							disabled={ loading || page <= 1 }
-							onClick={ () => go( page - 1 ) }
-						>
-							{ __( 'Newer', 'wpv-wml' ) }
-						</Button>
-						<Button
-							__next40pxDefaultSize
-							variant="secondary"
-							disabled={ loading || ! hasOlder }
-							onClick={ () => go( page + 1 ) }
-						>
-							{ __( 'Older', 'wpv-wml' ) }
-						</Button>
+						{ loading && <Spinner /> }
+						{ list && (
+							<Pager
+								position="top"
+								page={ page }
+								perPage={ perPage }
+								total={ total }
+								hasNext={ hasOlder }
+								disabled={ loading }
+								onGo={ go }
+							/>
+						) }
 						<SelectControl
 							__next40pxDefaultSize
 							__nextHasNoMarginBottom
@@ -707,13 +692,14 @@ export function App() {
 						<Button
 							__next40pxDefaultSize
 							variant="tertiary"
+							icon="update"
+							label={ __( 'Refresh', 'wpv-wml' ) }
+							showTooltip
 							disabled={ loading }
 							onClick={ () =>
 								setReload( ( current ) => current + 1 )
 							}
-						>
-							{ __( 'Refresh', 'wpv-wml' ) }
-						</Button>
+						/>
 					</Flex>
 				</FlexItem>
 			</Flex>
@@ -726,11 +712,17 @@ export function App() {
 
 			{ ! loadError && list && items.length === 0 && ! loading && (
 				<p className="wml-empty">
-					{ page > 1 &&
-						__(
-							'There are no older emails. Use “Newer” to go back.',
-							'wpv-wml'
-						) }
+					{ page > 1 && (
+						<>
+							{ __(
+								'There are no emails on this page.',
+								'wpv-wml'
+							) }{ ' ' }
+							<Button variant="link" onClick={ () => go( 1 ) }>
+								{ __( 'Go to the first page', 'wpv-wml' ) }
+							</Button>
+						</>
+					) }
 					{ page === 1 &&
 						( narrowed ? (
 							<>
@@ -763,6 +755,21 @@ export function App() {
 					onReplay={ replayRow }
 					onDelete={ ( item ) => setPendingDelete( [ item ] ) }
 				/>
+			) }
+
+			{ /* Always shown once loaded, as in core, so a focused control is never removed (PR #63 F1). */ }
+			{ list && (
+				<div className="wml-pager-bottom">
+					<Pager
+						position="bottom"
+						page={ page }
+						perPage={ perPage }
+						total={ total }
+						hasNext={ hasOlder }
+						disabled={ loading }
+						onGo={ go }
+					/>
+				</div>
 			) }
 
 			{ open && (
