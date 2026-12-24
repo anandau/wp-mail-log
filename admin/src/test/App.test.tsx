@@ -45,31 +45,25 @@ async function render() {
 }
 
 /**
- * The top pager's control: a button when usable, a disabled span when not.
+ * A pager control; `disabled` is its aria-disabled state.
  *
- * @param label The control's accessible name, e.g. "Next page".
+ * @param label    The control's accessible name, e.g. "Next page".
+ * @param position Which pager: "top" or "bottom".
  */
-function pagerStep( label: string ): { disabled: boolean; el: HTMLElement } {
-	const pager = container.querySelector( '.wml-tablenav' ) as HTMLElement;
-	const found = pager.querySelector< HTMLElement >(
-		`button[aria-label="${ label }"]`
+function pagerStep(
+	label: string,
+	position = 'top'
+): { disabled: boolean; el: HTMLButtonElement } {
+	const found = container.querySelector< HTMLButtonElement >(
+		`.wml-tablenav.${ position } button[aria-label="${ label }"]`
 	);
-	if ( found ) {
-		return { disabled: false, el: found };
-	}
-	const symbol = {
-		'First page': '«',
-		'Previous page': '‹',
-		'Next page': '›',
-		'Last page': '»',
-	}[ label ];
-	const span = [
-		...pager.querySelectorAll< HTMLElement >( '.tablenav-pages-navspan' ),
-	].find( ( element ) => element.textContent === symbol );
-	if ( ! span ) {
+	if ( ! found ) {
 		throw new Error( `No pager control ${ label }` );
 	}
-	return { disabled: true, el: span };
+	return {
+		disabled: found.getAttribute( 'aria-disabled' ) === 'true',
+		el: found,
+	};
 }
 
 function button( name: string ): HTMLButtonElement {
@@ -257,6 +251,85 @@ describe( 'App', () => {
 
 		await click( pagerStep( 'First page' ).el );
 		expect( lastPath() ).toBe( '/wml/v2/logs?page=1&per_page=20' );
+	} );
+
+	it( 'keeps keyboard focus on the pager while pages load (PR #63 F1)', async () => {
+		const many = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValueOnce( page( many, 75 ) );
+		await render();
+
+		for ( const position of [ 'top', 'bottom' ] ) {
+			// An interior page: the request is held open, then answered.
+			let resolve: ( value: unknown ) => void = () => undefined;
+			fetchMock.mockReturnValueOnce(
+				new Promise( ( done ) => {
+					resolve = done;
+				} )
+			);
+			const next = pagerStep( 'Next page', position ).el;
+			next.focus();
+			await click( next );
+			expect( container.ownerDocument.activeElement ).toBe( next );
+			expect( pagerStep( 'Next page', position ).disabled ).toBe( true );
+			expect( next.isConnected ).toBe( true );
+			await act( async () => {
+				resolve( { ...page( many, 75 ), page: 2 } );
+			} );
+			expect( container.ownerDocument.activeElement ).toBe( next );
+			expect( pagerStep( 'Next page', position ).disabled ).toBe( false );
+
+			// Keyboard use goes on: the same button steps again.
+			fetchMock.mockResolvedValueOnce( { ...page( many, 75 ), page: 3 } );
+			await click( next );
+			expect( lastPath() ).toBe( '/wml/v2/logs?page=3&per_page=20' );
+			expect( container.ownerDocument.activeElement ).toBe( next );
+
+			fetchMock.mockResolvedValueOnce( page( many, 75 ) );
+			await click( pagerStep( 'First page', position ).el );
+		}
+	} );
+
+	it( 'keeps focus on a control that reaches the last page (PR #63 F1)', async () => {
+		const many = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValueOnce( page( many, 75 ) );
+		await render();
+
+		const last = pagerStep( 'Last page' ).el;
+		last.focus();
+		fetchMock.mockResolvedValueOnce( {
+			...page( many.slice( 0, 15 ), 75 ),
+			page: 4,
+		} );
+		await click( last );
+		expect( currentPage().value ).toBe( '4' );
+		expect( container.ownerDocument.activeElement ).toBe( last );
+		expect( pagerStep( 'Last page' ).disabled ).toBe( true );
+
+		// An unavailable control ignores activation.
+		const calls = fetchMock.mock.calls.length;
+		await click( last );
+		expect( fetchMock.mock.calls.length ).toBe( calls );
+	} );
+
+	it( 'keeps focus on the pager when a page fails to load (PR #63 F1)', async () => {
+		const many = Array.from( { length: 20 }, ( _, index ) =>
+			summary( { id: 100 - index } )
+		);
+		fetchMock.mockResolvedValueOnce( page( many, 75 ) );
+		await render();
+
+		const next = pagerStep( 'Next page', 'bottom' ).el;
+		next.focus();
+		fetchMock.mockRejectedValueOnce( {
+			code: 'server_error',
+			message: 'Server error',
+		} );
+		await click( next );
+		expect( container.ownerDocument.activeElement ).toBe( next );
 	} );
 
 	it( 'goes to a typed page number, kept within the pages (D62)', async () => {

@@ -48,30 +48,36 @@ export function Pager( {
 		}
 	};
 
+	// Every control stays a focusable button, so keyboard focus is never lost
+	// while a page loads or when a control reaches the first or last page
+	// (PR #63 review F1). Unavailable ones are aria-disabled, styled with
+	// core's .disabled class, and ignore activation.
 	const step = (
 		label: string,
 		symbol: string,
 		className: string,
 		to: number,
 		enabled: boolean
-	) =>
-		enabled && ! disabled ? (
+	) => {
+		const usable = enabled && ! disabled;
+		return (
 			<button
 				type="button"
-				className={ `button ${ className }` }
+				className={ `button ${ className }${
+					usable ? '' : ' disabled'
+				}` }
 				aria-label={ label }
-				onClick={ () => onGo( to ) }
+				aria-disabled={ ! usable }
+				onClick={ () => {
+					if ( usable ) {
+						onGo( to );
+					}
+				} }
 			>
 				<span aria-hidden="true">{ symbol }</span>
 			</button>
-		) : (
-			<span
-				className="tablenav-pages-navspan button disabled"
-				aria-hidden="true"
-			>
-				{ symbol }
-			</span>
 		);
+	};
 
 	const inputId = `wml-current-page-${ position }`;
 	// Core styles pagination only inside .tablenav.
@@ -118,13 +124,14 @@ export function Pager( {
 							inputMode="numeric"
 							size={ Math.max( 1, String( pages ).length ) }
 							value={ typed }
-							disabled={ disabled }
+							readOnly={ disabled }
+							aria-disabled={ disabled }
 							aria-describedby={ `${ inputId }-of` }
 							onChange={ ( event ) =>
 								setTyped( event.target.value )
 							}
 							onKeyDown={ ( event ) => {
-								if ( event.key === 'Enter' ) {
+								if ( event.key === 'Enter' && ! disabled ) {
 									event.preventDefault();
 									jump();
 								}
