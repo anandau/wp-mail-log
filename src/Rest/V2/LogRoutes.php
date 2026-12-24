@@ -24,6 +24,7 @@ use WPVibes\WPMailLog\Application\Replay\ReplayHistory;
 use WPVibes\WPMailLog\Application\Replay\ReplayService;
 use WPVibes\WPMailLog\Infrastructure\WordPress\PreviewDocument;
 use WPVibes\WPMailLog\Infrastructure\WordPress\SiteUploads;
+use WPVibes\WPMailLog\Infrastructure\WordPress\SourceResolver;
 
 /**
  * Routes, all for `manage_options` users:
@@ -180,6 +181,17 @@ final class LogRoutes {
 						),
 						'attachments' => array( 'default' => array() ) + $strings,
 					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/logs/sources',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_sources' ),
+					'permission_callback' => $permission,
 				),
 			)
 		);
@@ -473,6 +485,37 @@ final class LogRoutes {
 	}
 
 	/**
+	 * GET /logs/sources: the Source filter's choices (D65), `type` and `slug`
+	 * as stored.
+	 */
+	public function get_sources(): WP_REST_Response {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$installed = array();
+		foreach ( array_keys( get_plugins() ) as $file ) {
+			$installed[] = array(
+				'type' => 'plugin',
+				'slug' => SourceResolver::slug( (string) $file ),
+			);
+		}
+		foreach ( array_keys( get_mu_plugins() ) as $file ) {
+			$installed[] = array(
+				'type' => 'mu-plugin',
+				'slug' => SourceResolver::slug( (string) $file ),
+			);
+		}
+		foreach ( array_keys( wp_get_themes() ) as $stylesheet ) {
+			$installed[] = array(
+				'type' => 'theme',
+				'slug' => SourceResolver::slug( (string) $stylesheet ),
+			);
+		}
+
+		return new WP_REST_Response( array( 'sources' => $this->logs->sources( $installed ) ) );
+	}
+
+	/**
 	 * GET /failures. `while_sending` is true only when a numbered call was
 	 * open (`open_call` > 0). False is not proof that no email was being sent:
 	 * calls after the 65,535th are unnumbered, and a nested call closing
@@ -754,7 +797,7 @@ final class LogRoutes {
 					'properties'           => array(
 						'key'      => array(
 							'type'     => 'string',
-							'enum'     => LogQuery::KEYS,
+							'enum'     => LogQuery::V2_KEYS,
 							'required' => true,
 						),
 						'operator' => array(

@@ -80,7 +80,16 @@ export function rowSource( item: Summary ): string {
 	if ( item.read_only || ! item.source ) {
 		return __( 'Not tracked', 'wpv-wml' );
 	}
-	const { type, slug } = item.source;
+	return sourceLabel( item.source.type ?? '', item.source.slug ?? '' );
+}
+
+/**
+ * A stored source as the list shows it.
+ *
+ * @param type Source type: core, plugin, mu-plugin, theme or unknown.
+ * @param slug Folder or file name.
+ */
+export function sourceLabel( type: string, slug: string ): string {
 	if ( type === 'core' ) {
 		return __( 'WordPress core', 'wpv-wml' );
 	}

@@ -7,7 +7,21 @@
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 
-export type FilterKey = 'to_email' | 'subject' | 'message';
+export type FilterKey =
+	| 'to_email'
+	| 'subject'
+	| 'message'
+	| 'source'
+	| 'status';
+
+/** Values of a Status condition (D65): the badges the list shows. */
+export type StatusValue = 'logged' | 'failed' | 'request' | 'old';
+
+/** A source as stored: `core`/`wordpress`, `plugin`/`<folder>`, `unknown`/``. */
+export interface Source {
+	type: string;
+	slug: string;
+}
 export type FilterOperator = 'LIKE' | 'NOT LIKE' | '=' | '!=';
 
 export interface Condition {
@@ -262,6 +276,16 @@ export interface FailureReport {
 		string,
 		{ count: number; last_date_gmt: string | null }
 	>;
+}
+
+/**
+ * The Source filter's choices: installed plugins, must-use plugins and
+ * themes, WordPress core, Unknown, and sources of recent emails (D65).
+ */
+export function fetchSources(): Promise< { sources: Source[] } > {
+	return apiFetch< { sources: Source[] } >( {
+		path: '/wml/v2/logs/sources',
+	} );
 }
 
 export function fetchFailures(): Promise< FailureReport > {

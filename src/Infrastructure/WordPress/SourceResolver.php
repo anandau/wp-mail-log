@@ -124,7 +124,7 @@ final class SourceResolver {
 	 *
 	 * @param string $relative Path below the root.
 	 */
-	private static function slug( string $relative ): string {
+	public static function slug( string $relative ): string {
 		$first = explode( '/', ltrim( $relative, '/' ) )[0];
 
 		return sanitize_key( (string) preg_replace( '/\.php$/', '', $first ) );

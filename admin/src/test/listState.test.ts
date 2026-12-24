@@ -116,6 +116,37 @@ describe( 'chips and the page address (D45)', () => {
 		).toEqual( EMPTY_FILTERS );
 	} );
 
+	it( 'names Source and Status values as the list shows them (D65)', () => {
+		const withChoices: ListFilters = {
+			...EMPTY_FILTERS,
+			conditions: [
+				{ key: 'status', operator: '=', value: 'failed' },
+				{ key: 'source', operator: '!=', value: 'plugin:harbor-shop' },
+				{ key: 'source', operator: '=', value: 'core:wordpress' },
+				{ key: 'status', operator: '=', value: 'old' },
+			],
+		};
+		expect( chips( withChoices ).map( ( chip ) => chip.label ) ).toEqual( [
+			'Status is “Failed”',
+			'AND Source is not “Plugin: harbor-shop”',
+			'AND Source is “WordPress core”',
+			'AND Status is “Not tracked (old table)”',
+		] );
+		const url = toUrl(
+			'https://site.example.test/wp-admin/admin.php?page=wp-mail-log',
+			withChoices
+		);
+		expect( fromUrl( new URL( url ).search ) ).toEqual( withChoices );
+	} );
+
+	it( 'drops Source and Status conditions with a text rule or an unknown value', () => {
+		expect(
+			fromUrl(
+				'?wml_cond=status%7CLIKE%7Cfailed&wml_cond=status%7C%3D%7Cbounced&wml_cond=source%7C%3D%7Cplugin%3ABad%20Slug&wml_cond=source%7C%3D%7Cvendor%3Ax&wml_cond=source%7C%3D%7Cunknown%3A'
+			).conditions
+		).toEqual( [ { key: 'source', operator: '=', value: 'unknown:' } ] );
+	} );
+
 	it( 'panelOf keeps only the panel fields (F1)', () => {
 		const full: ListFilters = {
 			...EMPTY_FILTERS,

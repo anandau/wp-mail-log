@@ -392,6 +392,11 @@ final class LegacyEntryRepository {
 
 		$clauses = array();
 		foreach ( $query->filters as $filter ) {
+			if ( 'source' === $filter['key'] || 'status' === $filter['key'] ) {
+				// Old rows have no source or status: only `old` matches them (D65).
+				$clauses[] = ( 'old' === $filter['value'] ) === ( '=' === $filter['operator'] ) ? '( 1 = 1 )' : '( 1 = 0 )';
+				continue;
+			}
 			$column = match ( $filter['key'] ) {
 				'to_email' => 'e.to_email',
 				'subject'  => 'e.subject',

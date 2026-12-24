@@ -69,7 +69,7 @@ final class LogList {
 	public function page( LogQuery $query ): ?array {
 		$failures = $this->failures->newest();
 		$requests = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
-		$failed   = in_array( $query->status, array( 'failed', 'logged' ), true ) ? $this->failed_ids( $failures ) : array();
+		$failed   = $query->uses_failures() ? $this->failed_ids( $failures ) : array();
 		$offset   = $query->page_size * $query->page_index;
 		$totals   = $this->new_totals( false );
 		$exact    = false;
@@ -200,7 +200,7 @@ final class LogList {
 
 		$failures = $this->failures->newest();
 		$requests = array_values( array_unique( array_column( $failures, 'request_id' ) ) );
-		$failed   = in_array( $query->status, array( 'failed', 'logged' ), true ) ? $this->failed_ids( $failures ) : array();
+		$failed   = $query->uses_failures() ? $this->failed_ids( $failures ) : array();
 
 		if ( null !== $max_id && $query->includes_new() ) {
 			$after = null;
@@ -379,6 +379,38 @@ final class LogList {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Sources an email in the log can have, for the Source filter's list
+	 * (D65): WordPress core, Unknown, every installed plugin, must-use plugin
+	 * and theme, and any other source among the newest emails (a plugin
+	 * removed since), as `type:slug` values sorted by type, then slug.
+	 *
+	 * @param list<array{type: string, slug: string}> $installed Installed plugins, must-use plugins and themes.
+	 * @return list<array{type: string, slug: string}>
+	 */
+	public function sources( array $installed ): array {
+		$all = array(
+			'core:wordpress' => array(
+				'type' => 'core',
+				'slug' => 'wordpress',
+			),
+			'unknown:'       => array(
+				'type' => 'unknown',
+				'slug' => '',
+			),
+		);
+		foreach ( array_merge( $installed, $this->emails->recent_sources() ?? array() ) as $source ) {
+			if ( LogQuery::valid_source( $source['type'] . ':' . $source['slug'] ) ) {
+				$all[ $source['type'] . ':' . $source['slug'] ] = $source;
+			}
+		}
+		$order = array_flip( LogQuery::SOURCE_TYPES );
+		$list  = array_values( $all );
+		usort( $list, static fn( array $a, array $b ): int => array( $order[ $a['type'] ], $a['slug'] ) <=> array( $order[ $b['type'] ], $b['slug'] ) );
+
+		return $list;
 	}
 
 	/**

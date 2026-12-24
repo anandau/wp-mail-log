@@ -285,7 +285,7 @@ final class EmailRepository {
 		// Near the end of a large table MySQL otherwise reads and sorts every row
 		// (1D-2: over 10 s at 1.5 million). Request filters keep their own index,
 		// and the Failed status (at most 100 IDs, D45) its primary-key lookups.
-		$index = null === $query->request_id && ! $query->with_failure && 'failed' !== $query->status ? ' FORCE INDEX (created_gmt)' : '';
+		$index = null === $query->request_id && ! $query->with_failure && 'failed' !== $query->status && ! $query->selective_status() ? ' FORCE INDEX (created_gmt)' : '';
 
 		return self::rows(
 			self::quietly(
@@ -656,6 +656,35 @@ final class EmailRepository {
 	}
 
 	/**
+	 * Distinct sources of the newest emails, for the Source filter's list
+	 * (D65); read through the date index, so it costs the same on any size of
+	 * log. Null on a database error.
+	 *
+	 * @param int $limit Newest emails read.
+	 * @return list<array{type: string, slug: string}>|null
+	 */
+	public function recent_sources( int $limit = 2000 ): ?array {
+		$rows = self::quietly(
+			$this->db,
+			fn() => $this->db->get_results( $this->db->prepare( 'SELECT DISTINCT r.source_type, r.source_slug FROM ( SELECT source_type, source_slug FROM %i ORDER BY created_gmt DESC LIMIT %d ) r', $this->table(), max( 1, $limit ) ), ARRAY_A )
+		);
+		if ( ! is_array( $rows ) ) {
+			return null;
+		}
+		$sources = array();
+		foreach ( $rows as $row ) {
+			if ( is_array( $row ) && is_string( $row['source_type'] ?? null ) && is_string( $row['source_slug'] ?? null ) ) {
+				$sources[] = array(
+					'type' => $row['source_type'],
+					'slug' => $row['source_slug'],
+				);
+			}
+		}
+
+		return $sources;
+	}
+
+	/**
 	 * Number of copied old rows (D35: part of the old-log total's fingerprint), or null on a database error.
 	 */
 	public function copied(): ?int {
@@ -720,8 +749,8 @@ final class EmailRepository {
 				$values = array_merge( $values, $requests );
 			}
 		}
+		$failed = self::email_ids( $failed );
 		if ( 'failed' === $query->status || 'logged' === $query->status ) {
-			$failed = array_values( array_unique( array_filter( array_map( 'intval', $failed ), static fn( int $id ): bool => $id > 0 ) ) );
 			if ( array() === $failed ) {
 				$sql .= 'failed' === $query->status ? ' AND 1 = 0' : '';
 			} else {
@@ -739,9 +768,45 @@ final class EmailRepository {
 			}
 			$sql .= ' )';
 		}
-		list( $filter_sql, $filter_values ) = $this->filter_sql( $query );
+		list( $filter_sql, $filter_values ) = $this->filter_sql( $query, $requests, $failed );
 
 		return array( $sql . $filter_sql, array_merge( $values, $filter_values ) );
+	}
+
+	/**
+	 * Distinct positive email IDs.
+	 *
+	 * @param int[] $ids IDs.
+	 * @return list<int>
+	 */
+	private static function email_ids( array $ids ): array {
+		return array_values( array_unique( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => $id > 0 ) ) );
+	}
+
+	/**
+	 * SQL true when an email's Status badge is $status (D65), as the list
+	 * labels it: Failed when its call was open at one of the newest failures,
+	 * Failure in request when another call of its request failed, Logged
+	 * otherwise. New emails are never `old`.
+	 *
+	 * @param string    $status   `logged`, `failed`, `request` or `old`.
+	 * @param string[]  $requests Request IDs with a stored failure.
+	 * @param list<int> $failed   IDs of emails with the Failed label.
+	 * @return array{0: literal-string, 1: list<string>}
+	 *
+	 * @phpstan-param list<string> $requests
+	 */
+	private static function status_sql( string $status, array $requests, array $failed ): array {
+		$requests  = self::request_ids( $requests );
+		$is_failed = array() === $failed ? array( '( 1 = 0 )', array() ) : array( '( email_id IN (' . implode( ', ', array_fill( 0, count( $failed ), '%d' ) ) . ') )', array_map( 'strval', $failed ) );
+		$in_failed = array() === $requests ? array( '( 1 = 0 )', array() ) : array( '( request_id IN (' . implode( ', ', array_fill( 0, count( $requests ), '%s' ) ) . ') )', $requests );
+
+		return match ( $status ) {
+			'failed'  => array( '( ' . $is_failed[0] . ' )', $is_failed[1] ),
+			'request' => array( '( ' . $in_failed[0] . ' AND NOT ' . $is_failed[0] . ' )', array_merge( $in_failed[1], $is_failed[1] ) ),
+			'logged'  => array( '( NOT ' . $in_failed[0] . ' AND NOT ' . $is_failed[0] . ' )', array_merge( $in_failed[1], $is_failed[1] ) ),
+			default   => array( '( 1 = 0 )', array() ),
+		};
 	}
 
 	/**
@@ -803,10 +868,17 @@ final class EmailRepository {
 	 * whitespace around a recipient (tabs, line breaks, more spaces) is
 	 * compared as stored.
 	 *
-	 * @param LogQuery $query Validated query.
+	 * Source and Status conditions (D65) compare the stored source and the
+	 * Status badge; `old` matches no new email.
+	 *
+	 * @param LogQuery  $query    Validated query.
+	 * @param string[]  $requests Request IDs with a stored failure.
+	 * @param list<int> $failed   IDs of emails with the Failed label.
 	 * @return array{0: literal-string, 1: list<string>}
+	 *
+	 * @phpstan-param list<string> $requests
 	 */
-	private function filter_sql( LogQuery $query ): array {
+	private function filter_sql( LogQuery $query, array $requests = array(), array $failed = array() ): array {
 		$clauses = array();
 		$values  = array();
 		foreach ( $query->filters as $filter ) {
@@ -818,6 +890,23 @@ final class EmailRepository {
 			};
 			$like    = str_contains( $operator, 'LIKE' );
 			$negated = str_starts_with( $operator, 'NOT' ) || '!=' === $operator;
+			if ( 'status' === $filter['key'] ) {
+				list( $match, $match_values ) = self::status_sql( $filter['value'], $requests, $failed );
+				$clauses[]                    = $negated ? '( NOT ' . $match . ' )' : $match;
+				$values                       = array_merge( $values, $match_values );
+				continue;
+			}
+			if ( 'source' === $filter['key'] ) {
+				$parts = explode( ':', $filter['value'], 2 );
+				if ( 2 !== count( $parts ) ) {
+					$clauses[] = $negated ? '( 1 = 1 )' : '( 1 = 0 )';
+					continue;
+				}
+				$clauses[] = ( $negated ? '( NOT ' : '( ' ) . '( source_type = %s AND source_slug = %s ) )';
+				$values[]  = $parts[0];
+				$values[]  = $parts[1];
+				continue;
+			}
 			if ( 'to_email' !== $filter['key'] ) {
 				$column    = 'subject' === $filter['key'] ? 'subject' : 'message';
 				$clauses[] = '( ' . $column . ' ' . $operator . ' %s )';

@@ -524,6 +524,7 @@ export function App() {
 
 			{ panelOpen && (
 				<Filters
+					oldTable={ oldAvailable }
 					applied={ filters }
 					onApply={ applyPanel }
 					onClose={ () => setPanelOpen( false ) }
