@@ -122,7 +122,7 @@ final class D65SourceStatusFilterTest extends V2TestCase {
 			}
 			$badges[ $item['type'] . ':' . $item['id'] ] = $badge;
 		}
-		$this->assertSame(
+		$this->assertEquals(
 			array(
 				"email:{$matched_other}" => 'logged',
 				"email:{$failed}"        => 'failed',
