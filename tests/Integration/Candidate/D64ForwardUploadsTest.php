@@ -193,7 +193,7 @@ final class D64ForwardUploadsTest extends V2TestCase {
 	 */
 	private static function forwarded(): ForwardUploads {
 		global $wpdb;
-		return new ForwardUploads( new EmailRepository( $wpdb ) );
+		return new ForwardUploads( new EmailRepository( $wpdb ), static fn( string $from, string $to ): bool => copy( $from, $to ) );
 	}
 
 	/**
@@ -451,7 +451,7 @@ final class D64ForwardUploadsTest extends V2TestCase {
 		$this->forward( $this->plain_email(), array( $this->upload( 'note.txt' ) ) );
 		$forward = self::newest();
 
-		$response = self::failing( 'SELECT attachments FROM', fn(): WP_REST_Response => $this->delete( "/wml/v2/logs/{$forward}" ) );
+		$response = self::failing( 'SELECT email_id, attachments FROM', fn(): WP_REST_Response => $this->delete( "/wml/v2/logs/{$forward}" ) );
 
 		$this->assertNotSame( 200, $response->get_status() );
 		$this->assertSame( $forward, self::newest(), 'Not deleted.' );
