@@ -247,16 +247,55 @@ export function resendEmail(
  * @param to          The address.
  * @param attachments Attachment references.
  */
+/** Most files one forward can add (D64). */
+export const MAX_FORWARD_FILES = 10;
+
 export function forwardEmail(
 	id: number,
 	to: string,
-	attachments: string[]
+	attachments: string[],
+	files: File[] = []
 ): Promise< ReplayResult > {
+	if ( files.length === 0 ) {
+		return apiFetch< ReplayResult >( {
+			path: `/wml/v2/logs/${ id }/forward`,
+			method: 'POST',
+			data: { to, attachments },
+		} );
+	}
+	// Files go as multipart form data; the server keeps them with the log (D64).
+	const body = new FormData();
+	body.append( 'to', to );
+	attachments.forEach( ( reference ) =>
+		body.append( 'attachments[]', reference )
+	);
+	files.forEach( ( file ) => body.append( 'files[]', file, file.name ) );
 	return apiFetch< ReplayResult >( {
 		path: `/wml/v2/logs/${ id }/forward`,
 		method: 'POST',
-		data: { to, attachments },
+		body,
 	} );
+}
+
+/**
+ * The address that opens an attachment's file in a new tab (D64): shown when
+ * the browser can display it safely, downloaded otherwise.
+ *
+ * @param email The email, new or from the old table.
+ * @param index The attachment's position in the email's list.
+ */
+export function attachmentUrl(
+	email: Pick< Detail, 'id' | 'read_only' >,
+	index: number
+): string {
+	const config = window.wmlAdmin;
+	const root = config?.restRoot ?? '/wp-json/wml/v2/';
+	return addQueryArgs(
+		`${ root }${ email.read_only ? 'old-log' : 'logs' }/${
+			email.id
+		}/attachments/${ index }`,
+		{ _wpnonce: config?.nonce ?? '' }
+	);
 }
 
 export interface Failure {

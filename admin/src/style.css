@@ -653,3 +653,18 @@
 	justify-content: flex-end;
 	margin: 8px 0 0;
 }
+
+/* Files added to a forward (D64). */
+.wml-replay-upload {
+	margin: 16px 0;
+}
+
+.wml-replay-files {
+	margin: 8px 0 0;
+}
+
+.wml-replay-files li {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}

@@ -52,6 +52,25 @@ final class LogRoutes {
 	private const PREVIEW_ROUTE = '#^/wml/v2/(logs|old-log)/\d+/preview$#D';
 
 	/**
+	 * Routes that send an attachment's bytes (D64).
+	 */
+	private const ATTACHMENT_ROUTE = '#^/wml/v2/(logs|old-log)/\d+/attachments/\d+$#D';
+
+	/**
+	 * Types shown in the browser; any other file is downloaded. SVG and HTML
+	 * are never shown: they can run script.
+	 */
+	private const SHOWN_TYPES = array(
+		'png'  => 'image/png',
+		'jpg'  => 'image/jpeg',
+		'jpeg' => 'image/jpeg',
+		'gif'  => 'image/gif',
+		'webp' => 'image/webp',
+		'pdf'  => 'application/pdf',
+		'txt'  => 'text/plain; charset=utf-8',
+	);
+
+	/**
 	 * Creates the routes.
 	 *
 	 * @param LogList            $logs      The list.
@@ -143,6 +162,31 @@ final class LogRoutes {
 			);
 		}
 		add_filter( 'rest_pre_serve_request', array( $this, 'serve_preview' ), 10, 3 );
+		$index = $id + array(
+			'index' => array(
+				'type'     => 'integer',
+				'minimum'  => 0,
+				'required' => true,
+			),
+		);
+		foreach ( array(
+			'/logs/(?P<id>\d+)/attachments/(?P<index>\d+)'    => 'log_attachment',
+			'/old-log/(?P<id>\d+)/attachments/(?P<index>\d+)' => 'old_entry_attachment',
+		) as $route => $callback ) {
+			register_rest_route(
+				self::NAMESPACE,
+				$route,
+				array(
+					array(
+						'methods'             => WP_REST_Server::READABLE,
+						'callback'            => array( $this, $callback ),
+						'permission_callback' => $permission,
+						'args'                => $index,
+					),
+				)
+			);
+		}
+		add_filter( 'rest_pre_serve_request', array( $this, 'serve_attachment' ), 10, 3 );
 		$strings = array(
 			'type'     => 'array',
 			'maxItems' => 100,
@@ -339,7 +383,36 @@ final class LogRoutes {
 	public function forward_log( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$to = $request->get_param( 'to' );
 
-		return $this->replay_log( $request, 'forward', array( is_string( $to ) ? $to : '' ), self::string_list( $request->get_param( 'attachments' ) ) );
+		return $this->replay_log( $request, 'forward', array( is_string( $to ) ? $to : '' ), self::string_list( $request->get_param( 'attachments' ) ), self::uploaded( $request->get_file_params() ) );
+	}
+
+	/**
+	 * The files of a multipart request, one $_FILES-style entry each, whether
+	 * sent as `files[]` or under their own names (D64).
+	 *
+	 * @param array<mixed> $params File parameters.
+	 * @return list<array<string, mixed>>
+	 */
+	private static function uploaded( array $params ): array {
+		$out = array();
+		foreach ( $params as $field ) {
+			if ( ! is_array( $field ) ) {
+				continue;
+			}
+			if ( ! is_array( $field['name'] ?? null ) ) {
+				$out[] = $field;
+				continue;
+			}
+			foreach ( array_keys( $field['name'] ) as $at ) {
+				$entry = array();
+				foreach ( array( 'name', 'type', 'tmp_name', 'error', 'size' ) as $key ) {
+					$entry[ $key ] = is_array( $field[ $key ] ?? null ) ? ( $field[ $key ][ $at ] ?? null ) : null;
+				}
+				$out[] = $entry;
+			}
+		}
+
+		return $out;
 	}
 
 	/**
@@ -353,12 +426,12 @@ final class LogRoutes {
 	 * @phpstan-param list<string> $to
 	 * @phpstan-param list<string> $attachments
 	 */
-	private function replay_log( WP_REST_Request $request, string $type, array $to, array $attachments ): WP_REST_Response|WP_Error {
+	private function replay_log( WP_REST_Request $request, string $type, array $to, array $attachments, array $uploads = array() ): WP_REST_Response|WP_Error {
 		$found = $this->logs->email( self::id( $request ) );
 		if ( null === $found ) {
 			return self::not_found();
 		}
-		$sent = $this->replay->replay( StoredEmail::from_row( $found['email'] ), $type, $to, $attachments );
+		$sent = $this->replay->replay( StoredEmail::from_row( $found['email'] ), $type, $to, $attachments, $uploads );
 		if ( $sent instanceof WP_Error ) {
 			return $sent;
 		}
@@ -482,6 +555,120 @@ final class LogRoutes {
 		}
 
 		return $response;
+	}
+
+	/**
+	 * GET /logs/{id}/attachments/{index}: the attachment's file (D64).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function log_attachment( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$found = $this->logs->email( self::id( $request ) );
+		if ( null === $found ) {
+			return self::not_found();
+		}
+		$attachments = StoredEmail::from_row( $found['email'] )->attachments;
+
+		return $this->file_response( $attachments[ self::index( $request ) ] ?? null );
+	}
+
+	/**
+	 * GET /old-log/{id}/attachments/{index}: the attachment's file (D64).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function old_entry_attachment( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$row = $this->logs->old_entry( self::id( $request ) );
+		if ( null === $row ) {
+			return self::not_found();
+		}
+		$reference = self::references( $row['attachments_file'] ?? null )[ self::index( $request ) ] ?? null;
+
+		return $this->file_response(
+			null === $reference ? null : array(
+				'path' => null,
+				'ref'  => $reference,
+				'name' => null,
+			)
+		);
+	}
+
+	/**
+	 * A file response for one attachment, or 404 when it is not a readable
+	 * file in the current site's uploads folder: no other file is ever sent.
+	 *
+	 * @param array{path: string|null, ref: string|null, name: string|null}|null $attachment Attachment.
+	 */
+	private function file_response( ?array $attachment ): WP_REST_Response|WP_Error {
+		if ( null === $attachment ) {
+			return self::not_found();
+		}
+		if ( null === $attachment['path'] ) {
+			$stored    = (string) $attachment['ref'];
+			$reference = $this->uploads->well_formed( $stored ) ? $stored : null;
+		} else {
+			$reference = $this->uploads->reference_for( $attachment['path'] );
+		}
+		$path = null === $reference ? null : $this->uploads->resolve( $reference );
+		if ( null === $path || ! is_file( $path ) ) {
+			return new WP_Error( 'wml_attachment_missing', __( 'The file is not on the site.', 'wpv-wml' ), array( 'status' => 404 ) );
+		}
+		$name      = self::display_name( $attachment['name'] ?? $attachment['path'] ?? $attachment['ref'] ?? '' );
+		$extension = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
+		$type      = self::SHOWN_TYPES[ $extension ] ?? null;
+		$ascii     = (string) preg_replace( '/[^\x20-\x7E]|["\\\\]/', '_', $name );
+		$response  = new WP_REST_Response( array( 'wml_file' => $path ) );
+		$response->header( 'Content-Type', $type ?? 'application/octet-stream' );
+		$response->header( 'Content-Disposition', ( null === $type ? 'attachment' : 'inline' ) . '; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode( $name ) );
+		$response->header( 'Content-Length', (string) filesize( $path ) );
+		$response->header( 'X-Content-Type-Options', 'nosniff' );
+		$response->header( 'Cache-Control', 'private, no-store' );
+		$response->header( 'Referrer-Policy', 'no-referrer' );
+		if ( 'application/pdf' !== $type ) {
+			// Images and text never run script; a sandbox keeps it that way.
+			$response->header( 'Content-Security-Policy', "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" );
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Sends an attachment's bytes instead of JSON (D64).
+	 *
+	 * @param bool                  $served  Whether the request was already served.
+	 * @param mixed                 $result  Response.
+	 * @param WP_REST_Request|mixed $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>>|mixed $request
+	 */
+	public function serve_attachment( bool $served, mixed $result, mixed $request ): bool {
+		if ( $served || ! $result instanceof WP_REST_Response || ! $request instanceof WP_REST_Request
+			|| 200 !== $result->get_status() || 1 !== preg_match( self::ATTACHMENT_ROUTE, $request->get_route() ) ) {
+			return $served;
+		}
+		$data = $result->get_data();
+		$path = is_array( $data ) && is_string( $data['wml_file'] ?? null ) ? $data['wml_file'] : null;
+		if ( null === $path ) {
+			return $served;
+		}
+		if ( 'HEAD' !== $request->get_method() ) {
+			readfile( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- A verified file in the uploads folder, sent as-is.
+		}
+
+		return true;
+	}
+
+	/**
+	 * The `index` route parameter.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	private static function index( WP_REST_Request $request ): int {
+		$index = $request->get_param( 'index' );
+
+		return is_numeric( $index ) ? (int) $index : -1;
 	}
 
 	/**

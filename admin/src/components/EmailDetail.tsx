@@ -9,6 +9,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import {
+	attachmentUrl,
 	errorMessage,
 	fetchDetail,
 	previewUrl,
@@ -492,11 +493,34 @@ function Attachments( { detail }: { detail: Detail } ) {
 				<ul className="wml-attachments">
 					{ detail.attachments.map( ( attachment, index ) => (
 						<li key={ `a${ index }` }>
-							{ sprintf(
-								/* translators: 1: file name, 2: file state. */
-								__( '%1$s (%2$s)', 'wpv-wml' ),
-								attachment.name,
-								attachmentNote( attachment )
+							{ attachment.exists ? (
+								<>
+									<a
+										href={ attachmentUrl( detail, index ) }
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										{ attachment.name }
+										<span className="screen-reader-text">
+											{ __(
+												'(opens in a new tab)',
+												'wpv-wml'
+											) }
+										</span>
+									</a>{ ' ' }
+									{ sprintf(
+										/* translators: %s: file state. */
+										__( '(%s)', 'wpv-wml' ),
+										attachmentNote( attachment )
+									) }
+								</>
+							) : (
+								sprintf(
+									/* translators: 1: file name, 2: file state. */
+									__( '%1$s (%2$s)', 'wpv-wml' ),
+									attachment.name,
+									attachmentNote( attachment )
+								)
 							) }
 						</li>
 					) ) }
@@ -514,7 +538,7 @@ function Attachments( { detail }: { detail: Detail } ) {
 			{ detail.attachments.length > 0 && (
 				<p className="description">
 					{ __(
-						'Attachments are not copied into the log: it keeps a link to each file in the uploads folder. If a file is deleted from the site, this email can no longer be resent or forwarded.',
+						'Attachments are not copied into the log: it keeps a link to each file in the uploads folder. If a file is deleted from the site, this email can no longer be resent or forwarded. Files added when forwarding are kept by WP Mail Log until the email is deleted.',
 						'wpv-wml'
 					) }
 				</p>

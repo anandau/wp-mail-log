@@ -2,6 +2,7 @@ import {
 	Button,
 	CheckboxControl,
 	Flex,
+	FormFileUpload,
 	Modal,
 	Notice,
 	TextControl,
@@ -10,6 +11,7 @@ import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import {
+	MAX_FORWARD_FILES,
 	errorMessage,
 	forwardEmail,
 	resendEmail,
@@ -27,13 +29,16 @@ interface Props {
 /*
  * Resend shows every stored recipient, each unticked until the administrator
  * confirms it, and goes only to the ticked ones. Forward goes to one typed
- * address with only the attachments ticked. Either way the stored To, Cc and
- * Bcc header lines are dropped, so nobody else receives it (D27).
+ * address with only the attachments ticked, plus any files added from the
+ * administrator's computer (D64, as 1.1.6 allowed), which the site keeps
+ * with the forwarded email. Either way the stored To, Cc and Bcc header lines
+ * are dropped, so nobody else receives it (D27).
  */
 export function ReplayDialog( { mode, email, onDone, onCancel }: Props ) {
 	const [ confirmed, setConfirmed ] = useState< string[] >( [] );
 	const [ to, setTo ] = useState( '' );
 	const [ attachments, setAttachments ] = useState< string[] >( [] );
+	const [ files, setFiles ] = useState< File[] >( [] );
 	const [ busy, setBusy ] = useState( false );
 	const [ error, setError ] = useState< string | null >( null );
 
@@ -64,7 +69,12 @@ export function ReplayDialog( { mode, email, onDone, onCancel }: Props ) {
 								confirmed.includes( recipient )
 							)
 					  )
-					: await forwardEmail( email.id, to.trim(), attachments );
+					: await forwardEmail(
+							email.id,
+							to.trim(),
+							attachments,
+							files
+					  );
 			onDone( result );
 		} catch ( failure ) {
 			setError(
@@ -194,6 +204,86 @@ export function ReplayDialog( { mode, email, onDone, onCancel }: Props ) {
 							)
 						) }
 					</fieldset>
+				) }
+
+				{ mode === 'forward' && (
+					<div className="wml-replay-upload">
+						<FormFileUpload
+							multiple
+							onChange={ ( event ) => {
+								const picked = [
+									...( event.currentTarget.files ?? [] ),
+								];
+								setFiles( ( current ) =>
+									[ ...current, ...picked ]
+										.filter(
+											( file, at, all ) =>
+												all.findIndex(
+													( other ) =>
+														other.name === file.name
+												) === at
+										)
+										.slice( 0, MAX_FORWARD_FILES )
+								);
+								event.currentTarget.value = '';
+							} }
+							render={ ( { openFileDialog } ) => (
+								<Button
+									__next40pxDefaultSize
+									variant="secondary"
+									disabled={
+										busy ||
+										files.length >= MAX_FORWARD_FILES
+									}
+									onClick={ openFileDialog }
+								>
+									{ __(
+										'Add files from your computer',
+										'wpv-wml'
+									) }
+								</Button>
+							) }
+						/>
+						{ files.length > 0 && (
+							<ul className="wml-replay-files">
+								{ files.map( ( file ) => (
+									<li key={ file.name }>
+										<span>{ file.name }</span>
+										<Button
+											variant="link"
+											isDestructive
+											disabled={ busy }
+											label={ sprintf(
+												/* translators: %s: file name. */
+												__( 'Remove %s', 'wpv-wml' ),
+												file.name
+											) }
+											onClick={ () =>
+												setFiles( ( current ) =>
+													current.filter(
+														( kept ) =>
+															kept !== file
+													)
+												)
+											}
+										>
+											{ __( 'Remove', 'wpv-wml' ) }
+										</Button>
+									</li>
+								) ) }
+							</ul>
+						) }
+						<p className="description">
+							{ sprintf(
+								/* translators: %d: most files. */
+								__(
+									'Up to %d files. Added files are kept on this site with the forwarded email, so it can be resent with them, and are deleted when that email is deleted.',
+									'wpv-wml'
+								),
+								MAX_FORWARD_FILES
+							) }
+						</p>
+					</div>
 				) }
 
 				<Flex justify="flex-end" gap={ 2 }>

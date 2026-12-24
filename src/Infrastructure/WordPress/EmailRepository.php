@@ -402,6 +402,59 @@ final class EmailRepository {
 	}
 
 	/**
+	 * The stored attachment paths of these emails (D64), or null on a
+	 * database error.
+	 *
+	 * @param int[] $ids Email IDs.
+	 * @return list<string>|null
+	 *
+	 * @phpstan-param list<int> $ids
+	 */
+	public function attachment_paths( array $ids ): ?array {
+		if ( array() === $ids ) {
+			return array();
+		}
+		$in       = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$suppress = $this->db->suppress_errors( true );
+		try {
+			$rows  = $this->db->get_col( $this->db->prepare( "SELECT attachments FROM %i WHERE email_id IN ({$in})", array_merge( array( $this->table() ), array_values( $ids ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only %d placeholders.
+			$error = '' !== $this->db->last_error;
+		} finally {
+			$this->db->suppress_errors( $suppress );
+		}
+		if ( $error ) {
+			return null;
+		}
+		$paths = array();
+		foreach ( $rows as $json ) {
+			$items = is_string( $json ) ? json_decode( $json, true ) : null;
+			foreach ( is_array( $items ) ? $items : array() as $item ) {
+				if ( is_array( $item ) && is_string( $item['path'] ?? null ) ) {
+					$paths[] = $item['path'];
+				}
+			}
+		}
+
+		return $paths;
+	}
+
+	/**
+	 * Whether any email names a file in this folder of kept forward uploads
+	 * (D64), or null on a database error. The folder name is 32 random
+	 * hexadecimal characters, so it appears in no other attachment path.
+	 *
+	 * @param string $token Folder name.
+	 */
+	public function names_folder( string $token ): ?bool {
+		$found = self::quietly(
+			$this->db,
+			fn() => $this->db->get_var( $this->db->prepare( 'SELECT COUNT(*) FROM ( SELECT 1 FROM %i WHERE attachments LIKE %s LIMIT 1 ) f', $this->table(), '%' . $this->db->esc_like( '/' . $token . '/' ) . '%' ) )
+		);
+
+		return is_numeric( $found ) ? (int) $found > 0 : null;
+	}
+
+	/**
 	 * The UUIDs of these emails, by email ID; missing emails are left out.
 	 * Null on a database error.
 	 *

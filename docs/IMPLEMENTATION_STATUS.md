@@ -85,7 +85,7 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [x] Native pagination above and below the list, Refresh icon (D62, PR #63).
   - [x] beta.6 feedback 1/3: detail panel tabs and fixed footer, Where label, empty results (D63, PR #64; `npm run check` 113 tests, CI 15/15).
   - [ ] beta.6 feedback 2/3: Source and Status filter fields (D65; branch `feature/source-status-filters`, `npm run check` 116 tests; new integration test `D65SourceStatusFilterTest`).
-  - [ ] beta.6 feedback 3/3: forward uploads and attachment viewing (D64; file lifecycle proposed, to confirm with Anand).
+  - [ ] beta.6 feedback 3/3: forward uploads and attachment viewing (D64; file lifecycle confirmed by Anand 2026-12-24: deleted with their email).
 - [ ] Phases 3–4: not begun ([#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 
 Since 1F-1 the plugin loads the rebuilt runtime. Phase 0B-2 proofs were also run locally against a disposable MySQL 8.0.35 (own data directory and port, started from LocalWP binaries, no site touched), which was stopped and deleted afterwards. CI is the reproducible environment. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.

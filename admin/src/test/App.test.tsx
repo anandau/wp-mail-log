@@ -1148,6 +1148,100 @@ describe( 'App', () => {
 		expect( container.textContent ).not.toContain( 'in the log' );
 	} );
 
+	it( 'forwards with files added from the computer as form data (D64)', async () => {
+		const item = summary();
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( item ) );
+		await click( button( 'Welcome' ) );
+		await click( button( 'Forward' ) );
+
+		const input = document.querySelector< HTMLInputElement >(
+			'.components-modal__content input[type=email]'
+		) as HTMLInputElement;
+		await act( async () => {
+			Object.getOwnPropertyDescriptor(
+				HTMLInputElement.prototype,
+				'value'
+			)?.set?.call( input, 'dave@example.test' );
+			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		} );
+		const picker = document.querySelector< HTMLInputElement >(
+			'.wml-replay-upload input[type=file]'
+		) as HTMLInputElement;
+		const note = new File( [ 'Synthetic' ], 'note.txt', {
+			type: 'text/plain',
+		} );
+		await act( async () => {
+			Object.defineProperty( picker, 'files', {
+				value: [ note, note ],
+				configurable: true,
+			} );
+			picker.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+		expect(
+			document.querySelectorAll( '.wml-replay-files li' )
+		).toHaveLength( 1 );
+
+		fetchMock.mockResolvedValueOnce( { type: 'forward', sent: true } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		const submit = [ ...document.querySelectorAll( 'button' ) ].filter(
+			( element ) => element.textContent === 'Forward'
+		);
+		await click( submit[ submit.length - 1 ] as HTMLButtonElement );
+
+		const sent = fetchMock.mock.calls.find(
+			( [ options ] ) => options.method === 'POST'
+		)?.[ 0 ];
+		expect( sent?.path ).toBe( '/wml/v2/logs/1/forward' );
+		expect( sent?.data ).toBeUndefined();
+		const body = sent?.body as FormData;
+		expect( body.get( 'to' ) ).toBe( 'dave@example.test' );
+		expect( body.getAll( 'files[]' ) ).toHaveLength( 1 );
+		expect( ( body.get( 'files[]' ) as File ).name ).toBe( 'note.txt' );
+	} );
+
+	it( 'links attachments whose file is on the site (D64)', async () => {
+		const item = summary( { attachment_count: 2 } );
+		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce(
+			detail( item, {
+				attachments: [
+					{
+						name: 'a.pdf',
+						reference: '/uploads/a.pdf',
+						exists: true,
+						outside_uploads: false,
+					},
+					{
+						name: 'gone.pdf',
+						reference: '/uploads/gone.pdf',
+						exists: false,
+						outside_uploads: false,
+					},
+				],
+			} )
+		);
+		await click( button( 'Welcome' ) );
+		await click( detailTab( 'Attachments' ) );
+
+		const links =
+			document.querySelectorAll< HTMLAnchorElement >(
+				'.wml-attachments a'
+			);
+		expect( links ).toHaveLength( 1 );
+		expect( links[ 0 ]?.getAttribute( 'href' ) ).toContain(
+			'logs/1/attachments/0'
+		);
+		expect( links[ 0 ]?.getAttribute( 'href' ) ).toContain( '_wpnonce=' );
+		expect( links[ 0 ]?.getAttribute( 'target' ) ).toBe( '_blank' );
+		expect( links[ 0 ]?.getAttribute( 'rel' ) ).toBe(
+			'noopener noreferrer'
+		);
+		expect( document.body.textContent ).toContain( 'gone.pdf' );
+	} );
+
 	it( 'shows a refused replay and keeps the dialog open', async () => {
 		const item = summary();
 		fetchMock.mockResolvedValueOnce( page( [ item ] ) );
