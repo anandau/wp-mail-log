@@ -12,29 +12,26 @@ namespace WPVibes\WPMailLog\Infrastructure\WordPress;
 /**
  * A file the administrator uploads when forwarding an email is kept, so the
  * forwarded email (which the log captures like any other) can be resent with
- * it. Each upload gets its own folder with a random 32-character name under
- * `uploads/wp-mail-log/forwarded/`; the `wp-mail-log` folder carries an
+ * it. Each kept file gets its own folder with a random 32-character name
+ * under `uploads/wp-mail-log/forwarded/`; the `wp-mail-log` folder carries an
  * `.htaccess` that denies web access, and every folder an empty `index.php`
  * so it cannot be listed. On servers that ignore `.htaccess` (nginx), a file
  * can be fetched by anyone who knows its full address; Anand accepted that
  * (D64 amendment, 2026-12-24) rather than keep files only on some servers.
  *
- * Each folder belongs to exactly one email: the one whose send made it. A
- * resend, or a forward that includes such a file, sends a fresh copy in a
- * folder of its own, so deleting an email deletes its folders with no search
- * of the log (D64: "if the mail is deleted, file associated with it should
- * also get deleted").
+ * A file is kept while an email in the log names it (D64: "if the mail is
+ * deleted, file associated with it should also get deleted"). The log keeps
+ * the list of those emails itself, without searching:
+ * - each folder has a note, `wml_fwd_<token>`, for as long as it exists;
+ * - each email that names it has an owner row, `wml_fwo_<token>_<email ID>`,
+ *   written when the email is logged, however it was sent (one row each, so
+ *   concurrent writers never lose one; the rows are found by name prefix).
  *
- * Every folder that may have to go is first noted as a pending option
- * (`wml_fwd_<token>`, one row each, so concurrent writers never lose one):
- * when it is made (with the newest email ID at that moment) and before its
- * email is deleted (with that email's ID). Right after sending, the emails
- * logged since are read (a bounded read by primary key) and a folder no new
- * email names is removed; after a delete, folders whose email is gone are
- * removed. A note is dropped only when its folder is gone or owned. A check
- * that fails, or a request that ends early, leaves the note for the hourly
- * sweep, which takes only notes older than an hour so a send in progress is
- * never touched.
+ * A folder is removed only when none of its owners exist any more: right
+ * after a send that left it unlogged, after its last email is deleted (by
+ * hand or by the clean-up setting), or by the hourly sweep, which finishes
+ * any check that failed or was cut short. A resend, or a forward including a
+ * kept file, sends a fresh copy, so most folders have a single owner.
  */
 final class ForwardUploads {
 
@@ -54,17 +51,27 @@ final class ForwardUploads {
 	public const MAX_FILES = 10;
 
 	/**
-	 * Prefix of the pending-check options.
+	 * Prefix of the folder notes.
 	 */
 	public const PENDING = 'wml_fwd_';
 
 	/**
-	 * Most pending notes one sweep takes.
+	 * Prefix of the owner rows.
+	 */
+	public const OWNER = 'wml_fwo_';
+
+	/**
+	 * Option holding the sweep's position (the last note's option ID).
+	 */
+	public const CURSOR = 'wml_fwd_cursor';
+
+	/**
+	 * Most notes one sweep takes.
 	 */
 	public const SWEEP_BATCH = 50;
 
 	/**
-	 * Most emails read after a send to find the one that keeps its files.
+	 * Most emails one check reads when an owner row may be missing.
 	 */
 	public const RECENT_ROWS = 10000;
 
@@ -78,14 +85,37 @@ final class ForwardUploads {
 	/**
 	 * Creates the store.
 	 *
-	 * @param EmailRepository                       $emails Email table.
-	 * @param (callable(string, string): bool)|null $mover  Upload mover, injectable for tests.
+	 * @param EmailRepository                       $emails      Email table.
+	 * @param (callable(string, string): bool)|null $mover       Upload mover, injectable for tests.
+	 * @param int                                   $recent_rows Most emails one check reads (tests use fewer).
+	 * @param int                                   $sweep_batch Most notes one sweep takes (tests use fewer).
 	 */
 	public function __construct(
 		private readonly EmailRepository $emails,
 		?callable $mover = null,
+		private readonly int $recent_rows = self::RECENT_ROWS,
+		private readonly int $sweep_batch = self::SWEEP_BATCH,
 	) {
 		$this->mover = $mover ?? static fn( string $from, string $to ): bool => move_uploaded_file( $from, $to );
+	}
+
+	/**
+	 * Records that a just-logged email names kept folders; called for every
+	 * captured email. False when an owner row could not be written.
+	 *
+	 * @param int    $email_id    The new email.
+	 * @param string $attachments Its attachments as stored.
+	 */
+	public static function register( int $email_id, string $attachments ): bool {
+		if ( $email_id < 1 || ! str_contains( $attachments, self::FOLDER ) ) {
+			return true;
+		}
+		$stored = true;
+		foreach ( self::tokens_in( array( $attachments ) ) as $token ) {
+			$stored = self::own( $token, $email_id ) && $stored;
+		}
+
+		return $stored;
 	}
 
 	/**
@@ -120,8 +150,8 @@ final class ForwardUploads {
 	}
 
 	/**
-	 * A fresh copy of a kept file for a new send, so each folder belongs to
-	 * one email; null when $path is not a kept file.
+	 * A fresh copy of a kept file for a new send; null when $path is not a
+	 * kept file.
 	 *
 	 * @param string $path  Path of a file this class kept.
 	 * @param int    $after The newest email ID before the send.
@@ -136,88 +166,88 @@ final class ForwardUploads {
 	}
 
 	/**
-	 * After a send: keeps each folder an email logged since $after names and
-	 * removes the others. On a database error everything stays noted.
+	 * Removes each of these folders that no existing email owns; returns how
+	 * many were removed, or null when some check could not finish (those
+	 * folders stay noted for the hourly sweep).
 	 *
-	 * @param string[] $tokens Folders made for the send.
-	 * @param int      $after  The newest email ID before the send.
-	 * @return int|null Folders removed, or null when the log could not be read.
+	 * A folder whose owners are all gone is removed. A folder that never had
+	 * an owner row (its send was not logged, or the row could not be written)
+	 * is only removed when no email logged since it was made names it, read
+	 * RECENT_ROWS emails at a time by primary key; a check that has not
+	 * reached the newest email resumes from where it stopped.
+	 *
+	 * @param string[] $tokens Folder names.
 	 */
-	public function settle( array $tokens, int $after ): ?int {
-		$tokens = self::valid( $tokens );
-		if ( array() === $tokens ) {
-			return 0;
-		}
-		$named = $this->emails->forwarded_folders_after( $after, self::RECENT_ROWS );
-		if ( null === $named ) {
-			return null;
-		}
-		$named   = array_flip( $named );
-		$removed = 0;
-		foreach ( $tokens as $token ) {
-			if ( isset( $named[ $token ] ) ) {
-				delete_option( self::PENDING . $token ); // Its email keeps it; deleting that email notes it again.
-			} elseif ( $this->remove( $token ) ) {
+	public function release( array $tokens ): ?int {
+		$removed  = 0;
+		$complete = true;
+		foreach ( array_values( array_filter( array_unique( $tokens ), array( self::class, 'is_token' ) ) ) as $token ) {
+			$owners = self::owners( $token );
+			if ( null === $owners ) {
+				$complete = false;
+				continue;
+			}
+			if ( array() !== $owners ) {
+				$present = $this->emails->uuids( $owners );
+				if ( null === $present ) {
+					$complete = false;
+					continue;
+				}
+				foreach ( $owners as $owner ) {
+					if ( ! isset( $present[ $owner ] ) ) {
+						delete_option( self::OWNER . $token . '_' . $owner );
+					}
+				}
+				if ( array() !== $present ) {
+					continue; // Still in use.
+				}
+			} else {
+				$unnamed = $this->unnamed( $token );
+				if ( true !== $unnamed ) {
+					$complete = $complete && false === $unnamed;
+					continue;
+				}
+			}
+			if ( $this->remove( $token ) ) {
 				delete_option( self::PENDING . $token );
 				++$removed;
+			} else {
+				$complete = false;
 			}
 		}
 
-		return $removed;
+		return $complete ? $removed : null;
 	}
 
 	/**
-	 * Before a delete: notes each kept folder with the email that owns it.
-	 * False when a note could not be written: then nothing may be deleted.
+	 * Before a delete: makes sure every email being deleted is recorded as an
+	 * owner of the kept folders it names, so the check afterwards sees it.
+	 * False when a row could not be written: then nothing may be deleted.
 	 *
-	 * @param array<string, int> $owners Email ID by folder name.
+	 * @param array<int, list<string>> $paths Attachment paths by email ID.
+	 * @return list<string>|false The folders named, or false.
 	 */
-	public function note_owners( array $owners ): bool {
-		foreach ( $owners as $token => $email_id ) {
-			if ( self::is_token( (string) $token ) && ! self::note( (string) $token, array( 'owner' => $email_id ) ) ) {
-				return false;
+	public function owned_by( array $paths ): array|false {
+		$tokens = array();
+		foreach ( $paths as $email_id => $list ) {
+			foreach ( self::tokens_in( $list ) as $token ) {
+				if ( ! self::own( $token, (int) $email_id ) ) {
+					return false;
+				}
+				$tokens[] = $token;
 			}
 		}
 
-		return true;
+		return array_values( array_unique( $tokens ) );
 	}
 
 	/**
-	 * After a delete: removes each noted folder whose email is gone, and
-	 * drops the note of each whose email is still there.
-	 *
-	 * @param array<string, int> $owners Email ID by folder name.
-	 * @return int|null Folders removed, or null when the log could not be read.
-	 */
-	public function remove_orphans( array $owners ): ?int {
-		$owners = array_filter( $owners, static fn( $id, $token ): bool => self::is_token( (string) $token ), ARRAY_FILTER_USE_BOTH );
-		if ( array() === $owners ) {
-			return 0;
-		}
-		$present = $this->emails->uuids( array_values( array_unique( array_map( 'intval', $owners ) ) ) );
-		if ( null === $present ) {
-			return null;
-		}
-		$removed = 0;
-		foreach ( $owners as $token => $email_id ) {
-			$token = (string) $token;
-			if ( isset( $present[ $email_id ] ) ) {
-				delete_option( self::PENDING . $token );
-			} elseif ( $this->remove( $token ) ) {
-				delete_option( self::PENDING . $token );
-				++$removed;
-			}
-		}
-
-		return $removed;
-	}
-
-	/**
-	 * Hourly: checks notes older than an hour, a batch at a time, left by a
-	 * failed check or a request that ended early.
+	 * Hourly: checks the next batch of folders, after the last one checked,
+	 * starting over at the end; folders made in the last hour are left to the
+	 * send that made them.
 	 *
 	 * @param int $now Current time.
-	 * @return int|null Folders removed, or null on a database error.
+	 * @return int|null Folders removed, or null when some check could not finish.
 	 */
 	public function sweep( int $now = 0 ): ?int {
 		$wpdb = $GLOBALS['wpdb'] ?? null;
@@ -225,9 +255,11 @@ final class ForwardUploads {
 			return null;
 		}
 		$now      = 0 === $now ? time() : $now;
+		$cursor   = get_option( self::CURSOR, 0 );
+		$cursor   = is_numeric( $cursor ) ? (int) $cursor : 0;
 		$suppress = $wpdb->suppress_errors( true );
 		try {
-			$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT option_name, option_value FROM %i WHERE option_name LIKE %s ORDER BY option_id LIMIT %d', $wpdb->options, $wpdb->esc_like( self::PENDING ) . '%', self::SWEEP_BATCH ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own notes, read in a bounded batch.
+			$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT option_id, option_name, option_value FROM %i WHERE option_name LIKE %s AND option_id > %d ORDER BY option_id LIMIT %d', $wpdb->options, $wpdb->esc_like( self::PENDING ) . str_repeat( '_', 32 ), $cursor, $this->sweep_batch ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own notes, read in a bounded batch.
 			$error = '' !== $wpdb->last_error;
 		} finally {
 			$wpdb->suppress_errors( $suppress );
@@ -235,30 +267,22 @@ final class ForwardUploads {
 		if ( $error || ! is_array( $rows ) ) {
 			return null;
 		}
-		$owners  = array();
-		$removed = 0;
+		$due  = array();
+		$last = 0;
 		foreach ( $rows as $row ) {
-			if ( ! is_array( $row ) || ! is_string( $row['option_name'] ?? null ) || ! is_string( $row['option_value'] ?? null ) ) {
+			if ( ! is_array( $row ) || ! is_numeric( $row['option_id'] ?? null ) || ! is_string( $row['option_name'] ?? null ) || ! is_string( $row['option_value'] ?? null ) ) {
 				continue;
 			}
-			$token = substr( $row['option_name'], strlen( self::PENDING ) );
-			$note  = json_decode( $row['option_value'], true );
-			if ( ! is_array( $note ) || ! is_int( $note['at'] ?? null ) || $note['at'] > $now - HOUR_IN_SECONDS ) {
-				continue;
-			}
-			if ( is_int( $note['owner'] ?? null ) ) {
-				$owners[ $token ] = $note['owner'];
-			} elseif ( is_int( $note['after'] ?? null ) ) {
-				$done = $this->settle( array( $token ), $note['after'] );
-				if ( null === $done ) {
-					return null;
-				}
-				$removed += $done;
+			$last = (int) $row['option_id'];
+			$note = json_decode( $row['option_value'], true );
+			if ( is_array( $note ) && is_int( $note['at'] ?? null ) && $note['at'] <= $now - HOUR_IN_SECONDS ) {
+				$due[] = substr( $row['option_name'], strlen( self::PENDING ) );
 			}
 		}
-		$done = $this->remove_orphans( $owners );
+		// Next time after this batch, or from the start once at the end.
+		update_option( self::CURSOR, count( $rows ) < $this->sweep_batch ? 0 : $last, false );
 
-		return null === $done ? null : $removed + $done;
+		return $this->release( $due );
 	}
 
 	/**
@@ -278,6 +302,85 @@ final class ForwardUploads {
 		}
 
 		return array_values( array_unique( $found ) );
+	}
+
+	/**
+	 * For a folder that never had an owner row: true when no email logged
+	 * since it was made names it; false when one does (now recorded as its
+	 * owner); null when that is not known yet: the read stopped before the
+	 * newest email (where it stopped is recorded) or failed.
+	 *
+	 * @param string $token Folder name.
+	 */
+	private function unnamed( string $token ): ?bool {
+		$value = get_option( self::PENDING . $token, '' );
+		$note  = is_string( $value ) ? json_decode( $value, true ) : null;
+		$at    = is_array( $note ) && is_int( $note['at'] ?? null ) ? $note['at'] : time();
+		$after = is_array( $note ) && is_int( $note['after'] ?? null ) ? $note['after'] : 0;
+		$found = $this->emails->forwarded_folders_after( $after, $this->recent_rows );
+		if ( null === $found ) {
+			return null;
+		}
+		if ( isset( $found['owners'][ $token ] ) ) {
+			return self::own( $token, $found['owners'][ $token ] ) ? false : null;
+		}
+		if ( ! $found['complete'] ) {
+			self::note(
+				$token,
+				array(
+					'after' => $found['last'],
+					'at'    => $at,
+				)
+			);
+			return null;
+		}
+
+		return true;
+	}
+
+	/**
+	 * The owner email IDs of a folder, or null on a database error.
+	 *
+	 * @param string $token Folder name.
+	 * @return list<int>|null
+	 */
+	private static function owners( string $token ): ?array {
+		$wpdb = $GLOBALS['wpdb'] ?? null;
+		if ( ! $wpdb instanceof \wpdb ) {
+			return null;
+		}
+		$prefix   = self::OWNER . $token . '_';
+		$suppress = $wpdb->suppress_errors( true );
+		try {
+			$names = $wpdb->get_col( $wpdb->prepare( 'SELECT option_name FROM %i WHERE option_name LIKE %s', $wpdb->options, $wpdb->esc_like( $prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own rows, found by indexed name prefix.
+			$error = '' !== $wpdb->last_error;
+		} finally {
+			$wpdb->suppress_errors( $suppress );
+		}
+		if ( $error ) {
+			return null;
+		}
+		$ids = array();
+		foreach ( $names as $name ) {
+			$id = substr( (string) $name, strlen( $prefix ) );
+			if ( ctype_digit( $id ) ) {
+				$ids[] = (int) $id;
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Writes an owner row; true when it is stored.
+	 *
+	 * @param string $token    Folder name.
+	 * @param int    $email_id Email ID.
+	 */
+	private static function own( string $token, int $email_id ): bool {
+		$name = self::OWNER . $token . '_' . $email_id;
+
+		return add_option( $name, '1', '', false ) || false !== get_option( $name );
 	}
 
 	/**
@@ -319,29 +422,20 @@ final class ForwardUploads {
 	}
 
 	/**
-	 * Writes or replaces a folder's note; true when it is stored.
+	 * Writes or replaces a folder's note; true when it is stored. The note's
+	 * time stays that of the folder.
 	 *
 	 * @param string               $token Folder name.
-	 * @param array<string, mixed> $note  What to check: `after` or `owner`.
+	 * @param array<string, mixed> $note  What to keep: `after`, the newest email ID already checked.
 	 */
 	private static function note( string $token, array $note ): bool {
-		$value = (string) wp_json_encode( array( 'at' => time() ) + $note );
+		$value = (string) wp_json_encode( $note + array( 'at' => time() ) );
 		if ( add_option( self::PENDING . $token, $value, '', false ) ) {
 			return true;
 		}
 		update_option( self::PENDING . $token, $value, false );
 
 		return get_option( self::PENDING . $token ) === $value;
-	}
-
-	/**
-	 * The valid folder names among these, once each.
-	 *
-	 * @param string[] $tokens Folder names.
-	 * @return list<string>
-	 */
-	private static function valid( array $tokens ): array {
-		return array_values( array_filter( array_unique( $tokens ), array( self::class, 'is_token' ) ) );
 	}
 
 	/**

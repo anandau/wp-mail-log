@@ -274,7 +274,7 @@ final class ReplayService {
 
 			return $send( $files );
 		} finally {
-			$this->forwarded->settle( $made, $after ); // On a database error the notes stay for the hourly sweep.
+			$this->forwarded->release( $made ); // Removes what the log did not keep; a check that fails is left to the hourly sweep.
 		}
 	}
 

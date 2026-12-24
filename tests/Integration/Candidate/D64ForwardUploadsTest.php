@@ -166,7 +166,7 @@ final class D64ForwardUploadsTest extends V2TestCase {
 	 */
 	private static function pending(): array {
 		global $wpdb;
-		$names = $wpdb->get_col( $wpdb->prepare( 'SELECT option_name FROM %i WHERE option_name LIKE %s ORDER BY option_name', $wpdb->options, $wpdb->esc_like( ForwardUploads::PENDING ) . '%' ) );
+		$names = $wpdb->get_col( $wpdb->prepare( 'SELECT option_name FROM %i WHERE option_name LIKE %s ORDER BY option_name', $wpdb->options, $wpdb->esc_like( ForwardUploads::PENDING ) . str_repeat( '_', 32 ) ) );
 
 		return array_values( array_map( static fn( string $name ): string => substr( $name, strlen( ForwardUploads::PENDING ) ), $names ) );
 	}
@@ -190,10 +190,13 @@ final class D64ForwardUploadsTest extends V2TestCase {
 
 	/**
 	 * The service the plugin uses, for direct calls.
+	 *
+	 * @param int $recent_rows Most emails one check reads.
+	 * @param int $sweep_batch Most notes one sweep takes.
 	 */
-	private static function forwarded(): ForwardUploads {
+	private static function forwarded( int $recent_rows = ForwardUploads::RECENT_ROWS, int $sweep_batch = ForwardUploads::SWEEP_BATCH ): ForwardUploads {
 		global $wpdb;
-		return new ForwardUploads( new EmailRepository( $wpdb ), static fn( string $from, string $to ): bool => copy( $from, $to ) );
+		return new ForwardUploads( new EmailRepository( $wpdb ), static fn( string $from, string $to ): bool => copy( $from, $to ), $recent_rows, $sweep_batch );
 	}
 
 	/**
@@ -228,7 +231,7 @@ final class D64ForwardUploadsTest extends V2TestCase {
 		foreach ( self::kept_folders() as $folder ) {
 			$this->assertFileExists( $folder . '/index.php' );
 		}
-		$this->assertSame( array(), self::pending(), 'Logged: nothing left to check.' );
+		$this->assertCount( 2, self::pending(), 'One note per kept folder.' );
 
 		$forward = self::newest();
 		$this->assertNotSame( $original, $forward );
@@ -243,7 +246,7 @@ final class D64ForwardUploadsTest extends V2TestCase {
 		$this->assertSame( array( 'note-one.txt', 'list.csv' ), array_keys( $this->sent[1]['attachments'] ) );
 		$this->assertSame( array(), array_intersect( $this->sent[0]['attachments'], $this->sent[1]['attachments'] ), 'The resend sends its own copies.' );
 		$this->assertCount( 4, self::kept_folders() );
-		$this->assertSame( array(), self::pending() );
+		$this->assertCount( 4, self::pending() );
 	}
 
 	/**
@@ -525,22 +528,82 @@ final class D64ForwardUploadsTest extends V2TestCase {
 	}
 
 	/**
-	 * After a send, only the emails logged since are read, at most
-	 * RECENT_ROWS of them by primary key.
+	 * An email sent by any other wp_mail() call with a kept file is recorded
+	 * as an owner too, so the file stays until both emails are deleted.
 	 */
-	public function test_check_after_a_send_is_bounded(): void {
-		$queries = array();
-		$keep    = static function ( string $query ) use ( &$queries ): string {
-			if ( str_contains( $query, 'attachments LIKE' ) ) {
-				$queries[] = $query;
-			}
-			return $query;
-		};
-		add_filter( 'query', $keep );
+	public function test_any_email_naming_a_kept_file_keeps_it(): void {
 		$this->forward( $this->plain_email(), array( $this->upload( 'note.txt' ) ) );
-		remove_filter( 'query', $keep );
+		$forward = self::newest();
+		$path    = $this->sent[0]['attachments']['note.txt'];
+		$this->assertTrue( wp_mail( 'frank@example.test', 'Same file', 'Body', '', array( $path ) ) );
+		$other = self::newest();
+		$this->assertNotSame( $forward, $other );
 
-		$this->assertCount( 1, $queries );
-		$this->assertMatchesRegularExpression( '/WHERE email_id > \d+ ORDER BY email_id LIMIT ' . ForwardUploads::RECENT_ROWS . ' \)/', $queries[0] );
+		$this->assertSame( 200, $this->delete( "/wml/v2/logs/{$forward}" )->get_status() );
+		$this->assertFileExists( $path, 'The other email still names it.' );
+		$this->assertSame( 200, $this->delete( "/wml/v2/logs/{$other}" )->get_status() );
+		$this->assertFileDoesNotExist( $path );
+		$this->assertSame( array(), self::pending() );
+	}
+
+	/**
+	 * A folder with no owner row is removed only after every email logged
+	 * since it was made has been read, a bounded batch at a time; an email
+	 * found naming it becomes its owner.
+	 */
+	public function test_unowned_folder_is_checked_in_bounded_batches(): void {
+		$service = self::forwarded( 3 );
+		$kept    = $service->keep( $this->upload( 'note.txt' ), self::newest() );
+		$this->assertIsArray( $kept );
+		for ( $n = 0; $n < 4; $n++ ) {
+			$this->plain_email();
+		}
+		// Logged without an owner row, as if writing the row had failed.
+		$naming = $this->insert_email(
+			array(
+				'attachments' => array(
+					array(
+						'path' => $kept['path'],
+						'name' => 'note.txt',
+					),
+				),
+			)
+		);
+
+		$this->assertNull( $service->release( array( $kept['token'] ) ), 'Three of five emails read: not done.' );
+		$this->assertFileExists( $kept['path'] );
+		$this->assertSame( 0, $service->release( array( $kept['token'] ) ), 'Found the email naming it.' );
+		$this->assertFileExists( $kept['path'] );
+
+		global $wpdb;
+		( new DeleteService( new EmailRepository( $wpdb ), null, $service ) )->delete( array( $naming ), PHP_INT_MAX );
+		$this->assertFileDoesNotExist( $kept['path'] );
+		$this->assertSame( array(), self::pending() );
+	}
+
+	/**
+	 * Folders that cannot be removed do not stop the sweep from reaching the
+	 * others: it moves on from where it stopped and starts over at the end.
+	 */
+	public function test_sweep_moves_past_folders_it_cannot_remove(): void {
+		$service = self::forwarded( ForwardUploads::RECENT_ROWS, 2 );
+		$kept    = array();
+		for ( $n = 0; $n < 3; $n++ ) {
+			$file = $service->keep( $this->upload( "n{$n}.txt" ), self::newest() );
+			$this->assertIsArray( $file );
+			$kept[] = $file;
+		}
+		// The first two cannot be removed: each holds a folder of its own.
+		mkdir( dirname( $kept[0]['path'] ) . '/stuck' );
+		mkdir( dirname( $kept[1]['path'] ) . '/stuck' );
+		$later = time() + HOUR_IN_SECONDS;
+
+		$this->assertNull( $service->sweep( $later ) );
+		$this->assertFileExists( $kept[2]['path'], 'Not in the first batch.' );
+		$this->assertSame( 1, $service->sweep( $later ) );
+		$this->assertFileDoesNotExist( $kept[2]['path'] );
+		$this->assertSame( array( $kept[0]['token'], $kept[1]['token'] ), array_values( array_intersect( self::pending(), array( $kept[0]['token'], $kept[1]['token'] ) ) ) );
+		$this->assertCount( 2, self::pending(), 'The stuck ones stay noted for retries.' );
+		$this->assertSame( 0, (int) get_option( ForwardUploads::CURSOR ), 'Starts over after the end.' );
 	}
 }
