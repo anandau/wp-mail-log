@@ -29,6 +29,11 @@ use WPVibes\WPMailLog\Infrastructure\WordPress\SourceResolver;
  */
 final class D65SourceStatusFilterTest extends V2TestCase {
 
+	/**
+	 * WordPress core's stored source.
+	 */
+	private const CORE = 'core:' . 'wordpress';
+
 	private const R1 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 	private const R2 = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 	private const R3 = 'cccccccccccccccccccccccccccccccc';
@@ -139,7 +144,7 @@ final class D65SourceStatusFilterTest extends V2TestCase {
 
 		$this->assertSame( array( "email:{$plugin}" ), $this->listed( $source( '=', 'plugin:synthetic-plugin' ) ) );
 		$this->assertSame( array( "email:{$theme}" ), $this->listed( $source( '=', 'theme:synthetic-plugin' ) ) );
-		$this->assertSame( array( "email:{$core}" ), $this->listed( $source( '=', 'core:wordpress' ) ) );
+		$this->assertSame( array( "email:{$core}" ), $this->listed( $source( '=', self::CORE ) ) );
 		$this->assertSame( array( "email:{$unknown}" ), $this->listed( $source( '=', 'unknown:' ) ) );
 		$this->assertSame( array( "old:{$old}" ), $this->listed( $source( '=', 'old' ) ) );
 		$this->assertSame( array(), $this->listed( $source( '=', 'plugin:other' ) ) );
@@ -266,7 +271,7 @@ final class D65SourceStatusFilterTest extends V2TestCase {
 		$this->assertIsArray( $data['sources'] );
 		$tokens = array_map( static fn( array $source ): string => $source['type'] . ':' . $source['slug'], $data['sources'] );
 
-		$this->assertSame( 'core:wordpress', $tokens[0] );
+		$this->assertSame( self::CORE, $tokens[0] );
 		$this->assertSame( 'unknown:', $tokens[ count( $tokens ) - 1 ] );
 		$this->assertContains( 'plugin:removed-plugin', $tokens );
 		$this->assertContains( 'plugin:synthetic-plugin', $tokens );
@@ -278,9 +283,9 @@ final class D65SourceStatusFilterTest extends V2TestCase {
 			$this->assertContains( 'plugin:' . SourceResolver::slug( (string) $file ), $tokens );
 		}
 		$this->assertSame( array_values( array_unique( $tokens ) ), $tokens );
-		$types = array_map( static fn( array $source ): string => $source['type'], $data['sources'] );
-		$order = array_flip( LogQuery::SOURCE_TYPES );
-		$ranks = array_map( static fn( string $type ): int => $order[ $type ], $types );
+		$types  = array_map( static fn( array $source ): string => $source['type'], $data['sources'] );
+		$order  = array_flip( LogQuery::SOURCE_TYPES );
+		$ranks  = array_map( static fn( string $type ): int => $order[ $type ], $types );
 		$sorted = $ranks;
 		sort( $sorted );
 		$this->assertSame( $sorted, $ranks );

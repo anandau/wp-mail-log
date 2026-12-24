@@ -791,10 +791,11 @@ final class EmailRepository {
 	 *
 	 * @param string    $status   `logged`, `failed`, `request` or `old`.
 	 * @param string[]  $requests Request IDs with a stored failure.
-	 * @param list<int> $failed   IDs of emails with the Failed label.
+	 * @param int[]     $failed   IDs of emails with the Failed label.
 	 * @return array{0: literal-string, 1: list<string>}
 	 *
 	 * @phpstan-param list<string> $requests
+	 * @phpstan-param list<int> $failed
 	 */
 	private static function status_sql( string $status, array $requests, array $failed ): array {
 		$requests  = self::request_ids( $requests );
@@ -873,10 +874,11 @@ final class EmailRepository {
 	 *
 	 * @param LogQuery  $query    Validated query.
 	 * @param string[]  $requests Request IDs with a stored failure.
-	 * @param list<int> $failed   IDs of emails with the Failed label.
+	 * @param int[]     $failed   IDs of emails with the Failed label.
 	 * @return array{0: literal-string, 1: list<string>}
 	 *
 	 * @phpstan-param list<string> $requests
+	 * @phpstan-param list<int> $failed
 	 */
 	private function filter_sql( LogQuery $query, array $requests = array(), array $failed = array() ): array {
 		$clauses = array();
