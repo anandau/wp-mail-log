@@ -1,4 +1,5 @@
 import { Button } from '@wordpress/components';
+import type { ReactNode } from 'react';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import type { Summary } from '../api';
@@ -16,6 +17,8 @@ interface Props {
 	onReplay: ( item: Summary, mode: 'resend' | 'forward' ) => void;
 	onDelete: ( item: Summary ) => void;
 	disabled: boolean;
+	/** Shown in one row under the headings when there are no items, as core does. */
+	empty?: ReactNode;
 }
 
 export function rowKey( item: Pick< Summary, 'type' | 'id' > ): string {
@@ -38,6 +41,7 @@ export function LogTable( {
 	onReplay,
 	onDelete,
 	disabled,
+	empty = null,
 }: Props ) {
 	const deletable = items.filter( ( item ) => ! item.read_only );
 	const allSelected =
@@ -84,6 +88,13 @@ export function LogTable( {
 				</tr>
 			</thead>
 			<tbody>
+				{ items.length === 0 && (
+					<tr className="no-items">
+						<td className="colspanchange" colSpan={ 6 }>
+							{ empty }
+						</td>
+					</tr>
+				) }
 				{ items.map( ( item ) => {
 					const subject =
 						item.subject === ''

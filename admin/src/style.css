@@ -87,10 +87,17 @@
 	padding: 12px 16px;
 	margin: 12px 0;
 }
+/* "Where" / AND / OR sits on the label line of Field, Rule and Value,
+   styled like those labels (beta.6 test report). */
 .wml-admin .wml-condition-join {
-	min-width: 3.5em;
-	padding-bottom: 10px;
-	color: #50575e;
+	align-self: flex-start;
+	width: 48px;
+	margin-bottom: 8px;
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.4;
+	text-transform: uppercase;
+	color: #1e1e1e;
 }
 .wml-admin .wml-failures-summary {
 	display: flex;
@@ -210,8 +217,12 @@
 	overflow-wrap: anywhere;
 }
 .wml-detail .wml-preview {
+	display: block;
+	flex: 1 1 auto;
 	width: 100%;
-	min-height: 360px;
+	height: 100%;
+	min-height: 320px;
+	box-sizing: border-box;
 	border: 1px solid #c3c4c7;
 	background: #fff;
 }
@@ -221,10 +232,84 @@
 	background: #f6f7f7;
 	padding: 8px;
 }
-.wml-detail .wml-detail-actions {
-	margin-top: 16px;
+/* Detail panel layout (D63): the body scrolls, the footer stays. The
+   message tab fills the body's remaining height. */
+.wml-detail-overlay .wml-detail-panel .components-modal__content {
 	display: flex;
+	flex-direction: column;
+	padding-bottom: 0;
+	overflow: hidden;
+}
+.wml-detail-overlay .wml-detail-panel .components-modal__children-container {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.wml-detail .wml-detail-layout {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.wml-detail .wml-detail-body {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding-bottom: 16px;
+}
+.wml-detail .wml-detail-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	margin: 0 0 12px;
+	color: #50575e;
+	overflow-wrap: anywhere;
+}
+.wml-detail .wml-detail-body > .components-notice {
+	margin: 0 0 12px;
+}
+.wml-detail .wml-detail-tabs {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.wml-detail .wml-detail-tabs .components-tab-panel__tabs {
+	border-bottom: 1px solid #dcdcde;
+	margin-bottom: 16px;
+	flex-wrap: wrap;
+}
+.wml-detail .wml-detail-tabs .components-tab-panel__tab-content {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.wml-detail .wml-detail-footer {
+	flex: 0 0 auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin: 0 -32px;
+	padding: 12px 32px;
+	border-top: 1px solid #dcdcde;
+	background: #fff;
+}
+.wml-detail .wml-detail-nav,
+.wml-detail .wml-detail-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
 	gap: 8px;
+}
+.wml-detail .wml-detail-position {
+	color: #50575e;
 }
 .wml-admin .wml-filter-failure {
 	margin-top: 12px;

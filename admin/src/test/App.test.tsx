@@ -99,6 +99,21 @@ function bulkApply(): HTMLButtonElement {
 	return button( 'Apply' );
 }
 
+/**
+ * A tab of the email detail panel, by the start of its name.
+ *
+ * @param name The tab's name without its count, e.g. "Headers".
+ */
+function detailTab( name: string ): HTMLButtonElement {
+	const found = [
+		...document.querySelectorAll< HTMLButtonElement >( '[role="tab"]' ),
+	].find( ( element ) => element.textContent?.startsWith( name ) );
+	if ( ! found ) {
+		throw new Error( `No tab "${ name }"` );
+	}
+	return found;
+}
+
 function labelled( name: string ): HTMLButtonElement {
 	const found = [ ...document.querySelectorAll( 'button' ) ].find(
 		( element ) => element.getAttribute( 'aria-label' ) === name
@@ -415,6 +430,7 @@ describe( 'App', () => {
 			'https://site.example.test/wp-json/wml/v2/logs/1/preview?_wpnonce=n1'
 		);
 		expect( document.body.innerHTML ).not.toContain( 'window.bad' );
+		await click( detailTab( 'Headers' ) );
 		expect( document.body.textContent ).toContain(
 			'Content-Type: text/html'
 		);
@@ -497,6 +513,64 @@ describe( 'App', () => {
 		).toBe( false );
 	} );
 
+	it( 'shows "No emails found." in the table when filters match nothing', async () => {
+		window.history.replaceState(
+			null,
+			'',
+			'/wp-admin/admin.php?page=wp-mail-log&wml_cond=subject%7CLIKE%7Cnothing'
+		);
+		fetchMock.mockResolvedValueOnce( page( [], 0 ) );
+		await render();
+
+		const row = container.querySelector(
+			'.wml-log-table tbody tr.no-items'
+		);
+		expect( row?.textContent ).toContain( 'No emails found.' );
+		expect( row?.textContent ).toContain( 'Show all emails' );
+		expect(
+			container.querySelectorAll( '.wml-log-table thead th' ).length
+		).toBe( 5 );
+	} );
+
+	it( 'keeps the actions, Previous, Next and the position in a footer (D63)', async () => {
+		const first = summary( { id: 1, subject: 'First' } );
+		const failed = summary( {
+			id: 2,
+			subject: 'Second',
+			failed: { code: 'phpmailer_0', date_gmt: '2026-12-22 10:00:00' },
+		} );
+		fetchMock.mockResolvedValueOnce( page( [ first, failed ] ) );
+		await render();
+		fetchMock.mockResolvedValueOnce( detail( failed ) );
+		await click( button( 'Second' ) );
+
+		const footer = document.querySelector(
+			'.wml-detail-footer'
+		) as HTMLElement;
+		expect( footer.textContent ).toContain( '2 of 2' );
+		for ( const name of [
+			'‹ Previous',
+			'Next ›',
+			'Delete',
+			'Forward',
+			'Resend',
+		] ) {
+			expect(
+				[ ...footer.querySelectorAll( 'button' ) ].some(
+					( element ) => element.textContent === name
+				)
+			).toBe( true );
+		}
+		// The failure is shown above the tabs, not on a tab.
+		const notice = document.querySelector(
+			'.wml-detail-body > .components-notice.is-error'
+		);
+		expect( notice?.textContent ).toContain( 'phpmailer_0' );
+		expect( detailTab( 'Message' ).getAttribute( 'aria-selected' ) ).toBe(
+			'true'
+		);
+	} );
+
 	it( 'moves through the list in the side panel (D45)', async () => {
 		const first = summary( { id: 1, subject: 'First' } );
 		const second = summary( { id: 2, subject: 'Second' } );
@@ -511,9 +585,9 @@ describe( 'App', () => {
 		expect(
 			document.querySelector( '.wml-detail-overlay' )
 		).not.toBeNull();
-		expect(
-			labelled( 'Previous email' ).getAttribute( 'aria-disabled' )
-		).toBe( 'true' );
+		expect( button( '‹ Previous' ).getAttribute( 'aria-disabled' ) ).toBe(
+			'true'
+		);
 		const rows = () => [
 			...container.querySelectorAll< HTMLTableRowElement >( 'tbody tr' ),
 		];
@@ -521,17 +595,17 @@ describe( 'App', () => {
 		expect( rows()[ 0 ]?.getAttribute( 'aria-current' ) ).toBe( 'true' );
 
 		fetchMock.mockResolvedValueOnce( detail( second ) );
-		await click( labelled( 'Next email' ) );
+		await click( button( 'Next ›' ) );
 		expect( lastPath() ).toBe( '/wml/v2/logs/2' );
 		expect( frame().textContent ).toContain( 'Second' );
 		expect( rows()[ 1 ]?.className ).toContain( 'wml-open' );
 		expect( rows()[ 0 ]?.className ?? '' ).not.toContain( 'wml-open' );
-		expect( labelled( 'Next email' ).getAttribute( 'aria-disabled' ) ).toBe(
+		expect( button( 'Next ›' ).getAttribute( 'aria-disabled' ) ).toBe(
 			'true'
 		);
 
 		fetchMock.mockResolvedValueOnce( detail( first ) );
-		await click( labelled( 'Previous email' ) );
+		await click( button( '‹ Previous' ) );
 		expect( lastPath() ).toBe( '/wml/v2/logs/1' );
 		expect( frame().textContent ).toContain( 'First' );
 	} );
@@ -571,9 +645,10 @@ describe( 'App', () => {
 			} )
 		);
 		await click( button( 'Welcome' ) );
+		expect( detailTab( 'History' ).textContent ).toBe( 'History (3)' );
+		await click( detailTab( 'History' ) );
 
 		const text = document.body.textContent ?? '';
-		expect( text ).toContain( 'Resend history' );
 		expect( text ).toContain( 'Resent by Admin on 2026-12-22 10:00:00.' );
 		expect( text ).toContain(
 			'Forwarded by Admin on 2026-12-22 11:00:00. The new email was deleted.'
@@ -600,6 +675,10 @@ describe( 'App', () => {
 
 		expect( lastPath() ).toBe( '/wml/v2/logs/7' );
 		await act( async () => {} );
+		// The History tab stays chosen for the newly opened email.
+		expect( detailTab( 'History' ).getAttribute( 'aria-selected' ) ).toBe(
+			'true'
+		);
 		expect( document.body.textContent ).toContain(
 			'Resent by Admin on 2026-12-22 10:00:00 from another email. The original email was deleted.'
 		);
@@ -1035,8 +1114,12 @@ describe( 'App', () => {
 		);
 		await click( button( 'Welcome' ) );
 
-		expect( button( 'Resend' ).disabled ).toBe( true );
-		expect( button( 'Forward' ).disabled ).toBe( true );
+		expect( button( 'Resend' ).getAttribute( 'aria-disabled' ) ).toBe(
+			'true'
+		);
+		expect( button( 'Forward' ).getAttribute( 'aria-disabled' ) ).toBe(
+			'true'
+		);
 		expect( document.body.textContent ).toContain( 'inline images' );
 	} );
 

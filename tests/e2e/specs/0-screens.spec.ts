@@ -119,7 +119,7 @@ test( 'email log', async ( { page } ) => {
 	await filters.getByLabel( 'Value' ).fill( 'nothing matches this' );
 	await filters.getByRole( 'button', { name: 'Apply filters' } ).click();
 	await expect( page.locator( '.wml-empty' ) ).toContainText(
-		'No emails match these filters.'
+		'No emails found.'
 	);
 	await shot( page, 'log-03-no-matches' );
 	await page.locator( '.wml-empty' ).getByRole( 'button' ).click();
@@ -258,13 +258,11 @@ test( 'resend history and missing attachments (simulated)', async ( {
 	).toHaveCount( 1 );
 	await shot( page, 'log-06-attachment-missing' );
 	await openEmail( page, 'Plain notice' );
-	await expect( page.getByRole( 'dialog' ) ).toContainText(
-		'Resend history'
-	);
 	await page
 		.getByRole( 'dialog' )
-		.getByRole( 'heading', { name: 'Resend history' } )
-		.scrollIntoViewIfNeeded();
+		.getByRole( 'tab', { name: /^History/ } )
+		.click();
+	await expect( page.getByRole( 'dialog' ) ).toContainText( 'Resent by' );
 	await shot( page, 'detail-07-resend-history' );
 } );
 

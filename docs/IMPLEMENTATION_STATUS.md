@@ -82,6 +82,10 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [x] `2.0.0-beta.5` (D60, PR #60, `77fbb4a`); tagged `v2.0.0-beta.5` at Anand's request, released on GitHub as a pre-release.
   - [x] beta.5 test report: search terms with a space and the To "is" filter (PR #61, `1202dbe`).
   - [x] `2.0.0-beta.6` (D61, PR #62, tag `v2.0.0-beta.6`).
+  - [x] Native pagination above and below the list, Refresh icon (D62, PR #63).
+  - [ ] beta.6 feedback 1/3: detail panel tabs and fixed footer, Where label, empty results (D63, PR #64; `npm run check` 113 tests, CI 15/15).
+  - [ ] beta.6 feedback 2/3: Source and Status filter fields (D65).
+  - [ ] beta.6 feedback 3/3: forward uploads and attachment viewing (D64; file lifecycle proposed, to confirm with Anand).
 - [ ] Phases 3–4: not begun ([#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 
 Since 1F-1 the plugin loads the rebuilt runtime. Phase 0B-2 proofs were also run locally against a disposable MySQL 8.0.35 (own data directory and port, started from LocalWP binaries, no site touched), which was stopped and deleted afterwards. CI is the reproducible environment. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.
