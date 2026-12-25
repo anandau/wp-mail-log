@@ -86,7 +86,8 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [x] beta.6 feedback 1/3: detail panel tabs and fixed footer, Where label, empty results (D63, PR #64; `npm run check` 113 tests, CI 15/15).
   - [x] beta.6 feedback 2/3: Source and Status filter fields (D65, PR #66, `7dd23b9`; Codex approved in round 1).
   - [x] beta.6 feedback 3/3: forward uploads and attachment viewing (D64 with amendments 1 and 2, PR #67, `70d00e7`; Codex approved in round 3 after the F7 escalation).
-  - [x] Privacy skip counts kept for digit-only rule IDs and read and written past the option cache (issue #65).
+  - [x] Privacy skip counts kept for digit-only rule IDs and read and written past the option cache (issue #65, PR #68, `628badb`).
+  - [ ] `2.0.0-beta.7` (D66): version PR; tag `v2.0.0-beta.7` needs Anand's go-ahead.
 - [ ] Phases 3–4: not begun ([#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 
 Since 1F-1 the plugin loads the rebuilt runtime. Phase 0B-2 proofs were also run locally against a disposable MySQL 8.0.35 (own data directory and port, started from LocalWP binaries, no site touched), which was stopped and deleted afterwards. CI is the reproducible environment. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.

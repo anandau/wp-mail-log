@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta.7] - beta
+
 ### Changed
 - The email list uses WordPress's own pagination, above and below the list: the number of emails, first and previous page, a page number you can type, next and last page (replaces Newer and Older).
 - Refresh on the email list is an icon button (with a "Refresh" tooltip) instead of text.
