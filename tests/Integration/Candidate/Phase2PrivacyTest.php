@@ -411,4 +411,48 @@ final class Phase2PrivacyTest extends V2TestCase {
 		$settings->save_retention( 0 );
 		$this->assertCount( 1, $settings->privacy()->rules );
 	}
+
+	/**
+	 * A rule ID of digits only counts like any other, survives a save that
+	 * keeps the rule, and goes when the rule is removed (issue #65).
+	 */
+	public function test_digit_only_rule_id_counts(): void {
+		$rule       = self::rule( 'subject', 'PASSWORD', 'skip' );
+		$rule['id'] = '123456789012';
+		$data       = $this->saved( true, array( $rule ) );
+		$this->assertSame( '123456789012', $data['privacy_rules'][0]['id'] ?? null );
+
+		$this->assertTrue( wp_mail( 'a@example.test', 'Reset your password', 'Link' ) );
+		$this->assertTrue( wp_mail( 'b@example.test', 'Your password changed', 'Done' ) );
+
+		$this->assertSame( 2, $this->data( '/wml/v2/settings' )['privacy_rules'][0]['skipped'] ?? null );
+		$this->assertSame( 2, $this->saved( true, array( $rule ) )['privacy_rules'][0]['skipped'] ?? null, 'Kept on save.' );
+		$this->saved( true, array() );
+		$this->assertSame( array(), ( new PrivacySkipCounter() )->counts(), 'Dropped with the rule.' );
+	}
+
+	/**
+	 * A cached copy of the counts whose database row is gone does not stop
+	 * counting: the counter reads and writes the database.
+	 */
+	public function test_stale_cached_counts_do_not_stop_counting(): void {
+		wp_cache_set(
+			PrivacySkipCounter::OPTION,
+			maybe_serialize(
+				array(
+					'old' => array(
+						'count'    => 5,
+						'last_gmt' => '2026-12-01 00:00:00',
+					),
+				)
+			),
+			'options'
+		);
+		$counter = new PrivacySkipCounter();
+		$counter->record( 'abc', 1798000000 );
+		$counter->record( 'abc', 1798000001 );
+
+		$this->assertSame( 2, $counter->counts()['abc']['count'] ?? null );
+		$this->assertArrayNotHasKey( 'old', $counter->counts() );
+	}
 }

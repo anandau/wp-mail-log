@@ -1,15 +1,17 @@
 # WP Mail Log status
 
-Updated 2026-12-24. Integration branch modernization, baseline main 2605662 (v1.1.6).
-- Active task: beta.6 feedback, PR 3 of 3: forward uploads and attachment viewing (D64), branch `feature/forward-uploads`.
+Updated 2026-12-25. Integration branch modernization, baseline main 2605662 (v1.1.6).
+- Active task: status records and the skip-count fix (issue #65), branch `chore/status-and-flaky-test`; then `2.0.0-beta.7` (Anand asked 2026-12-25).
 - Authorization: D29 (`16585e4`). Claude Code proceeds through checkpoints 1A–1F and merges into modernization after Codex approves the exact head and CI passes. Hard stops: any DDL beyond the approved 1C proposal (D20), release and packaging (D13, D14), unresolved reviewer disputes or weakened gates, Free/Pro, pricing, scope, privacy and retention, live actions.
-- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3, D50 Phase 2 start (D05, D25 superseded; D30 withdrawn), D51 C, D52–D57 A, D58 beta.4, D59 skip a fully copied old table, D60 beta.5, D61 beta.6.
+- Decided: D15 B, D19, D20, D21 (c), D23 A, D26 B, D27 A, D28 A, D29 (supersedes D24 A), D31 B, D32 A, D33 A, D34 A, D35 B, D36 B, D37 A, D38 B with amendments 1–3, D39 temporary local CI, D40 v1 filters search the stored email, D41 and D42 dev dependencies (delegated), D45 list layout, D46, D47 beta.2, D48 migration wizard, D49 beta.3, D50 Phase 2 start (D05, D25 superseded; D30 withdrawn), D51 C, D52–D57 A, D58 beta.4, D59 skip a fully copied old table, D60 beta.5, D61 beta.6, D62 native pagination, D63 detail panel, D64 forward uploads (amendments 1–2), D65 Source and Status filters.
 - CI: the repository is temporarily public and GitHub Actions runs again. GitHub CI passed on modernization `67460a0` (run 50589345793, 12/12), covering everything merged under D39. D39 has ended, as its policy says (Actions starts jobs again): required CI is GitHub CI. Substituting local runs again would need fresh authorization from Anand.
-- Next: Codex round 3 on PR #67. F7 was escalated under the 3-round rule, and Anand accepted the rare case (D64 amendment 2). No new beta until Anand asks.
+- Next: CI and Codex on this PR, then the beta.7 version PR. Tagging `v2.0.0-beta.7` needs Anand's go-ahead.
 - Open: none. D51 C (2.0.0 ships after Phase 2) and D52–D57 A decided 2026-12-21.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-25: Issue #65 cause found by Codex: digit-only rule IDs (about 1 in 280) became integer keys and their counts were dropped.
+- 2026-12-25: Forward uploads and attachment viewing merged (PR #67, `70d00e7`, D64; Codex approved in round 3; F2 and F7 accepted by Anand as D64 amendments 1 and 2).
 - 2026-12-24: Source and Status filter fields merged (PR #66, `7dd23b9`, D65; Codex approved in round 1 after F1 request-only status).
 - 2026-12-24: Detail panel tabs and footer, Where label, empty results merged (PR #64, D63).
 - 2026-12-24: Native pagination and Refresh icon merged (PR #63, D62).
