@@ -3,7 +3,7 @@ Contributors: wpvibes , anandau14, hardiksharma
 Tags: email, email log, mail, email logger, mail log
 Requires at least: 6.9
 Tested up to: 7.0
-Stable tag: 2.0.0-beta.6
+Stable tag: 2.0.0-beta.7
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,6 +48,15 @@ No. "Logged" means WordPress handed the email to your site's mail system. The pl
 
 
 == Changelog ==
+
+= 2.0.0-beta.7 - beta =
+* New: forward can attach files from your computer again, as in 1.1.6. They are kept with the forwarded email and deleted when it is deleted.
+* New: attachments in the email detail panel open in a new tab when the file is still on the site.
+* New: Source and Status filter fields.
+* Changed: WordPress-style pagination above and below the email list; Refresh is an icon.
+* Changed: the email detail panel has tabs and a footer with Previous, Next, Delete, Forward and Resend that stays in view.
+* Changed: "No emails found." when a filter matches nothing; "Where" lines up with the filter labels.
+* Fixed: "Don't log" rule counts could stay at 0 for some rules.
 
 = 2.0.0-beta.6 - beta =
 * Faster: searching for words with a space (for example "Password Reset") and the To "is" filter are about three times faster on large logs.
