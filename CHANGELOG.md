@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Attachments in the email detail panel open in a new tab when the file is still on the site: images, PDF and text are shown; other files are downloaded. Only administrators can open them.
 - Source and Status filter fields. Source is picked from WordPress core, installed plugins, must-use plugins and themes, Unknown, and the senders of recent emails; Status from Logged, Failed, Failure in request and the old table. Both work with "is" and "is not", and combine with other conditions.
 
+### Fixed
+- "Don't log" rule counts on the Settings screen could stop counting after a stale cached copy of the counts; they are now read and written straight to the database.
+
 ## [2.0.0-beta.6] - beta
 
 ### Changed

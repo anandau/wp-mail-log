@@ -68,7 +68,7 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
       - [x] `2.0.0-beta.3` (D49, PR #48, `854b26f`); Anand tagged `v2.0.0-beta.3`, released on GitHub as a pre-release.
 - [x] Private dependency (review-reminder) packaging: D13 A decided 2026-12-20 (pinned version added at release build time); built in 1F-2. Needs Anand's read-only deploy key (docs/RELEASING.md).
 - [ ] Before 2.0.0 final (after Phase 2, D51 C): Anand's beta testing on real sites (`docs/UPGRADE_TEST_PLAN.md`), then the 2.0.0 bump, merge to `main` and WordPress.org upload (Anand).
-- [ ] Phase 2 ([#6](https://github.com/anandau/wp-mail-log/issues/6)): authorized (D50, 2026-12-21); [plan](PHASE_2_PLAN.md) merged (PR #49, `5d4a705`); D51 C (2.0.0 ships after Phase 2), D52–D57 A, D56 DDL amendment approved.
+- [x] Phase 2 ([#6](https://github.com/anandau/wp-mail-log/issues/6)): built and complete 2026-12-22 (PR #56); the items after it are beta feedback. Authorized (D50, 2026-12-21); [plan](PHASE_2_PLAN.md) merged (PR #49, `5d4a705`); D51 C (2.0.0 ships after Phase 2), D52–D57 A, D56 DDL amendment approved.
   - [x] 2A + 2B: Settings screen with the test email (PR #50, `26a553f`).
   - [x] 2C: CSV export of the email log (PR #51, `aaab8b0`).
   - [x] 2D: automatic clean-up (PR #52, `d302930`).
@@ -84,8 +84,9 @@ Updated 2026-12-18. Phase 0A baseline, Phase 0B-1 scaffold and Phase 0B-2 proofs
   - [x] `2.0.0-beta.6` (D61, PR #62, tag `v2.0.0-beta.6`).
   - [x] Native pagination above and below the list, Refresh icon (D62, PR #63).
   - [x] beta.6 feedback 1/3: detail panel tabs and fixed footer, Where label, empty results (D63, PR #64; `npm run check` 113 tests, CI 15/15).
-  - [ ] beta.6 feedback 2/3: Source and Status filter fields (D65; branch `feature/source-status-filters`, `npm run check` 116 tests; new integration test `D65SourceStatusFilterTest`).
-  - [ ] beta.6 feedback 3/3: forward uploads and attachment viewing (D64; file lifecycle confirmed by Anand 2026-12-24: deleted with their email).
+  - [x] beta.6 feedback 2/3: Source and Status filter fields (D65, PR #66, `7dd23b9`; Codex approved in round 1).
+  - [x] beta.6 feedback 3/3: forward uploads and attachment viewing (D64 with amendments 1 and 2, PR #67, `70d00e7`; Codex approved in round 3 after the F7 escalation).
+  - [x] Privacy skip counts read and written past the option cache (issue #65).
 - [ ] Phases 3–4: not begun ([#7](https://github.com/anandau/wp-mail-log/issues/7), [#8](https://github.com/anandau/wp-mail-log/issues/8)).
 
 Since 1F-1 the plugin loads the rebuilt runtime. Phase 0B-2 proofs were also run locally against a disposable MySQL 8.0.35 (own data directory and port, started from LocalWP binaries, no site touched), which was stopped and deleted afterwards. CI is the reproducible environment. Existing production code has known storage length, header, attachment, preview and filtering limitations; do not assume they are solved by these docs. Current version header/readme stable-tag mismatch recorded, not changed.
