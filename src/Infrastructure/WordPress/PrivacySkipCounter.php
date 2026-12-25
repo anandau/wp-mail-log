@@ -19,10 +19,11 @@ use wpdb;
  * the same moment, or a failed write, can each lose an increment, so the
  * screen says "at least".
  *
- * Read and written straight to the database, like the rules themselves
- * (OptionRow): through the option cache, a cached copy of a row that no
- * longer exists made update_option() change nothing and return before
- * refreshing the cache, so every later count was lost (issue #65).
+ * A rule ID of digits only (about 1 in 280 of the 12-hex-character IDs) is
+ * an integer key once stored in a PHP array; it counts like any other (issue
+ * #65: such counts were dropped). The option is read and written straight
+ * to the database, like the rules themselves (OptionRow), so a cached copy of
+ * a row that no longer exists cannot make an update change nothing.
  */
 final class PrivacySkipCounter {
 
@@ -62,16 +63,16 @@ final class PrivacySkipCounter {
 	}
 
 	/**
-	 * Counts per rule ID.
+	 * Counts per rule ID; a digit-only ID is an integer key.
 	 *
-	 * @return array<string, array{count: int, last_gmt: string}>
+	 * @return array<array-key, array{count: int, last_gmt: string}>
 	 */
 	public function counts(): array {
 		$value  = ( new OptionRow( $this->db, self::OPTION ) )->get();
 		$counts = array();
 		foreach ( is_array( $value ) ? $value : array() as $rule => $entry ) {
-			if ( is_string( $rule ) && is_array( $entry ) && is_int( $entry['count'] ?? null ) && is_string( $entry['last_gmt'] ?? null ) ) {
-				$counts[ $rule ] = array(
+			if ( is_array( $entry ) && is_int( $entry['count'] ?? null ) && is_string( $entry['last_gmt'] ?? null ) ) {
+				$counts[ (string) $rule ] = array(
 					'count'    => $entry['count'],
 					'last_gmt' => $entry['last_gmt'],
 				);
@@ -93,7 +94,7 @@ final class PrivacySkipCounter {
 	/**
 	 * Writes the counts and drops any cached copy of the option.
 	 *
-	 * @param array<string, array{count: int, last_gmt: string}> $counts Counts per rule ID.
+	 * @param array<array-key, array{count: int, last_gmt: string}> $counts Counts per rule ID.
 	 */
 	private function store( array $counts ): void {
 		( new OptionRow( $this->db, self::OPTION ) )->put( $counts );

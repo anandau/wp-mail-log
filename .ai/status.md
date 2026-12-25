@@ -10,6 +10,7 @@ Updated 2026-12-25. Integration branch modernization, baseline main 2605662 (v1.
 - Constraints: no real email or customer data in tests; disposable databases only.
 
 ## Recently done
+- 2026-12-25: Issue #65 cause found by Codex: digit-only rule IDs (about 1 in 280) became integer keys and their counts were dropped.
 - 2026-12-25: Forward uploads and attachment viewing merged (PR #67, `70d00e7`, D64; Codex approved in round 3; F2 and F7 accepted by Anand as D64 amendments 1 and 2).
 - 2026-12-24: Source and Status filter fields merged (PR #66, `7dd23b9`, D65; Codex approved in round 1 after F1 request-only status).
 - 2026-12-24: Detail panel tabs and footer, Where label, empty results merged (PR #64, D63).
